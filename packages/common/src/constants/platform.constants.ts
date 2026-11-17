@@ -1,0 +1,61 @@
+/**
+ * File Upload Constraints (NFR-10)
+ */
+export const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+export const MAX_DOCUMENT_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+export const MAX_LISTING_PHOTOS = 5;
+export const MAX_REPORT_EVIDENCE_PHOTOS = 5;
+
+export const ALLOWED_IMAGE_MIME_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+] as const;
+
+export const ALLOWED_DOCUMENT_MIME_TYPES = [
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+] as const;
+
+/**
+ * Security & Session Constraints (FR-06, NFR-09)
+ */
+export const MAX_FAILED_LOGIN_ATTEMPTS = 5;
+export const ACCOUNT_LOCKOUT_MINUTES = 15;
+export const INACTIVITY_LOGOUT_MINUTES = 30;
+export const INACTIVITY_LOGOUT_MS = INACTIVITY_LOGOUT_MINUTES * 60 * 1000;
+export const CLAIM_CHAT_POST_CLOSURE_HOURS = 24;
+
+/**
+ * Storage Buckets (Section 4.2)
+ */
+export const STORAGE_BUCKETS = {
+  LISTING_PHOTOS: 'listing-photos',
+  VERIFICATION_DOCS: 'verification-docs',
+  REPORT_EVIDENCE: 'report-evidence',
+} as const;
+
+/**
+ * Standardized API Error Codes
+ */
+export const ERROR_CODES = {
+  VALIDATION_ERROR: 'VALIDATION_ERROR',
+  UNAUTHORIZED: 'UNAUTHORIZED',
+  FORBIDDEN: 'FORBIDDEN',
+  ACCOUNT_LOCKED: 'ACCOUNT_LOCKED',
+  RECIPIENT_NOT_VERIFIED: 'RECIPIENT_NOT_VERIFIED',
+  INSUFFICIENT_REMAINING_QUANTITY: 'INSUFFICIENT_REMAINING_QUANTITY',
+  LISTING_NOT_AVAILABLE: 'LISTING_NOT_AVAILABLE',
+  INVALID_HANDOVER_CODE: 'INVALID_HANDOVER_CODE',
+  HANDOVER_CODE_ALREADY_USED: 'HANDOVER_CODE_ALREADY_USED',
+  CHAT_WINDOW_EXPIRED: 'CHAT_WINDOW_EXPIRED',
+  FILE_TOO_LARGE: 'FILE_TOO_LARGE',
+  UNSUPPORTED_FILE_TYPE: 'UNSUPPORTED_FILE_TYPE',
+  NOT_FOUND: 'NOT_FOUND',
+  CONFLICT: 'CONFLICT',
+  RATE_LIMIT_EXCEEDED: 'RATE_LIMIT_EXCEEDED',
+  INTERNAL_SERVER_ERROR: 'INTERNAL_SERVER_ERROR',
+} as const;
+
+export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];

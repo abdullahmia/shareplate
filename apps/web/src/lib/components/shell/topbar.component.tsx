@@ -1,0 +1,35 @@
+'use client';
+
+import * as React from 'react';
+import { useSidebar } from '@/lib/hooks/use-sidebar.hook';
+import { BrandMark } from './brand-mark.component';
+import { LanguageSwitcher } from './language-switcher.component';
+import { NotificationsBell } from './notifications-bell.component';
+import { UserMenu } from './user-menu.component';
+
+export function Topbar() {
+  const { toggleSidebar } = useSidebar();
+
+  return (
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6">
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          aria-label="Open navigation menu"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 md:hidden"
+        >
+          ☰
+        </button>
+        <div className="md:hidden">
+          <BrandMark />
+        </div>
+      </div>
+      <div className="flex items-center gap-3">
+        <LanguageSwitcher />
+        <NotificationsBell />
+        <UserMenu />
+      </div>
+    </header>
+  );
+}

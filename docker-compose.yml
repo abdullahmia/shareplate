@@ -1,0 +1,26 @@
+version: "3.9"
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: shareplate-api
+    ports:
+      - "4000:4000"
+    env_file:
+      - apps/api/.env.example
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: shareplate-web
+    ports:
+      - "3000:3000"
+    env_file:
+      - apps/web/.env.example
+    depends_on:
+      - api
+    restart: unless-stopped

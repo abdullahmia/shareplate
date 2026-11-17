@@ -1,0 +1,64 @@
+import { Module } from '@nestjs/common';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { ScheduleModule } from '@nestjs/schedule';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { GlobalExceptionFilter } from './common/filters/global-exception.filter';
+import { RolesGuard } from './common/guards/roles.guard';
+import { SupabaseAuthGuard } from './common/guards/supabase-auth.guard';
+import { DatabaseModule } from './database/database.module';
+import { RetentionJob } from './jobs/retention.job';
+import { AdminModule } from './modules/admin/admin.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { ClaimsModule } from './modules/claims/claims.module';
+import { HealthModule } from './modules/health/health.module';
+import { ImpactModule } from './modules/impact/impact.module';
+import { ListingsModule } from './modules/listings/listings.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
+import { OrganizationsModule } from './modules/organizations/organizations.module';
+import { RatingsModule } from './modules/ratings/ratings.module';
+import { ReportsModule } from './modules/reports/reports.module';
+import { UsersModule } from './modules/users/users.module';
+
+@Module({
+  imports: [
+    DatabaseModule,
+    ScheduleModule.forRoot(),
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60000,
+        limit: 100,
+      },
+    ]),
+    HealthModule,
+    AuthModule,
+    UsersModule,
+    OrganizationsModule,
+    ListingsModule,
+    ClaimsModule,
+    NotificationsModule,
+    RatingsModule,
+    ReportsModule,
+    ImpactModule,
+    AdminModule,
+  ],
+  providers: [
+    RetentionJob,
+    {
+      provide: APP_FILTER,
+      useClass: GlobalExceptionFilter,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: SupabaseAuthGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: RolesGuard,
+    },
+  ],
+})
+export class AppModule {}

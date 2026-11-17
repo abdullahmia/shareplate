@@ -1,0 +1,21 @@
+'use client';
+
+import * as React from 'react';
+import { MobileNav } from './mobile-nav.component';
+import { Sidebar } from './sidebar.component';
+import { Topbar } from './topbar.component';
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-screen w-full min-w-[360px] bg-slate-50 text-slate-900">
+      <Sidebar />
+      <MobileNav />
+      <div className="flex flex-1 flex-col">
+        <Topbar />
+        <main id="main-content" className="flex-1 p-4 sm:p-6 lg:p-8">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

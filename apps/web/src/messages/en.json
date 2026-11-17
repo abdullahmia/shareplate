@@ -1,0 +1,53 @@
+{
+  "brand": {
+    "name": "Shareplat",
+    "tagline": "Surplus Food Donation Coordination"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "discover": "Discover Food",
+    "myListings": "My Listings",
+    "postFood": "Post Surplus Food",
+    "myClaims": "My Claims",
+    "verification": "Verification",
+    "impact": "Impact",
+    "notifications": "Notifications",
+    "profile": "My Profile",
+    "adminVerifications": "Org Verifications",
+    "adminUsers": "Users",
+    "adminListings": "All Listings",
+    "adminReports": "Issue Reports",
+    "adminReferenceData": "Reference Data",
+    "adminAuditLogs": "Audit Logs",
+    "login": "Sign In",
+    "register": "Register",
+    "logout": "Sign Out"
+  },
+  "home": {
+    "heroTitle": "Connect Surplus Food with Verified Communities in Need",
+    "heroSubtitle": "Post edible surplus food in under 3 minutes and track every handover safely with one-time verification codes.",
+    "donateCta": "Donate Surplus Food",
+    "recipientCta": "Register as Recipient NGO",
+    "statsMeals": "Meals Shared",
+    "statsKg": "Kilograms Saved",
+    "statsHandovers": "Completed Handovers",
+    "statsOrgs": "Verified Organizations"
+  },
+  "dashboard": {
+    "donorTitle": "Donor Dashboard",
+    "donorSubtitle": "Post surplus food offers, review claims, and confirm handovers.",
+    "recipientTitle": "Recipient Organization Dashboard",
+    "recipientSubtitle": "Browse nearby surplus food, manage claims, and coordinate pickup.",
+    "adminTitle": "Administrator Console",
+    "adminSubtitle": "Verify organizations, moderate reports, and monitor platform impact."
+  },
+  "common": {
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "loading": "Loading...",
+    "emptyTitle": "No records found",
+    "errorTitle": "Something went wrong",
+    "retry": "Try again",
+    "switchLanguage": "বাংলা"
+  }
+}
