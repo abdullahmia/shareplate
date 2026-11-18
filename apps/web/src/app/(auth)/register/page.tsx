@@ -1,10 +1,18 @@
 import * as React from 'react';
-import { DashboardPlaceholder } from '@/lib/components/dashboard/dashboard-placeholder.component';
+import { RegisterForm } from '@/lib/components/auth/register-form.component';
+import { Card, CardContent, CardHeader, CardTitle } from '@/lib/ui/card.ui';
 
 export default function RegisterPage() {
   return (
-    <main id="main-content" className="mx-auto max-w-md p-6">
-      <DashboardPlaceholder title="Create a Shareplat Account" />
+    <main id="main-content" className="mx-auto max-w-lg px-4 py-10">
+      <Card>
+        <CardHeader>
+          <CardTitle>Create a Shareplat Account</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <RegisterForm />
+        </CardContent>
+      </Card>
     </main>
   );
 }

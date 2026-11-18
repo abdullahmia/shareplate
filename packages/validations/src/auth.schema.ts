@@ -29,6 +29,12 @@ export const verifyOtpSchema = z.object({
 
 export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>;
 
+export const resendOtpSchema = z.object({
+  identifier: z.string().trim().min(3, 'Email or phone is required'),
+});
+
+export type ResendOtpInput = z.infer<typeof resendOtpSchema>;
+
 export const loginSchema = z.object({
   identifier: z.string().trim().min(3, 'Email or phone is required'),
   password: z.string().min(1, 'Password is required'),
@@ -43,8 +49,20 @@ export const passwordResetRequestSchema = z.object({
 export type PasswordResetRequestInput = z.infer<typeof passwordResetRequestSchema>;
 
 export const passwordResetConfirmSchema = z.object({
+  identifier: z.string().trim().min(3, 'Email or phone is required').optional(),
   token: z.string().min(1, 'Reset token or OTP is required'),
   newPassword: z.string().min(8, 'Password must be at least 8 characters').max(72),
 });
 
 export type PasswordResetConfirmInput = z.infer<typeof passwordResetConfirmSchema>;
+
+export const googleOAuthCallbackSchema = z.object({
+  accessToken: z.string().min(1, 'Google OAuth access token is required'),
+  role: z.enum(['donor', 'recipient']).default('donor'),
+  donorType: z.enum(DONOR_TYPES).optional(),
+  termsAccepted: z.literal(true, {
+    errorMap: () => ({ message: 'You must accept the Terms of Use and Privacy Policy' }),
+  }),
+});
+
+export type GoogleOAuthCallbackInput = z.infer<typeof googleOAuthCallbackSchema>;

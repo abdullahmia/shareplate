@@ -1,0 +1,344 @@
+import {
+  ConflictException,
+  ExecutionContext,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
+import { RolesGuard } from '../src/common/guards/roles.guard';
+import { SupabaseAuthGuard } from '../src/common/guards/supabase-auth.guard';
+import { DatabaseService } from '../src/database/database.service';
+import { AuthController } from '../src/modules/auth/auth.controller';
+import { AuthService } from '../src/modules/auth/auth.service';
+import { UsersController } from '../src/modules/users/users.controller';
+import { UsersService } from '../src/modules/users/users.service';
+
+describe('Spec 02: User Management & Authentication Tests', () => {
+  describe('Registration & OTP Verification (FR-01, FR-02, NFR-13)', () => {
+    it('registers a new Donor with termsAccepted=true, status=pending_verification, and sends OTP', async () => {
+      const queryMock = vi
+        .fn()
+        .mockResolvedValueOnce({ rows: [] }) // No existing user
+        .mockResolvedValueOnce({ rows: [] }) // INSERT users
+        .mockResolvedValueOnce({ rows: [] }); // INSERT user_private_details
+
+      const createUserMock = vi.fn().mockResolvedValue({
+        data: { user: { id: 'user-uuid-1' } },
+        error: null,
+      });
+      const signInWithOtpMock = vi.fn().mockResolvedValue({ data: {}, error: null });
+
+      const db = {
+        query: queryMock,
+        supabaseAdmin: {
+          auth: {
+            admin: { createUser: createUserMock },
+            signInWithOtp: signInWithOtpMock,
+          },
+        },
+      } as unknown as DatabaseService;
+
+      const controller = new AuthController(new AuthService(db));
+      const result = await controller.register({
+        name: 'Kacchi Bhai Restaurant',
+        email: 'donor@kacchibhai.com',
+        password: 'Password123!',
+        role: 'donor',
+        donorType: 'restaurant',
+        termsAccepted: true,
+      });
+
+      expect(result.status).toBe('pending_verification');
+      expect(result.otpSent).toBe(true);
+      expect(result.termsAcceptedAt).toBeDefined();
+      expect(signInWithOtpMock).toHaveBeenCalledWith({ email: 'donor@kacchibhai.com' });
+    });
+
+    it('rejects duplicate email or phone with ConflictException (409)', async () => {
+      const db = {
+        query: vi.fn().mockResolvedValueOnce({ rows: [{ id: 'existing-id' }] }),
+      } as unknown as DatabaseService;
+
+      const service = new AuthService(db);
+      await expect(
+        service.register({
+          name: 'Duplicate User',
+          email: 'dup@shareplate.org',
+          password: 'Password123!',
+          role: 'donor',
+          termsAccepted: true,
+        }),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it('blocks pending_verification user in SupabaseAuthGuard and activates upon valid OTP (FR-02)', async () => {
+      const reflector = {
+        getAllAndOverride: vi.fn().mockReturnValue(false),
+      } as unknown as Reflector;
+      const pendingDb = {
+        supabaseAdmin: {
+          auth: {
+            getUser: vi.fn().mockResolvedValue({
+              data: {
+                user: {
+                  id: 'u-pending',
+                  email: 'pending@org.bd',
+                  user_metadata: {
+                    name: 'Pending Org',
+                    role: 'recipient',
+                    status: 'pending_verification',
+                  },
+                },
+              },
+              error: null,
+            }),
+          },
+        },
+      } as unknown as DatabaseService;
+
+      const guard = new SupabaseAuthGuard(reflector, pendingDb);
+      const ctx = {
+        getHandler: () => ({}),
+        getClass: () => ({}),
+        switchToHttp: () => ({
+          getRequest: () => ({ headers: { authorization: 'Bearer valid-pending-jwt' } }),
+        }),
+      } as unknown as ExecutionContext;
+
+      await expect(guard.canActivate(ctx)).rejects.toThrow(ForbiddenException);
+
+      // Now verify OTP to transition status -> 'active'
+      const verifyDb = {
+        query: vi.fn().mockResolvedValue({
+          rows: [
+            {
+              id: 'u-pending',
+              name: 'Pending Org',
+              email: 'pending@org.bd',
+              role: 'recipient',
+              status: 'active',
+              language: 'en',
+            },
+          ],
+        }),
+        supabaseAdmin: {
+          auth: {
+            verifyOtp: vi.fn().mockResolvedValue({
+              data: {
+                user: {
+                  id: 'u-pending',
+                  email: 'pending@org.bd',
+                  user_metadata: { name: 'Pending Org', role: 'recipient' },
+                },
+                session: { access_token: 'active-jwt', refresh_token: 'refresh-jwt' },
+              },
+              error: null,
+            }),
+            admin: {
+              updateUserById: vi.fn().mockResolvedValue({ data: {}, error: null }),
+            },
+          },
+        },
+      } as unknown as DatabaseService;
+
+      const authService = new AuthService(verifyDb);
+      const verified = await authService.verifyOtp({
+        identifier: 'pending@org.bd',
+        code: '123456',
+      });
+
+      expect(verified.verified).toBe(true);
+      expect(verified.user.status).toBe('active');
+    });
+  });
+
+  describe('Login & 5-Strike / 15-Minute Account Lockout (FR-03, FR-06)', () => {
+    it('locks account for 15 minutes on the 5th failed login attempt and returns 423 Locked', async () => {
+      const queryMock = vi
+        .fn()
+        .mockResolvedValueOnce({
+          rows: [
+            {
+              id: 'u-lock',
+              name: 'Lock Test User',
+              email: 'lock@shareplate.org',
+              role: 'donor',
+              status: 'active',
+              language: 'en',
+              failed_login_attempts: 4, // 4 prior failures; this is the 5th!
+              locked_until: null,
+            },
+          ],
+        })
+        .mockResolvedValueOnce({ rows: [] }); // UPDATE locked_until
+
+      const db = {
+        query: queryMock,
+        supabaseAdmin: {
+          auth: {
+            signInWithPassword: vi.fn().mockResolvedValue({
+              data: { session: null },
+              error: new Error('Invalid login credentials'),
+            }),
+          },
+        },
+      } as unknown as DatabaseService;
+
+      const service = new AuthService(db);
+
+      try {
+        await service.login({
+          identifier: 'lock@shareplate.org',
+          password: 'WrongPassword5',
+        });
+        expect.unreachable('Should have thrown 423 Locked');
+      } catch (err) {
+        expect(err).toBeInstanceOf(HttpException);
+        expect((err as HttpException).getStatus()).toBe(HttpStatus.LOCKED);
+      }
+
+      expect(queryMock).toHaveBeenCalledTimes(2);
+      const updateArgs = queryMock.mock.calls[1]?.[1] as unknown[];
+      expect(updateArgs[1]).toBe(5); // failed_login_attempts = 5
+      expect(typeof updateArgs[2]).toBe('string'); // locked_until ISO timestamp
+    });
+
+    it('rejects 6th login attempt with 423 Locked even with correct password while locked_until is in the future', async () => {
+      const futureLock = new Date(Date.now() + 12 * 60 * 1000).toISOString();
+      const signInSpy = vi.fn();
+      const db = {
+        query: vi.fn().mockResolvedValueOnce({
+          rows: [
+            {
+              id: 'u-lock',
+              name: 'Lock Test User',
+              email: 'lock@shareplate.org',
+              role: 'donor',
+              status: 'active',
+              language: 'en',
+              failed_login_attempts: 5,
+              locked_until: futureLock,
+            },
+          ],
+        }),
+        supabaseAdmin: {
+          auth: {
+            signInWithPassword: signInSpy,
+          },
+        },
+      } as unknown as DatabaseService;
+
+      const service = new AuthService(db);
+
+      await expect(
+        service.login({
+          identifier: 'lock@shareplate.org',
+          password: 'CorrectPassword123!',
+        }),
+      ).rejects.toMatchObject({ status: HttpStatus.LOCKED });
+
+      // Must not even call signInWithPassword while account is locked
+      expect(signInSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('RBAC Enforcement (FR-04)', () => {
+    it('prevents Donor from accessing Recipient claim routes and Recipient from accessing Donor listing routes', () => {
+      const reflector = {
+        getAllAndOverride: vi.fn().mockReturnValueOnce(['recipient']).mockReturnValueOnce(['donor']),
+      } as unknown as Reflector;
+      const guard = new RolesGuard(reflector);
+
+      const donorCtx = {
+        getHandler: () => ({}),
+        getClass: () => ({}),
+        switchToHttp: () => ({
+          getRequest: () => ({ user: { id: 'd1', role: 'donor' } }),
+        }),
+      } as unknown as ExecutionContext;
+
+      const recipientCtx = {
+        getHandler: () => ({}),
+        getClass: () => ({}),
+        switchToHttp: () => ({
+          getRequest: () => ({ user: { id: 'r1', role: 'recipient' } }),
+        }),
+      } as unknown as ExecutionContext;
+
+      expect(() => guard.canActivate(donorCtx)).toThrow(ForbiddenException);
+      expect(() => guard.canActivate(recipientCtx)).toThrow(ForbiddenException);
+    });
+  });
+
+  describe('Profile Update, Account Deactivation & PII Anonymization (FR-05, FR-07, NFR-14, Sec 6.2)', () => {
+    it('deactivates account, cancels active listings/claims, and anonymizes PII while preserving handover history', async () => {
+      const clientQueryMock = vi.fn().mockResolvedValue({ rows: [] });
+      const signOutMock = vi.fn().mockResolvedValue({});
+      const updateUserByIdMock = vi.fn().mockResolvedValue({});
+
+      const db = {
+        withTransaction: vi.fn(async (fn: (client: { query: typeof clientQueryMock }) => unknown) =>
+          fn({ query: clientQueryMock }),
+        ),
+        supabaseAdmin: {
+          auth: {
+            admin: {
+              updateUserById: updateUserByIdMock,
+              signOut: signOutMock,
+            },
+          },
+        },
+      } as unknown as DatabaseService;
+
+      const usersController = new UsersController(new UsersService(db));
+      const user = {
+        id: 'u-deact-1',
+        name: 'Donor To Delete',
+        email: 'delete@donor.org',
+        role: 'donor' as const,
+        status: 'active' as const,
+        language: 'en' as const,
+      };
+
+      const deactivated = await usersController.deactivateMe(user, {
+        reason: 'Closing restaurant',
+        requestPersonalDataDeletion: true,
+      });
+
+      expect(deactivated.status).toBe('deactivated');
+      expect(deactivated.deletionRequestedAt).toBeDefined();
+      expect(signOutMock).toHaveBeenCalledWith('u-deact-1');
+
+      // Verify PII anonymization preserves user row with 'Deleted User' while deleting private details
+      const usersService = new UsersService(db);
+      const anonymized = await usersService.anonymizeUserPii('u-deact-1');
+      expect(anonymized).toEqual({ anonymized: true, userId: 'u-deact-1' });
+
+      const sqlStatements = clientQueryMock.mock.calls.map((c) => String(c[0]));
+      expect(sqlStatements.some((s) => s.includes('DELETE FROM public.user_private_details'))).toBe(
+        true,
+      );
+      expect(sqlStatements.some((s) => s.includes("SET name = 'Deleted User'"))).toBe(true);
+    });
+  });
+
+  describe('Migration 0002 RLS Verification (NFR-12)', () => {
+    it('enables RLS on users, user_private_details, and notification_preferences', () => {
+      const sqlPath = path.resolve(
+        __dirname,
+        '../../../supabase/migrations/0002_users_and_profiles.sql',
+      );
+      const sql = fs.readFileSync(sqlPath, 'utf8');
+      expect(sql).toContain('ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;');
+      expect(sql).toContain('ALTER TABLE public.user_private_details ENABLE ROW LEVEL SECURITY;');
+      expect(sql).toContain(
+        'ALTER TABLE public.notification_preferences ENABLE ROW LEVEL SECURITY;',
+      );
+    });
+  });
+});

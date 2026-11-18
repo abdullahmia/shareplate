@@ -1,0 +1,81 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import * as React from 'react';
+import { describe, expect, it } from 'vitest';
+import { createQueryClient } from '@/lib/config/query-client.config';
+import { DeactivateAccountDialog } from '@/lib/components/profile/deactivate-account-dialog.component';
+import { resolveRouteAccess } from '@/proxy';
+import { OtpVerifyForm } from './otp-verify-form.component';
+import { RegisterForm } from './register-form.component';
+
+function renderWithProviders(ui: React.ReactElement) {
+  const client = createQueryClient();
+  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+}
+
+describe('Spec 02 Frontend Auth & RBAC Tests', () => {
+  it('renders RegisterForm with Donor/Recipient role switch and validates Terms consent (FR-01, NFR-13)', async () => {
+    renderWithProviders(<RegisterForm />);
+
+    expect(screen.getByText('Food Donor')).toBeInTheDocument();
+    expect(screen.getByText('Recipient Organization')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /create account & send otp/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/you must accept the terms of use and privacy policy/i),
+      ).toBeInTheDocument();
+    });
+  });
+
+  it('validates 6-digit OTP format in OtpVerifyForm (FR-02)', async () => {
+    renderWithProviders(<OtpVerifyForm defaultIdentifier="donor@shareplate.org" />);
+
+    const otpInput = screen.getByLabelText(/6-digit verification code/i);
+    fireEvent.change(otpInput, { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: /verify & activate account/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/otp must be a 6-digit code/i)).toBeInTheDocument();
+    });
+  });
+
+  it('renders destructive DeactivateAccountDialog confirmation modal (FR-07, UI-6)', () => {
+    renderWithProviders(
+      <DeactivateAccountDialog open={true} onOpenChange={() => {}} />,
+    );
+
+    expect(screen.getByText('Deactivate Your Account?')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /confirm deactivation/i })).toBeInTheDocument();
+  });
+
+  it('enforces RBAC route access rules in resolveRouteAccess (FR-04)', () => {
+    // Unauthenticated user visiting /admin/users -> redirected to /login
+    expect(resolveRouteAccess('/admin/users', null)).toEqual({
+      allowed: false,
+      redirectTo: '/login',
+    });
+
+    // Donor visiting /admin/users -> redirected to /dashboard
+    expect(resolveRouteAccess('/admin/users', 'donor')).toEqual({
+      allowed: false,
+      redirectTo: '/dashboard',
+    });
+
+    // Recipient visiting /listings/new -> redirected to /dashboard
+    expect(resolveRouteAccess('/listings/new', 'recipient')).toEqual({
+      allowed: false,
+      redirectTo: '/dashboard',
+    });
+
+    // Donor visiting /discover -> redirected to /dashboard
+    expect(resolveRouteAccess('/discover', 'donor')).toEqual({
+      allowed: false,
+      redirectTo: '/dashboard',
+    });
+
+    // Admin visiting /admin/users -> allowed
+    expect(resolveRouteAccess('/admin/users', 'admin')).toEqual({ allowed: true });
+  });
+});
