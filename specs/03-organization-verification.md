@@ -1,7 +1,7 @@
 # Spec 03: Organization Verification
 
 **SRS Reference:** Section 3.2 (FR-09 to FR-13), Section 6.1 (Organization), Section 6.3 (Retention), UC-01  
-**Status:** Not Started  
+**Status:** In Progress  
 **Dependencies:** [01-foundation-and-architecture.md](./01-foundation-and-architecture.md), [02-user-management-and-auth.md](./02-user-management-and-auth.md)
 
 ---
@@ -124,36 +124,36 @@ CREATE TABLE public.organization_members (
 ## 6. Implementation Todo Checklist
 
 ### Database & Storage
-- [ ] Write migration `0003_organizations_and_verification.sql` creating `organizations`, `organization_documents`, and `organization_members`.
-- [ ] Configure RLS policies on `organizations`, `organization_documents`, and `verification-docs` Storage bucket.
+- [x] Write migration `0003_organizations_and_verification.sql` creating `organizations`, `organization_documents`, and `organization_members`.
+- [x] Configure RLS policies on `organizations`, `organization_documents`, and `verification-docs` Storage bucket.
 
 ### Backend (`apps/api`)
-- [ ] Create `OrganizationsModule` with DTO validation for submission and document upload.
-- [ ] Implement MIME-type magic-byte validation (`application/pdf`, `image/jpeg`, `image/png`) and 10 MB size limit enforcement (`NFR-10`).
-- [ ] Create `VerifiedRecipientGuard` to block any Recipient whose organization `verification_status !== 'approved'` from claiming food (`FR-11`).
-- [ ] Implement Admin verification decision endpoint (`POST /api/v1/admin/verifications/:id/decision`) in a DB transaction that:
+- [x] Create `OrganizationsModule` with DTO validation for submission and document upload.
+- [x] Implement MIME-type magic-byte validation (`application/pdf`, `image/jpeg`, `image/png`) and 10 MB size limit enforcement (`NFR-10`).
+- [x] Create `VerifiedRecipientGuard` to block any Recipient whose organization `verification_status !== 'approved'` from claiming food (`FR-11`).
+- [x] Implement Admin verification decision endpoint (`POST /api/v1/admin/verifications/:id/decision`) in a DB transaction that:
   - Updates `verification_status`, `verified_badge = (decision === 'approved')`, `admin_review_reason`, `reviewed_by`, `reviewed_at`.
   - Sets `expires_retention_at = NOW() + INTERVAL '1 year'` on associated documents (`Sec 6.3`).
   - Inserts an immutable record into `audit_logs` (`FR-56`).
-  - Emits an in-app and email notification to the organization owner (`FR-37`, `FR-38`).
-- [ ] Create daily scheduled cron job to purge files from `verification-docs` bucket and mark document rows purged when `expires_retention_at < NOW()` (`Sec 6.3`).
+  - Emits an in-app and email notification to the organization owner (`FR-37`, `FR-38`). _In-app only for now; email needs the transactional email provider from Spec 07._
+- [x] Create daily scheduled cron job to purge files from `verification-docs` bucket and mark document rows purged when `expires_retention_at < NOW()` (`Sec 6.3`).
 
 ### Frontend (`apps/web`)
-- [ ] Build Recipient Organization onboarding wizard (`/recipient/onboarding`).
-- [ ] Build Verification Status banner on Recipient dashboard that disables the "Claim Food" button with a clear explanation while unverified (`FR-11`, `UI-4`).
-- [ ] Build optional Business Donor verification page (`/donor/verification`) (`FR-13`).
-- [ ] Build `<VerifiedBadge />` component with accessible tooltip (`FR-12`).
-- [ ] Build Admin Verification Queue and Review Detail Drawer (`/admin/verifications/[id]`) with embedded PDF/image preview and decision form (`FR-10`).
+- [x] Build Recipient Organization onboarding wizard (`/recipient/onboarding`). _Implemented at the role-aware `/verification` route, following the flat routes established in Spec 02._
+- [x] Build Verification Status banner on Recipient dashboard that disables the "Claim Food" button with a clear explanation while unverified (`FR-11`, `UI-4`).
+- [x] Build optional Business Donor verification page (`/donor/verification`) (`FR-13`). _Implemented at `/verification` (Donor view)._
+- [x] Build `<VerifiedBadge />` component with accessible tooltip (`FR-12`).
+- [x] Build Admin Verification Queue and Review Detail Drawer (`/admin/verifications/[id]`) with embedded PDF/image preview and decision form (`FR-10`).
 
 ---
 
 ## 7. Testing & Acceptance Criteria
 
 ### Unit & Integration Tests
-- [ ] **Document Validation (`FR-09`, `NFR-10`):** Uploading an `.exe` or a 12 MB PDF returns `400 Bad Request`. Uploading a valid 2 MB PDF succeeds and stores the file in the private bucket.
-- [ ] **Unverified Recipient Block (`FR-11`):** A Recipient with `verification_status = 'pending'`, `'rejected'`, or `'info_requested'` calling `POST /api/v1/claims` receives `403 Forbidden` with error code `RECIPIENT_NOT_VERIFIED`.
-- [ ] **Admin Decision & Audit (`FR-10`, `FR-12`, `FR-56`):** Admin submitting a decision without a `reason` (for `rejected` or `info_requested`) returns `400 Bad Request`. Approving sets `verified_badge = true`, writes an `audit_logs` entry, and unlocks claiming for that Recipient.
-- [ ] **Privacy / RLS (`NFR-12`):** User A attempting to fetch signed URLs for Organization B's verification documents receives `403 Forbidden`.
+- [x] **Document Validation (`FR-09`, `NFR-10`):** Uploading an `.exe` or a 12 MB PDF returns `400 Bad Request`. Uploading a valid 2 MB PDF succeeds and stores the file in the private bucket.
+- [x] **Unverified Recipient Block (`FR-11`):** A Recipient with `verification_status = 'pending'`, `'rejected'`, or `'info_requested'` calling `POST /api/v1/claims` receives `403 Forbidden` with error code `RECIPIENT_NOT_VERIFIED`.
+- [x] **Admin Decision & Audit (`FR-10`, `FR-12`, `FR-56`):** Admin submitting a decision without a `reason` (for `rejected` or `info_requested`) returns `400 Bad Request`. Approving sets `verified_badge = true`, writes an `audit_logs` entry, and unlocks claiming for that Recipient.
+- [x] **Privacy / RLS (`NFR-12`):** User A attempting to fetch signed URLs for Organization B's verification documents receives `403 Forbidden`.
 
 ### E2E Tests (Playwright)
 - [ ] **UC-01 Full Flow:** Recipient registers -> completes Org Onboarding -> uploads registration certificate -> tries to claim food (blocked) -> Admin logs in -> reviews document -> approves Org -> Recipient refreshes -> sees "Verified" badge and can now submit a claim.

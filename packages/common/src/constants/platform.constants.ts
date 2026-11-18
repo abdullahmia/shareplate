@@ -19,6 +19,11 @@ export const ALLOWED_DOCUMENT_MIME_TYPES = [
 ] as const;
 
 /**
+ * Organization Verification (FR-10, NFR-12)
+ */
+export const VERIFICATION_DOC_SIGNED_URL_TTL_SECONDS = 15 * 60;
+
+/**
  * Security & Session Constraints (FR-06, NFR-09)
  */
 export const MAX_FAILED_LOGIN_ATTEMPTS = 5;

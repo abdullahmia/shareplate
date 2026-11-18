@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   adminVerificationDecisionSchema,
+  adminVerificationQueueQuerySchema,
   confirmHandoverSchema,
   createListingSchema,
+  createOrganizationSchema,
   createRatingSchema,
   registerSchema,
+  updateOrganizationSchema,
+  uploadOrganizationDocumentSchema,
 } from './index';
 
 describe('@shareplate/validations schemas', () => {
@@ -43,6 +47,54 @@ describe('@shareplate/validations schemas', () => {
         reason: 'Registration certificate is unreadable',
       });
       expect(rejectedWithReason.success).toBe(true);
+    });
+  });
+
+  describe('organization schemas (FR-09, FR-13)', () => {
+    const validOrganization = {
+      orgRole: 'recipient' as const,
+      name: 'Asha Shelter',
+      orgType: 'shelter' as const,
+      registrationNumber: 'NGO-2024-001',
+      contactPersonName: 'Rahima Begum',
+      contactPhone: '+8801711000000',
+      addressLine: 'House 12, Road 5, Dhanmondi, Dhaka',
+    };
+
+    it('accepts a recipient organization with a recipient organization type', () => {
+      expect(createOrganizationSchema.safeParse(validOrganization).success).toBe(true);
+    });
+
+    it('rejects an organization type that does not match the organization role', () => {
+      const parsed = createOrganizationSchema.safeParse({
+        ...validOrganization,
+        orgType: 'restaurant',
+      });
+      expect(parsed.success).toBe(false);
+      expect(parsed.error?.flatten().fieldErrors.orgType).toBeDefined();
+    });
+
+    it('requires latitude and longitude together', () => {
+      expect(createOrganizationSchema.safeParse({ ...validOrganization, lat: 23.7 }).success).toBe(
+        false,
+      );
+      expect(updateOrganizationSchema.safeParse({ lat: 23.7, lng: 90.4 }).success).toBe(true);
+    });
+
+    it('accepts an empty update body as a resubmission', () => {
+      expect(updateOrganizationSchema.safeParse({}).success).toBe(true);
+    });
+
+    it('validates document types and coerces queue pagination params', () => {
+      expect(
+        uploadOrganizationDocumentSchema.safeParse({ documentType: 'trade_license' }).success,
+      ).toBe(true);
+      expect(uploadOrganizationDocumentSchema.safeParse({ documentType: 'selfie' }).success).toBe(
+        false,
+      );
+      expect(
+        adminVerificationQueueQuerySchema.parse({ status: 'pending', page: '2', limit: '10' }),
+      ).toEqual({ status: 'pending', page: 2, limit: 10 });
     });
   });
 

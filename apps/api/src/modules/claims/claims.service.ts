@@ -1,5 +1,5 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
-import { type AuthenticatedUser, ERROR_CODES } from '@shareplate/common';
+import { Injectable } from '@nestjs/common';
+import type { AuthenticatedUser } from '@shareplate/common';
 import type { CreateClaimInput } from '@shareplate/validations';
 import { DatabaseService } from '../../database/database.service';
 
@@ -7,16 +7,13 @@ import { DatabaseService } from '../../database/database.service';
 export class ClaimsService {
   constructor(private readonly databaseService: DatabaseService) {}
 
+  /**
+   * Callers must pass `VerifiedRecipientGuard` (FR-11), which sets `user.organizationId`.
+   */
   async createClaim(user: AuthenticatedUser, input: CreateClaimInput) {
-    if (user.organizationVerificationStatus !== 'approved') {
-      throw new ForbiddenException({
-        errorCode: ERROR_CODES.RECIPIENT_NOT_VERIFIED,
-        message: 'Only verified Recipient organizations may claim food (FR-11)',
-      });
-    }
-
     return {
       recipientId: user.id,
+      organizationId: user.organizationId,
       ...input,
       status: 'claimed',
       createdAt: new Date().toISOString(),

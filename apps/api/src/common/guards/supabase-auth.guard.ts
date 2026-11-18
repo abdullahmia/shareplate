@@ -9,6 +9,7 @@ import { Reflector } from '@nestjs/core';
 import {
   type AuthenticatedUser,
   ERROR_CODES,
+  type SupportedLocale,
   type UserRole,
   type UserStatus,
 } from '@shareplate/common';
@@ -61,9 +62,32 @@ export class SupabaseAuthGuard implements CanActivate {
       });
     }
 
-    const authUser = data.user;
-    const role = ((authUser.user_metadata?.role as UserRole) ?? 'donor') as UserRole;
-    const status = ((authUser.user_metadata?.status as UserStatus) ?? 'active') as UserStatus;
+    // Role and status come from public.users, never from user_metadata: users can rewrite
+    // their own user_metadata via supabase.auth.updateUser() with just their access token.
+    const userRes = await this.databaseService.query<{
+      id: string;
+      name: string;
+      email: string | null;
+      phone: string | null;
+      role: UserRole;
+      status: UserStatus;
+      language: SupportedLocale;
+    }>(
+      `SELECT id, name, email, phone, role, status, language
+       FROM public.users
+       WHERE id = $1`,
+      [data.user.id],
+    );
+
+    const account = userRes.rows[0];
+    if (!account) {
+      throw new UnauthorizedException({
+        errorCode: ERROR_CODES.UNAUTHORIZED,
+        message: 'No Shareplat account exists for this access token',
+      });
+    }
+
+    const { role, status } = account;
 
     if (status === 'pending_verification') {
       throw new ForbiddenException({
@@ -80,16 +104,16 @@ export class SupabaseAuthGuard implements CanActivate {
     }
 
     request.user = {
-      id: authUser.id,
-      email: authUser.email ?? null,
-      phone: authUser.phone ?? null,
-      name: (authUser.user_metadata?.name as string) ?? 'Shareplat User',
+      id: account.id,
+      email: account.email,
+      phone: account.phone,
+      name: account.name,
       role,
       status,
-      language: (authUser.user_metadata?.language as 'en' | 'bn') ?? 'en',
-      organizationId: (authUser.user_metadata?.organizationId as string) ?? null,
-      organizationVerificationStatus:
-        (authUser.user_metadata?.organizationVerificationStatus as 'pending' | 'approved') ?? null,
+      language: account.language,
+      // Resolved from the database by VerifiedRecipientGuard where a route needs them
+      organizationId: null,
+      organizationVerificationStatus: null,
     };
 
     return true;

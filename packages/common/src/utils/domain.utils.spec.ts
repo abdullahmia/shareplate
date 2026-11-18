@@ -7,8 +7,35 @@ import {
 import {
   calculateImpactMetrics,
   computeApproxLocation,
+  detectMimeTypeFromMagicBytes,
   validateUploadedFile,
 } from './domain.utils';
+
+describe('detectMimeTypeFromMagicBytes (NFR-10)', () => {
+  it('detects PDF, JPEG, PNG and WEBP signatures', () => {
+    expect(detectMimeTypeFromMagicBytes(new TextEncoder().encode('%PDF-1.7\n'))).toBe(
+      'application/pdf',
+    );
+    expect(detectMimeTypeFromMagicBytes(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))).toBe(
+      'image/jpeg',
+    );
+    expect(
+      detectMimeTypeFromMagicBytes(
+        new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]),
+      ),
+    ).toBe('image/png');
+    expect(detectMimeTypeFromMagicBytes(new TextEncoder().encode('RIFF\0\0\0\0WEBPVP8 '))).toBe(
+      'image/webp',
+    );
+  });
+
+  it('returns null for executables, truncated headers and empty files', () => {
+    expect(detectMimeTypeFromMagicBytes(new Uint8Array([0x4d, 0x5a, 0x90, 0x00]))).toBeNull();
+    expect(detectMimeTypeFromMagicBytes(new TextEncoder().encode('%PD'))).toBeNull();
+    expect(detectMimeTypeFromMagicBytes(new TextEncoder().encode('JUNK\0\0\0\0WEBP'))).toBeNull();
+    expect(detectMimeTypeFromMagicBytes(new Uint8Array())).toBeNull();
+  });
+});
 
 describe('validateUploadedFile (NFR-10)', () => {
   it('accepts valid image under 5 MB', () => {
