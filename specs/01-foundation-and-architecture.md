@@ -498,12 +498,12 @@ shareplate/
 ## 5. Implementation Todo Checklist
 
 ### Monorepo & Shared Packages
-- [x] Initialize Turborepo with `pnpm` workspaces (`apps/web`, `apps/api`, `packages/validations`, `packages/common`, `packages/config`).
+- [x] Initialize Turborepo with `bun` workspaces (`apps/web`, `apps/api`, `packages/validations`, `packages/common`, `packages/config`).
 - [x] Configure shared `tsconfig.base.json` (strict mode), ESLint, Prettier, and Husky pre-commit hooks in `packages/config`.
 - [x] Create `packages/common` (`@shareplate/common`) with shared enums, constants, error codes, API response types, and utility functions.
 - [x] Create `packages/validations` (`@shareplate/validations`) with domain Zod schemas and `z.infer` exported types for reuse in both `apps/api` and `apps/web`.
 - [x] Create `Dockerfile` for `apps/api` and `apps/web`, plus `docker-compose.yml` for local development.
-- [x] Set up GitHub Actions CI workflow (`.github/workflows/ci.yml`) running `pnpm lint`, `pnpm typecheck`, and `pnpm test`.
+- [x] Set up GitHub Actions CI workflow (`.github/workflows/ci.yml`) running `bun run lint`, `bun run typecheck`, and `bun run test`.
 
 ### Supabase & Database Foundation
 - [x] Initialize Supabase CLI (`supabase init`) and configure local stack.
