@@ -98,11 +98,15 @@ describe('Spec 01 Backend Foundation Tests', () => {
       ).rejects.toThrow(UnauthorizedException);
     });
 
-    it('attaches authenticated user when Supabase JWT is valid', async () => {
+    function guardWithAccount(
+      userMetadata: Record<string, unknown>,
+      accountRows: Record<string, unknown>[],
+    ) {
       const reflector = {
         getAllAndOverride: vi.fn().mockReturnValue(false),
       } as unknown as Reflector;
       const db = {
+        query: vi.fn().mockResolvedValue({ rows: accountRows }),
         supabaseAdmin: {
           auth: {
             getUser: vi.fn().mockResolvedValue({
@@ -110,12 +114,7 @@ describe('Spec 01 Backend Foundation Tests', () => {
                 user: {
                   id: 'user-123',
                   email: 'donor@shareplate.org',
-                  user_metadata: {
-                    name: 'Green Kitchen',
-                    role: 'donor',
-                    status: 'active',
-                    language: 'en',
-                  },
+                  user_metadata: userMetadata,
                 },
               },
               error: null,
@@ -123,13 +122,54 @@ describe('Spec 01 Backend Foundation Tests', () => {
           },
         },
       } as unknown as DatabaseService;
-      const guard = new SupabaseAuthGuard(reflector, db);
+      return new SupabaseAuthGuard(reflector, db);
+    }
+
+    const donorAccount = {
+      id: 'user-123',
+      name: 'Green Kitchen',
+      email: 'donor@shareplate.org',
+      phone: null,
+      role: 'donor',
+      status: 'active',
+      language: 'en',
+    };
+
+    it('attaches authenticated user when Supabase JWT is valid', async () => {
+      const guard = guardWithAccount({ name: 'Green Kitchen', role: 'donor' }, [donorAccount]);
       const ctx = createMockContext({ headers: { authorization: 'Bearer valid-jwt' } });
 
       await expect(guard.canActivate(ctx)).resolves.toBe(true);
       const req = ctx.switchToHttp().getRequest<{ user: { id: string; role: string } }>();
       expect(req.user.id).toBe('user-123');
       expect(req.user.role).toBe('donor');
+    });
+
+    it('takes role from public.users, ignoring a role forged into user_metadata', async () => {
+      const guard = guardWithAccount({ role: 'admin', status: 'active' }, [donorAccount]);
+      const ctx = createMockContext({ headers: { authorization: 'Bearer forged-metadata-jwt' } });
+
+      await expect(guard.canActivate(ctx)).resolves.toBe(true);
+      const req = ctx.switchToHttp().getRequest<{ user: { role: string } }>();
+      expect(req.user.role).toBe('donor');
+    });
+
+    it('takes status from public.users, so a suspended account is blocked despite metadata', async () => {
+      const guard = guardWithAccount({ status: 'active' }, [
+        { ...donorAccount, status: 'suspended' },
+      ]);
+
+      await expect(
+        guard.canActivate(createMockContext({ headers: { authorization: 'Bearer valid-jwt' } })),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('rejects a valid token that has no public.users account', async () => {
+      const guard = guardWithAccount({ role: 'admin' }, []);
+
+      await expect(
+        guard.canActivate(createMockContext({ headers: { authorization: 'Bearer valid-jwt' } })),
+      ).rejects.toThrow(UnauthorizedException);
     });
   });
 

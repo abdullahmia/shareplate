@@ -1,12 +1,16 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { OrganizationsService } from '../modules/organizations/organizations.service';
 import { UsersService } from '../modules/users/users.service';
 
 @Injectable()
 export class RetentionJob {
   private readonly logger = new Logger(RetentionJob.name);
 
-  constructor(private readonly usersService: UsersService) {}
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly organizationsService: OrganizationsService,
+  ) {}
 
   /**
    * Daily data retention & cleanup job (Section 6.3, NFR-14):
@@ -20,6 +24,11 @@ export class RetentionJob {
     const anonymizedCount = await this.usersService.processDueAccountAnonymizations();
     if (anonymizedCount > 0) {
       this.logger.log(`Anonymized ${anonymizedCount} due user account(s).`);
+    }
+
+    const purgedDocsCount = await this.organizationsService.purgeExpiredVerificationDocuments();
+    if (purgedDocsCount > 0) {
+      this.logger.log(`Purged ${purgedDocsCount} expired verification document(s).`);
     }
   }
 }

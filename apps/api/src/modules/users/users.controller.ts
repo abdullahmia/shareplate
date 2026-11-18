@@ -2,9 +2,9 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post } from '@nestj
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { AuthenticatedUser } from '@shareplate/common';
 import {
-  DeactivateAccountInput,
+  type DeactivateAccountInput,
   deactivateAccountSchema,
-  UpdateProfileInput,
+  type UpdateProfileInput,
   updateProfileSchema,
 } from '@shareplate/validations';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';

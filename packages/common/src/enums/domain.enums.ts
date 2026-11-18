@@ -21,19 +21,39 @@ export const DONOR_TYPES = [
 ] as const;
 export type DonorType = (typeof DONOR_TYPES)[number];
 
-export const ORGANIZATION_TYPES = [
+export const RECIPIENT_ORGANIZATION_TYPES = [
   'ngo',
   'charity',
   'orphanage',
   'shelter',
   'community_kitchen',
+] as const;
+
+export const DONOR_ORGANIZATION_TYPES = [
   'restaurant',
   'hotel',
   'caterer',
   'grocery',
   'company',
 ] as const;
+
+export const ORGANIZATION_TYPES = [
+  ...RECIPIENT_ORGANIZATION_TYPES,
+  ...DONOR_ORGANIZATION_TYPES,
+] as const;
 export type OrganizationType = (typeof ORGANIZATION_TYPES)[number];
+
+export const ORGANIZATION_ROLES = ['recipient', 'donor'] as const;
+export type OrganizationRole = (typeof ORGANIZATION_ROLES)[number];
+
+export const ORGANIZATION_DOCUMENT_TYPES = [
+  'registration_certificate',
+  'tax_id',
+  'trade_license',
+  'authorization_letter',
+  'other',
+] as const;
+export type OrganizationDocumentType = (typeof ORGANIZATION_DOCUMENT_TYPES)[number];
 
 export const VERIFICATION_STATUSES = [
   'pending',
@@ -42,6 +62,9 @@ export const VERIFICATION_STATUSES = [
   'info_requested',
 ] as const;
 export type VerificationStatus = (typeof VERIFICATION_STATUSES)[number];
+
+export const VERIFICATION_DECISIONS = ['approved', 'rejected', 'info_requested'] as const;
+export type VerificationDecision = (typeof VERIFICATION_DECISIONS)[number];
 
 export const LISTING_STATUSES = [
   'listed',

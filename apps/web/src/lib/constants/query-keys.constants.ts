@@ -9,6 +9,10 @@ export const QUERY_KEYS = {
   PUBLIC_IMPACT: ['impact', 'public'] as const,
   MY_IMPACT: ['impact', 'me'] as const,
   ADMIN_ANALYTICS: ['admin', 'analytics'] as const,
+  ADMIN_VERIFICATIONS: ['admin', 'verifications'] as const,
+  ADMIN_VERIFICATION_QUEUE: (params: Record<string, unknown>) =>
+    ['admin', 'verifications', 'queue', params] as const,
+  ADMIN_VERIFICATION_DETAIL: (id: string) => ['admin', 'verifications', id] as const,
   ADMIN_USERS: ['admin', 'users'] as const,
   ADMIN_AUDIT_LOGS: ['admin', 'audit-logs'] as const,
   REFERENCE_DATA: ['reference-data'] as const,

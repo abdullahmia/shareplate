@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { AuthenticatedUser, ERROR_CODES } from '@shareplate/common';
+import { type AuthenticatedUser, ERROR_CODES } from '@shareplate/common';
 import type { DeactivateAccountInput, UpdateProfileInput } from '@shareplate/validations';
 import { DatabaseService } from '../../database/database.service';
 

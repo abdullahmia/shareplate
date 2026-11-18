@@ -15,6 +15,7 @@ export const ROUTES = {
   PROFILE: '/profile',
   ADMIN: {
     VERIFICATIONS: '/admin/verifications',
+    VERIFICATION_DETAIL: (id: string) => `/admin/verifications/${id}`,
     USERS: '/admin/users',
     LISTINGS: '/admin/listings',
     REPORTS: '/admin/reports',

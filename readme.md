@@ -1,2 +1,176 @@
-# Shareplate
+# SharePlate
 
+**SharePlate** is a community-driven food donation coordination platform connecting surplus food **Donors** (restaurants, households, event organizers, grocery stores) with verified **Recipients** and charitable organizations to reduce food waste and fight hunger.
+
+---
+
+## Features
+
+- **Role-Based Dashboards**: Tailored experiences for **Donors**, **Recipients**, and **Administrators**.
+- **Surplus Food Listings & Discovery**: Create, manage, and discover nearby food donations with geospatial filtering (PostGIS), dietary/allergen tags, pickup time windows, and privacy-preserving approximate locations.
+- **Claims & Secure Handover**: End-to-end claim lifecycle (`claimed` → `accepted` → `collected` → `closed`), real-time claim messaging, pickup arrangement scheduling, and 6-digit handover verification codes.
+- **Organization Verification**: Document upload and admin review workflow for recipient and donor organizations, complete with verified badges.
+- **Impact Tracking**: Public and personal impact metrics calculating rescued food weight (kg) and estimated meals served.
+- **Trust, Safety & Governance**: Mutual ratings, issue reporting with evidence uploads, reference data management, user moderation, and immutable admin audit logs.
+- **Bilingual Support**: Instant switching between **English (`en`)** and **Bangla (`bn`)**.
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+| :--- | :--- |
+| **Monorepo & Runtime** | [Bun](https://bun.sh/) (`>=1.0.0`), [Turborepo](https://turbo.build/), TypeScript (`5.8+` strict mode) |
+| **Frontend (`apps/web`)** | [Next.js 15](https://nextjs.org/) (App Router), React 19, Tailwind CSS v4, TanStack Query v5, Zustand, React Hook Form + Zod |
+| **Backend (`apps/api`)** | [NestJS 11](https://nestjs.com/) (Fastify adapter, Modular Monolith), Swagger/OpenAPI (`/api/docs`), Helmet, Throttler |
+| **Database & Auth (`supabase/`)** | [Supabase](https://supabase.com/) (PostgreSQL 15 + PostGIS, Auth, Storage, Row-Level Security, Realtime) |
+| **Shared Packages (`packages/`)** | `@shareplate/validations` (Zod schemas & DTO types), `@shareplate/common` (enums, constants, utilities), `@shareplate/config` (shared TS configs) |
+| **DevOps & Reverse Proxy** | Docker, Docker Compose, [Traefik v3.2](https://traefik.io/) (automatic Let's Encrypt HTTPS on AWS EC2), Husky + Commitlint |
+
+---
+
+## Monorepo Structure
+
+```text
+shareplate/
+├── apps/
+│   ├── api/                    # NestJS (Fastify) REST API — Modular Monolith
+│   └── web/                    # Next.js 15 App Router Web Application
+├── packages/
+│   ├── common/                 # @shareplate/common — Shared enums, types, constants & utils
+│   ├── validations/            # @shareplate/validations — Single source of truth Zod schemas
+│   └── config/                 # @shareplate/config — Shared TypeScript configurations
+├── supabase/
+│   ├── migrations/             # Ordered SQL migrations (tables, PostGIS, indexes, RLS)
+│   ├── seed.sql                # Reference seed data (categories, units, allergens, areas)
+│   └── config.toml             # Supabase local CLI configuration
+├── specs/                      # Architecture & feature specifications
+├── docker-compose.yml          # Local Docker development (with live hot-reloading)
+├── docker-compose.prod.yml     # Production Docker stack for AWS EC2 (with Traefik + SSL)
+├── run.sh                      # Unified monorepo runner script
+├── turbo.json                  # Turborepo pipeline configuration
+└── package.json                # Root workspace configuration
+```
+
+---
+
+## Getting Started
+
+### 1. Prerequisites
+
+- **[Bun](https://bun.sh/)** `>= 1.0.0` (e.g., `1.4+`)
+- **[Node.js](https://nodejs.org/)** `>= 20.0.0`
+- **Docker & Docker Compose** (optional for containerized dev or production deployment)
+- A **Supabase** project (cloud or local via `supabase start`)
+
+### 2. Install Dependencies
+
+```bash
+bun install
+```
+
+### 3. Configure Environment Variables
+
+Copy the example environment files for both applications and fill in your Supabase credentials:
+
+```bash
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env
+```
+
+#### Backend (`apps/api/.env`)
+```env
+NODE_ENV=development
+PORT=4000
+CORS_ORIGIN=http://localhost:3000
+
+SUPABASE_URL=https://your-project-ref.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key_here
+SUPABASE_SECRET_KEY=sb_secret_your_key_here
+SUPABASE_JWKS_URL=https://your-project-ref.supabase.co/auth/v1/.well-known/jwks.json
+
+# Supabase Session Pooler connection string (IPv4 & IPv6 compatible)
+DATABASE_URL=postgresql://postgres.your-project-ref:your-password@aws-0-region.pooler.supabase.com:5432/postgres
+SENTRY_DSN=
+```
+
+#### Frontend (`apps/web/.env`)
+```env
+NEXT_PUBLIC_API_URL=http://localhost:4000/api/v1
+NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key_here
+```
+
+---
+
+## Running the Project
+
+You can use the included `./run.sh` helper script or run `bun` commands directly.
+
+### Using `./run.sh` (Recommended)
+
+```bash
+# Start local development servers (builds shared packages + runs API & Web in watch mode)
+./run.sh dev
+
+# Run typecheck, lint, and unit tests across all workspaces
+./run.sh check
+
+# Build all packages and applications
+./run.sh build
+
+# Run unit tests across the monorepo
+./run.sh test
+```
+
+### Local Endpoints
+
+- **Web Application**: `http://localhost:3000`
+- **Backend REST API**: `http://localhost:4000/api/v1`
+- **Swagger API Docs**: `http://localhost:4000/api/docs`
+- **Health Check**: `http://localhost:4000/api/v1/health`
+
+---
+
+## Docker & AWS EC2 Deployment
+
+### Local Development with Docker (Live Hot-Reload)
+
+Runs `api` and `web` in development containers with source directories mounted as volumes so code changes reload automatically:
+
+```bash
+./run.sh docker:dev
+# or: docker compose up --build
+```
+
+### Production Deployment (AWS EC2 + Traefik Reverse Proxy)
+
+In production (`docker-compose.prod.yml`), **Traefik v3.2** sits in front of `api` and `web`, handling:
+- Automatic HTTP (`80`) → HTTPS (`443`) redirection
+- Automatic **Let's Encrypt** SSL certificate provisioning and renewal
+- Routing `https://${DOMAIN}/api/*` (or `https://${API_DOMAIN}/*`) → `api:4000`
+- Routing `https://${DOMAIN}/*` → `web:3000`
+
+1. Populate `apps/api/.env.production` and `apps/web/.env.production` on your EC2 instance (set `DOMAIN`, `API_DOMAIN`, `ACME_EMAIL`, and production URLs).
+2. Ensure ports `80` and `443` are open in your AWS EC2 Security Group.
+3. Launch the production stack in detached mode:
+
+```bash
+# Build and start production containers in background
+./run.sh prod
+
+# Tail production container logs
+./run.sh prod:logs
+
+# Stop production containers
+./run.sh prod:down
+```
+
+---
+
+## Git Hooks & Code Quality
+
+This repository uses **Husky** and **Commitlint** to keep the codebase clean before every commit:
+
+- **`pre-commit` hook** (`.husky/pre-commit`): Automatically runs `bun run typecheck`, `bun run build`, `bun run lint`, and `bun run test`.
+- **`commit-msg` hook** (`.husky/commit-msg`): Enforces [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`, etc.).

@@ -17,6 +17,8 @@ export const ENDPOINTS = {
   ORGANIZATIONS: {
     BASE: '/organizations',
     ME: '/organizations/me',
+    BY_ID: (id: string) => `/organizations/${id}`,
+    DOCUMENTS: (id: string) => `/organizations/${id}/documents`,
   },
   LISTINGS: {
     BASE: '/listings',
@@ -44,6 +46,8 @@ export const ENDPOINTS = {
   ADMIN: {
     ANALYTICS: '/admin/analytics',
     VERIFICATIONS: '/admin/verifications',
+    VERIFICATION_DETAIL: (id: string) => `/admin/verifications/${id}`,
+    VERIFICATION_DECISION: (id: string) => `/admin/verifications/${id}/decision`,
     USERS: '/admin/users',
     LISTINGS: '/admin/listings',
     REPORTS: '/admin/reports',

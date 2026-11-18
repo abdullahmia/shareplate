@@ -43,6 +43,28 @@ export function validateUploadedFile(
   return { valid: true };
 }
 
+const FILE_SIGNATURES: { mimeType: string; offset: number; bytes: number[] }[] = [
+  { mimeType: 'application/pdf', offset: 0, bytes: [0x25, 0x50, 0x44, 0x46, 0x2d] }, // %PDF-
+  { mimeType: 'image/jpeg', offset: 0, bytes: [0xff, 0xd8, 0xff] },
+  { mimeType: 'image/png', offset: 0, bytes: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] },
+  { mimeType: 'image/webp', offset: 8, bytes: [0x57, 0x45, 0x42, 0x50] }, // RIFF....WEBP
+];
+
+/**
+ * Detects a file's real MIME type from its leading magic bytes, so a renamed executable
+ * cannot pass as a PDF or image (NFR-10). Returns null when the signature is unknown.
+ */
+export function detectMimeTypeFromMagicBytes(bytes: Uint8Array): string | null {
+  const match = FILE_SIGNATURES.find((sig) =>
+    sig.bytes.every((byte, idx) => bytes[sig.offset + idx] === byte),
+  );
+  if (match?.mimeType === 'image/webp') {
+    const isRiff = [0x52, 0x49, 0x46, 0x46].every((byte, idx) => bytes[idx] === byte);
+    return isRiff ? match.mimeType : null;
+  }
+  return match?.mimeType ?? null;
+}
+
 /**
  * Offsets exact coordinates by ~250 meters deterministically/pseudo-randomly
  * so public discovery maps do not leak exact residential/donor addresses (FR-17, Sec 8.3).

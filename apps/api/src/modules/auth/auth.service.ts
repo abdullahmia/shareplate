@@ -9,12 +9,12 @@ import {
 } from '@nestjs/common';
 import {
   ACCOUNT_LOCKOUT_MINUTES,
-  AuthenticatedUser,
+  type AuthenticatedUser,
   ERROR_CODES,
   MAX_FAILED_LOGIN_ATTEMPTS,
-  SupportedLocale,
-  UserRole,
-  UserStatus,
+  type SupportedLocale,
+  type UserRole,
+  type UserStatus,
 } from '@shareplate/common';
 import type {
   GoogleOAuthCallbackInput,
@@ -400,6 +400,9 @@ export class AuthService {
       authUser.email?.split('@')[0] ??
       'Shareplat User';
 
+    // The auth trigger normally creates the row first, as a pending donor. The chosen role is
+    // applied only while the account awaits its first activation, and signing in never
+    // reactivates a suspended, banned or deactivated account.
     const upsertRes = await this.databaseService.query<UserRow>(
       `INSERT INTO public.users (
          id, name, email, role, donor_type, status, language,
@@ -407,11 +410,27 @@ export class AuthService {
        )
        VALUES ($1, $2, $3, $4, $5, 'active', 'en', NOW(), NOW())
        ON CONFLICT (id) DO UPDATE SET
-         status = 'active',
+         role = CASE WHEN users.status = 'pending_verification' THEN EXCLUDED.role ELSE users.role END,
+         donor_type = CASE
+           WHEN users.status = 'pending_verification' THEN EXCLUDED.donor_type
+           ELSE users.donor_type
+         END,
+         status = CASE
+           WHEN users.status = 'pending_verification' THEN 'active'::public.user_status
+           ELSE users.status
+         END,
          updated_at = NOW()
        RETURNING *`,
       [authUser.id, name, authUser.email ?? null, input.role, input.donorType ?? null],
     );
+
+    const userRow = upsertRes.rows[0]!;
+    if (userRow.status !== 'active') {
+      throw new ForbiddenException({
+        errorCode: ERROR_CODES.FORBIDDEN,
+        message: `Account is currently ${userRow.status}`,
+      });
+    }
 
     await this.databaseService.query(
       `INSERT INTO public.user_private_details (user_id)
@@ -424,22 +443,21 @@ export class AuthService {
       user_metadata: {
         ...authUser.user_metadata,
         name,
-        role: upsertRes.rows[0]?.role ?? input.role,
+        role: userRow.role,
         status: 'active',
       },
     });
 
-    const userRow = upsertRes.rows[0];
     return {
       accessToken: input.accessToken,
       user: {
         id: authUser.id,
-        name: userRow?.name ?? name,
-        email: userRow?.email ?? authUser.email ?? null,
-        phone: userRow?.phone ?? null,
-        role: userRow?.role ?? input.role,
+        name: userRow.name,
+        email: userRow.email ?? authUser.email ?? null,
+        phone: userRow.phone,
+        role: userRow.role,
         status: 'active' as const,
-        language: userRow?.language ?? 'en',
+        language: userRow.language,
       },
     };
   }

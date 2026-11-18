@@ -81,6 +81,19 @@ describe('Spec 02: User Management & Authentication Tests', () => {
         getAllAndOverride: vi.fn().mockReturnValue(false),
       } as unknown as Reflector;
       const pendingDb = {
+        query: vi.fn().mockResolvedValue({
+          rows: [
+            {
+              id: 'u-pending',
+              name: 'Pending Org',
+              email: 'pending@org.bd',
+              phone: null,
+              role: 'recipient',
+              status: 'pending_verification',
+              language: 'en',
+            },
+          ],
+        }),
         supabaseAdmin: {
           auth: {
             getUser: vi.fn().mockResolvedValue({
@@ -324,6 +337,96 @@ describe('Spec 02: User Management & Authentication Tests', () => {
         true,
       );
       expect(sqlStatements.some((s) => s.includes("SET name = 'Deleted User'"))).toBe(true);
+    });
+  });
+
+  describe('Google OAuth Provisioning (FR-08)', () => {
+    function googleSetup(storedRow: Record<string, unknown>) {
+      const query = vi.fn(async (sql: string) =>
+        sql.includes('INSERT INTO public.users') ? { rows: [storedRow] } : { rows: [] },
+      );
+      const updateUserById = vi.fn().mockResolvedValue({});
+      const db = {
+        query,
+        supabaseAdmin: {
+          auth: {
+            getUser: vi.fn().mockResolvedValue({
+              data: {
+                user: { id: 'g-1', email: 'g@org.bd', user_metadata: { full_name: 'Google Org' } },
+              },
+              error: null,
+            }),
+            admin: { updateUserById },
+          },
+        },
+      } as unknown as DatabaseService;
+      return { service: new AuthService(db), query, updateUserById };
+    }
+
+    const storedGoogleUser = {
+      id: 'g-1',
+      name: 'Google Org',
+      email: 'g@org.bd',
+      phone: null,
+      role: 'recipient',
+      status: 'active',
+      language: 'en',
+    };
+
+    it('applies the chosen role only on first activation and returns the stored role', async () => {
+      const { service, query } = googleSetup(storedGoogleUser);
+
+      const result = await service.handleGoogleOAuthCallback({
+        accessToken: 'google-jwt',
+        role: 'recipient',
+        termsAccepted: true,
+      });
+
+      expect(result.user.role).toBe('recipient');
+      const upsertSql = String(query.mock.calls[0]?.[0]);
+      expect(upsertSql).toContain(
+        "role = CASE WHEN users.status = 'pending_verification' THEN EXCLUDED.role",
+      );
+      expect(upsertSql).not.toMatch(/DO UPDATE SET\s+status = 'active'/);
+    });
+
+    it('does not reactivate a suspended account that signs in with Google', async () => {
+      const { service, updateUserById } = googleSetup({ ...storedGoogleUser, status: 'suspended' });
+
+      await expect(
+        service.handleGoogleOAuthCallback({
+          accessToken: 'google-jwt',
+          role: 'donor',
+          termsAccepted: true,
+        }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(updateUserById).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Account Provisioning Hardening in Migration 0003 (FR-04)', () => {
+    const sql = fs.readFileSync(
+      path.resolve(
+        __dirname,
+        '../../../supabase/migrations/0003_organizations_and_verification.sql',
+      ),
+      'utf8',
+    );
+    const trigger = sql.slice(
+      sql.indexOf('CREATE OR REPLACE FUNCTION public.handle_new_auth_user()'),
+    );
+
+    it('never takes role or status for new accounts from client-supplied metadata', () => {
+      expect(trigger).not.toContain("raw_user_meta_data->>'status'");
+      expect(trigger).not.toContain("(NEW.raw_user_meta_data->>'role')::public.user_role");
+      expect(trigger).toContain("ELSE 'donor'::public.user_role");
+    });
+
+    it('limits client updates on public.users to name, language and avatar_url', () => {
+      expect(sql).toContain('REVOKE UPDATE ON public.users FROM anon, authenticated;');
+      expect(sql).toContain(
+        'GRANT UPDATE (name, language, avatar_url) ON public.users TO authenticated;',
+      );
     });
   });
 
