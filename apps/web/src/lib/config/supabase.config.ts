@@ -6,5 +6,5 @@ import { envConfig } from './env.config';
  */
 export const supabaseBrowserClient = createClient(
   envConfig.supabaseUrl,
-  envConfig.supabaseAnonKey,
+  envConfig.supabasePublishableKey,
 );

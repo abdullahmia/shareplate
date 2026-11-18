@@ -5,8 +5,12 @@ export const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   CORS_ORIGIN: z.string().default('http://localhost:3000'),
   SUPABASE_URL: z.string().url().default('http://127.0.0.1:54321'),
-  SUPABASE_ANON_KEY: z.string().min(1).default('dev-anon-key'),
-  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).default('dev-service-role-key'),
+  SUPABASE_PUBLISHABLE_KEY: z.string().min(1).default('dev-publishable-key'),
+  SUPABASE_SECRET_KEY: z.string().min(1).default('dev-secret-key'),
+  SUPABASE_JWKS_URL: z
+    .string()
+    .url()
+    .default('http://127.0.0.1:54321/auth/v1/.well-known/jwks.json'),
   DATABASE_URL: z
     .string()
     .min(1)

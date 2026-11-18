@@ -9,7 +9,22 @@ COPY packages/validations/package.json ./packages/validations/
 COPY apps/web/package.json ./apps/web/
 RUN bun install
 
+FROM deps AS dev
+COPY packages ./packages
+COPY apps/web ./apps/web
+RUN bun --filter "@shareplate/common" build && \
+    bun --filter "@shareplate/validations" build
+WORKDIR /app/apps/web
+EXPOSE 3000
+CMD ["bun", "run", "dev"]
+
 FROM deps AS builder
+ARG NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_SUPABASE_URL
+ARG NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
+ENV NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 COPY packages ./packages
 COPY apps/web ./apps/web
 RUN bun --filter "@shareplate/common" build && \

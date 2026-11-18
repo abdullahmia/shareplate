@@ -18,6 +18,9 @@ coverage
 .env
 .env.*
 !.env.example
+**/.env
+**/.env.*
+!**/.env.example
 
 # OS & Logs
 .DS_Store

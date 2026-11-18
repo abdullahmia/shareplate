@@ -1,26 +1,57 @@
-version: "3.9"
-
+# ==============================================================================
+# Docker Compose — Local Development Environment (with Hot-Reload)
+# Usage: ./run.sh docker:dev   (or: docker compose up --build)
+#
+# Access:
+#   - Web App:      http://localhost:3000
+#   - API:          http://localhost:4000/api/v1
+#   - Swagger Docs: http://localhost:4000/api/docs
+# ==============================================================================
 services:
   api:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
-    container_name: shareplate-api
+      target: dev
+    container_name: shareplate-api-dev
     ports:
       - "4000:4000"
     env_file:
-      - apps/api/.env.example
+      - apps/api/.env
+    environment:
+      - NODE_ENV=development
+      - CHOKIDAR_USEPOLLING=true
+    volumes:
+      - ./apps/api/src:/app/apps/api/src
+      - ./packages/common/src:/app/packages/common/src
+      - ./packages/validations/src:/app/packages/validations/src
     restart: unless-stopped
+    networks:
+      - shareplate-network
 
   web:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
-    container_name: shareplate-web
+      target: dev
+    container_name: shareplate-web-dev
     ports:
       - "3000:3000"
     env_file:
-      - apps/web/.env.example
+      - apps/web/.env
+    environment:
+      - NODE_ENV=development
+      - WATCHPACK_POLLING=true
+    volumes:
+      - ./apps/web/src:/app/apps/web/src
+      - ./packages/common/src:/app/packages/common/src
+      - ./packages/validations/src:/app/packages/validations/src
     depends_on:
       - api
     restart: unless-stopped
+    networks:
+      - shareplate-network
+
+networks:
+  shareplate-network:
+    driver: bridge

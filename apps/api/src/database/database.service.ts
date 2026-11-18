@@ -16,7 +16,7 @@ export class DatabaseService implements OnModuleDestroy {
       idleTimeoutMillis: 30000,
     });
 
-    this.supabaseAdmin = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
+    this.supabaseAdmin = createClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
       auth: {
         autoRefreshToken: false,
         persistSession: false,

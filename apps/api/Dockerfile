@@ -9,6 +9,15 @@ COPY packages/validations/package.json ./packages/validations/
 COPY apps/api/package.json ./apps/api/
 RUN bun install
 
+FROM deps AS dev
+COPY packages ./packages
+COPY apps/api ./apps/api
+RUN bun --filter "@shareplate/common" build && \
+    bun --filter "@shareplate/validations" build
+WORKDIR /app/apps/api
+EXPOSE 4000
+CMD ["bun", "run", "dev"]
+
 FROM deps AS builder
 COPY packages ./packages
 COPY apps/api ./apps/api
