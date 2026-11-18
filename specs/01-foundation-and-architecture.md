@@ -503,7 +503,7 @@ shareplate/
 - [x] Create `packages/common` (`@shareplate/common`) with shared enums, constants, error codes, API response types, and utility functions.
 - [x] Create `packages/validations` (`@shareplate/validations`) with domain Zod schemas and `z.infer` exported types for reuse in both `apps/api` and `apps/web`.
 - [x] Create `Dockerfile` for `apps/api` and `apps/web`, plus `docker-compose.yml` for local development.
-- [x] Set up GitHub Actions CI workflow (`.github/workflows/ci.yml`) running `bun run lint`, `bun run typecheck`, and `bun run test`.
+- [x] Set up Husky git hooks (`pre-commit` running typecheck, build, lint, and test; `commit-msg` enforcing Conventional Commits with commitlint).
 
 ### Supabase & Database Foundation
 - [x] Initialize Supabase CLI (`supabase init`) and configure local stack.
