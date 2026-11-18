@@ -3,11 +3,16 @@ export const ENDPOINTS = {
   AUTH: {
     REGISTER: '/auth/register',
     VERIFY_OTP: '/auth/verify-otp',
+    RESEND_OTP: '/auth/resend-otp',
     LOGIN: '/auth/login',
     LOGOUT: '/auth/logout',
+    PASSWORD_RESET_REQUEST: '/auth/password-reset/request',
+    PASSWORD_RESET_CONFIRM: '/auth/password-reset/confirm',
+    GOOGLE_CALLBACK: '/auth/google/callback',
   },
   USERS: {
     ME: '/users/me',
+    DEACTIVATE: '/users/me/deactivate',
   },
   ORGANIZATIONS: {
     BASE: '/organizations',

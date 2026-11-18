@@ -1,31 +1,455 @@
-import { Injectable } from '@nestjs/common';
-import type { LoginInput, RegisterInput, VerifyOtpInput } from '@shareplate/validations';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import {
+  ACCOUNT_LOCKOUT_MINUTES,
+  AuthenticatedUser,
+  ERROR_CODES,
+  MAX_FAILED_LOGIN_ATTEMPTS,
+  SupportedLocale,
+  UserRole,
+  UserStatus,
+} from '@shareplate/common';
+import type {
+  GoogleOAuthCallbackInput,
+  LoginInput,
+  PasswordResetConfirmInput,
+  PasswordResetRequestInput,
+  RegisterInput,
+  ResendOtpInput,
+  VerifyOtpInput,
+} from '@shareplate/validations';
 import { DatabaseService } from '../../database/database.service';
+
+export interface UserRow {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  role: UserRole;
+  donor_type: string | null;
+  status: UserStatus;
+  language: SupportedLocale;
+  failed_login_attempts: number;
+  locked_until: string | Date | null;
+  terms_accepted_at: string | Date;
+  privacy_accepted_at: string | Date;
+}
 
 @Injectable()
 export class AuthService {
   constructor(private readonly databaseService: DatabaseService) {}
 
   async register(input: RegisterInput) {
+    const existing = await this.databaseService.query<{ id: string }>(
+      `SELECT id FROM public.users
+       WHERE ($1::text IS NOT NULL AND email = $1)
+          OR ($2::text IS NOT NULL AND phone = $2)
+       LIMIT 1`,
+      [input.email ?? null, input.phone ?? null],
+    );
+
+    if (existing.rows.length > 0) {
+      throw new ConflictException({
+        errorCode: ERROR_CODES.CONFLICT,
+        message: 'An account with this email or phone already exists',
+      });
+    }
+
+    const { data: createdAuth, error: createError } =
+      await this.databaseService.supabaseAdmin.auth.admin.createUser({
+        email: input.email,
+        phone: input.phone,
+        password: input.password,
+        email_confirm: false,
+        phone_confirm: false,
+        user_metadata: {
+          name: input.name,
+          role: input.role,
+          donorType: input.donorType ?? null,
+          status: 'pending_verification',
+          language: 'en',
+        },
+      });
+
+    if (createError || !createdAuth?.user) {
+      throw new BadRequestException({
+        errorCode: ERROR_CODES.VALIDATION_ERROR,
+        message: createError?.message ?? 'Failed to create user account',
+      });
+    }
+
+    const now = new Date().toISOString();
+    const userId = createdAuth.user.id;
+
+    await this.databaseService.query(
+      `INSERT INTO public.users (
+         id, name, email, phone, role, donor_type, status, language,
+         terms_accepted_at, privacy_accepted_at
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, 'pending_verification', 'en', $7, $7)
+       ON CONFLICT (id) DO UPDATE SET
+         name = EXCLUDED.name,
+         role = EXCLUDED.role,
+         donor_type = EXCLUDED.donor_type,
+         terms_accepted_at = EXCLUDED.terms_accepted_at,
+         privacy_accepted_at = EXCLUDED.privacy_accepted_at`,
+      [
+        userId,
+        input.name,
+        input.email ?? null,
+        input.phone ?? null,
+        input.role,
+        input.donorType ?? null,
+        now,
+      ],
+    );
+
+    await this.databaseService.query(
+      `INSERT INTO public.user_private_details (user_id)
+       VALUES ($1)
+       ON CONFLICT (user_id) DO NOTHING`,
+      [userId],
+    );
+
+    // Trigger initial verification OTP (FR-02)
+    await this.dispatchVerificationOtp(input.email ?? input.phone!);
+
     return {
-      status: 'pending_verification',
-      role: input.role,
+      id: userId,
       name: input.name,
-      termsAcceptedAt: new Date().toISOString(),
+      email: input.email ?? null,
+      phone: input.phone ?? null,
+      role: input.role,
+      donorType: input.donorType ?? null,
+      status: 'pending_verification' as const,
+      termsAcceptedAt: now,
+      privacyAcceptedAt: now,
+      otpSent: true,
     };
   }
 
   async verifyOtp(input: VerifyOtpInput) {
+    const isEmail = input.identifier.includes('@');
+    const verifyResult = isEmail
+      ? await this.databaseService.supabaseAdmin.auth.verifyOtp({
+          email: input.identifier,
+          token: input.code,
+          type: 'signup',
+        })
+      : await this.databaseService.supabaseAdmin.auth.verifyOtp({
+          phone: input.identifier,
+          token: input.code,
+          type: 'sms',
+        });
+
+    if (verifyResult.error || !verifyResult.data?.user) {
+      throw new BadRequestException({
+        errorCode: ERROR_CODES.VALIDATION_ERROR,
+        message: 'Invalid or expired OTP code',
+      });
+    }
+
+    const userId = verifyResult.data.user.id;
+
+    const updated = await this.databaseService.query<UserRow>(
+      `UPDATE public.users
+       SET status = 'active',
+           updated_at = NOW()
+       WHERE id = $1
+       RETURNING *`,
+      [userId],
+    );
+
+    await this.databaseService.supabaseAdmin.auth.admin.updateUserById(userId, {
+      email_confirm: isEmail ? true : undefined,
+      phone_confirm: !isEmail ? true : undefined,
+      user_metadata: {
+        ...verifyResult.data.user.user_metadata,
+        status: 'active',
+      },
+    });
+
+    const userRow = updated.rows[0];
+
+    return {
+      verified: true,
+      accessToken: verifyResult.data.session?.access_token ?? null,
+      refreshToken: verifyResult.data.session?.refresh_token ?? null,
+      user: {
+        id: userId,
+        name: userRow?.name ?? (verifyResult.data.user.user_metadata?.name as string) ?? 'User',
+        email: userRow?.email ?? verifyResult.data.user.email ?? null,
+        phone: userRow?.phone ?? verifyResult.data.user.phone ?? null,
+        role: userRow?.role ?? ((verifyResult.data.user.user_metadata?.role as UserRole) ?? 'donor'),
+        status: 'active' as const,
+        language: userRow?.language ?? 'en',
+      },
+    };
+  }
+
+  async resendOtp(input: ResendOtpInput) {
+    await this.dispatchVerificationOtp(input.identifier);
     return {
       identifier: input.identifier,
-      verified: true,
+      otpSent: true,
     };
   }
 
   async login(input: LoginInput) {
+    const userRes = await this.databaseService.query<UserRow>(
+      `SELECT * FROM public.users
+       WHERE email = $1 OR phone = $1
+       LIMIT 1`,
+      [input.identifier],
+    );
+
+    const user = userRes.rows[0];
+    if (!user) {
+      throw new UnauthorizedException({
+        errorCode: ERROR_CODES.UNAUTHORIZED,
+        message: 'Invalid credentials',
+      });
+    }
+
+    // Check brute-force lockout (FR-06: 15 minutes after 5 failed attempts)
+    if (user.locked_until) {
+      const lockedUntilDate = new Date(user.locked_until);
+      const now = new Date();
+      if (lockedUntilDate > now) {
+        const remainingMinutes = Math.max(
+          1,
+          Math.ceil((lockedUntilDate.getTime() - now.getTime()) / 60000),
+        );
+        throw new HttpException(
+          {
+            errorCode: ERROR_CODES.ACCOUNT_LOCKED,
+            message: `Account is locked due to multiple failed login attempts. Try again in ${remainingMinutes} minute(s).`,
+            details: { lockedUntil: lockedUntilDate.toISOString(), remainingMinutes },
+          },
+          HttpStatus.LOCKED,
+        );
+      }
+    }
+
+    if (user.status === 'pending_verification') {
+      throw new ForbiddenException({
+        errorCode: ERROR_CODES.FORBIDDEN,
+        message: 'Please verify your account with the one-time password (OTP) before signing in.',
+      });
+    }
+
+    if (user.status === 'deactivated' || user.status === 'suspended' || user.status === 'banned') {
+      throw new ForbiddenException({
+        errorCode: ERROR_CODES.FORBIDDEN,
+        message: `Account is currently ${user.status}`,
+      });
+    }
+
+    const isEmail = input.identifier.includes('@');
+    const signInResult = await this.databaseService.supabaseAdmin.auth.signInWithPassword(
+      isEmail
+        ? { email: input.identifier, password: input.password }
+        : { phone: input.identifier, password: input.password },
+    );
+
+    if (signInResult.error || !signInResult.data?.session) {
+      const nextAttempts = (user.failed_login_attempts ?? 0) + 1;
+
+      if (nextAttempts >= MAX_FAILED_LOGIN_ATTEMPTS) {
+        const lockedUntil = new Date(Date.now() + ACCOUNT_LOCKOUT_MINUTES * 60 * 1000);
+        await this.databaseService.query(
+          `UPDATE public.users
+           SET failed_login_attempts = $2,
+               locked_until = $3,
+               updated_at = NOW()
+           WHERE id = $1`,
+          [user.id, nextAttempts, lockedUntil.toISOString()],
+        );
+
+        throw new HttpException(
+          {
+            errorCode: ERROR_CODES.ACCOUNT_LOCKED,
+            message: `Account locked for ${ACCOUNT_LOCKOUT_MINUTES} minutes after ${MAX_FAILED_LOGIN_ATTEMPTS} failed login attempts (FR-06).`,
+            details: {
+              lockedUntil: lockedUntil.toISOString(),
+              remainingMinutes: ACCOUNT_LOCKOUT_MINUTES,
+            },
+          },
+          HttpStatus.LOCKED,
+        );
+      }
+
+      await this.databaseService.query(
+        `UPDATE public.users
+         SET failed_login_attempts = $2,
+             updated_at = NOW()
+         WHERE id = $1`,
+        [user.id, nextAttempts],
+      );
+
+      throw new UnauthorizedException({
+        errorCode: ERROR_CODES.UNAUTHORIZED,
+        message: 'Invalid credentials',
+      });
+    }
+
+    // Reset failed attempts on successful login
+    if (user.failed_login_attempts > 0 || user.locked_until) {
+      await this.databaseService.query(
+        `UPDATE public.users
+         SET failed_login_attempts = 0,
+             locked_until = NULL,
+             updated_at = NOW()
+         WHERE id = $1`,
+        [user.id],
+      );
+    }
+
+    return {
+      accessToken: signInResult.data.session.access_token,
+      refreshToken: signInResult.data.session.refresh_token,
+      expiresIn: signInResult.data.session.expires_in,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        status: user.status,
+        language: user.language,
+      },
+    };
+  }
+
+  async logout(user: AuthenticatedUser) {
+    await this.databaseService.supabaseAdmin.auth.admin.signOut(user.id);
+    return {
+      loggedOut: true,
+    };
+  }
+
+  async requestPasswordReset(input: PasswordResetRequestInput) {
+    const isEmail = input.identifier.includes('@');
+    if (isEmail) {
+      await this.databaseService.supabaseAdmin.auth.resetPasswordForEmail(input.identifier);
+    } else {
+      await this.databaseService.supabaseAdmin.auth.signInWithOtp({ phone: input.identifier });
+    }
     return {
       identifier: input.identifier,
-      authenticated: true,
+      resetSent: true,
     };
+  }
+
+  async confirmPasswordReset(input: PasswordResetConfirmInput) {
+    const verifyRes = await this.databaseService.supabaseAdmin.auth.verifyOtp(
+      input.identifier && !input.identifier.includes('@')
+        ? { phone: input.identifier, token: input.token, type: 'sms' }
+        : { token_hash: input.token, type: 'recovery' },
+    );
+
+    if (verifyRes.error || !verifyRes.data?.user) {
+      throw new BadRequestException({
+        errorCode: ERROR_CODES.VALIDATION_ERROR,
+        message: 'Invalid or expired password reset token',
+      });
+    }
+
+    const userId = verifyRes.data.user.id;
+    await this.databaseService.supabaseAdmin.auth.admin.updateUserById(userId, {
+      password: input.newPassword,
+    });
+
+    await this.databaseService.query(
+      `UPDATE public.users
+       SET failed_login_attempts = 0,
+           locked_until = NULL,
+           updated_at = NOW()
+       WHERE id = $1`,
+      [userId],
+    );
+
+    return {
+      passwordReset: true,
+    };
+  }
+
+  async handleGoogleOAuthCallback(input: GoogleOAuthCallbackInput) {
+    const { data, error } = await this.databaseService.supabaseAdmin.auth.getUser(
+      input.accessToken,
+    );
+
+    if (error || !data?.user) {
+      throw new UnauthorizedException({
+        errorCode: ERROR_CODES.UNAUTHORIZED,
+        message: 'Invalid Google OAuth token',
+      });
+    }
+
+    const authUser = data.user;
+    const name =
+      (authUser.user_metadata?.full_name as string) ??
+      (authUser.user_metadata?.name as string) ??
+      authUser.email?.split('@')[0] ??
+      'Shareplat User';
+
+    const upsertRes = await this.databaseService.query<UserRow>(
+      `INSERT INTO public.users (
+         id, name, email, role, donor_type, status, language,
+         terms_accepted_at, privacy_accepted_at
+       )
+       VALUES ($1, $2, $3, $4, $5, 'active', 'en', NOW(), NOW())
+       ON CONFLICT (id) DO UPDATE SET
+         status = 'active',
+         updated_at = NOW()
+       RETURNING *`,
+      [authUser.id, name, authUser.email ?? null, input.role, input.donorType ?? null],
+    );
+
+    await this.databaseService.query(
+      `INSERT INTO public.user_private_details (user_id)
+       VALUES ($1)
+       ON CONFLICT (user_id) DO NOTHING`,
+      [authUser.id],
+    );
+
+    await this.databaseService.supabaseAdmin.auth.admin.updateUserById(authUser.id, {
+      user_metadata: {
+        ...authUser.user_metadata,
+        name,
+        role: upsertRes.rows[0]?.role ?? input.role,
+        status: 'active',
+      },
+    });
+
+    const userRow = upsertRes.rows[0];
+    return {
+      accessToken: input.accessToken,
+      user: {
+        id: authUser.id,
+        name: userRow?.name ?? name,
+        email: userRow?.email ?? authUser.email ?? null,
+        phone: userRow?.phone ?? null,
+        role: userRow?.role ?? input.role,
+        status: 'active' as const,
+        language: userRow?.language ?? 'en',
+      },
+    };
+  }
+
+  private async dispatchVerificationOtp(identifier: string): Promise<void> {
+    const isEmail = identifier.includes('@');
+    if (isEmail) {
+      await this.databaseService.supabaseAdmin.auth.signInWithOtp({ email: identifier });
+    } else {
+      await this.databaseService.supabaseAdmin.auth.signInWithOtp({ phone: identifier });
+    }
   }
 }

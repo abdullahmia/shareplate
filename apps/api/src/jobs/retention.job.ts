@@ -1,20 +1,25 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { DatabaseService } from '../database/database.service';
+import { UsersService } from '../modules/users/users.service';
 
 @Injectable()
 export class RetentionJob {
   private readonly logger = new Logger(RetentionJob.name);
 
-  constructor(private readonly databaseService: DatabaseService) {}
+  constructor(private readonly usersService: UsersService) {}
 
   /**
    * Daily data retention & cleanup job (Section 6.3, NFR-14):
+   * - Anonymize PII for deactivated accounts 30 days after deletion request (NFR-14)
    * - Verification docs purged 1 year after approval/rejection
    * - Claim messages purged 90 days after closure
    */
   @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
   async handleDailyRetentionCleanup(): Promise<void> {
-    this.logger.log('Running daily data retention cleanup (Section 6.3)...');
+    this.logger.log('Running daily data retention cleanup (Section 6.3, NFR-14)...');
+    const anonymizedCount = await this.usersService.processDueAccountAnonymizations();
+    if (anonymizedCount > 0) {
+      this.logger.log(`Anonymized ${anonymizedCount} due user account(s).`);
+    }
   }
 }

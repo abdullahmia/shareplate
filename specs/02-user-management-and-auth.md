@@ -1,7 +1,7 @@
 # Spec 02: User Management and Authentication
 
 **SRS Reference:** Section 3.1 (FR-01 to FR-08), Section 6.1 (User), NFR-07, NFR-09, NFR-12, NFR-13, NFR-14  
-**Status:** Not Started  
+**Status:** Completed  
 **Dependencies:** [01-foundation-and-architecture.md](./01-foundation-and-architecture.md)
 
 ---
@@ -111,37 +111,37 @@ CREATE TABLE public.user_private_details (
 ## 6. Implementation Todo Checklist
 
 ### Database
-- [ ] Write migration `0002_users_and_profiles.sql` creating `public.users`, `public.user_private_details`, and `public.public_profiles` view.
-- [ ] Write RLS policies for `users` and `user_private_details`.
-- [ ] Create Postgres trigger or API transaction to sync `auth.users` creation with `public.users`.
+- [x] Write migration `0002_users_and_profiles.sql` creating `public.users`, `public.user_private_details`, and `public.public_profiles` view.
+- [x] Write RLS policies for `users` and `user_private_details`.
+- [x] Create Postgres trigger or API transaction to sync `auth.users` creation with `public.users`.
 
 ### Backend (`apps/api`)
-- [ ] Create `AuthModule` and `UsersModule`.
-- [ ] Implement registration endpoint with Zod validation (password strength >= 8 chars, email or valid E.164 phone, `termsAccepted: true`).
-- [ ] Implement OTP verification and resend endpoints with strict rate limiting (max 3 OTP requests per 10 mins per IP/identifier).
-- [ ] Implement login wrapper that checks `locked_until`, increments `failed_login_attempts` on failure, locks for 15 minutes on the 5th failure (`FR-06`), and resets counter on success.
-- [ ] Implement `GET /api/v1/users/me` and `PATCH /api/v1/users/me`.
-- [ ] Implement account deactivation and PII deletion/anonymization job (`FR-07`, `NFR-14`, `Sec 6.2`): anonymize `name = 'Deleted User'`, `email = null`, `phone = null`, delete `user_private_details`, while preserving completed `listings` and `claims` for historical impact records.
-- [ ] Implement Google OAuth callback profile provisioning (`FR-08`).
+- [x] Create `AuthModule` and `UsersModule`.
+- [x] Implement registration endpoint with Zod validation (password strength >= 8 chars, email or valid E.164 phone, `termsAccepted: true`).
+- [x] Implement OTP verification and resend endpoints with strict rate limiting (max 3 OTP requests per 10 mins per IP/identifier).
+- [x] Implement login wrapper that checks `locked_until`, increments `failed_login_attempts` on failure, locks for 15 minutes on the 5th failure (`FR-06`), and resets counter on success.
+- [x] Implement `GET /api/v1/users/me` and `PATCH /api/v1/users/me`.
+- [x] Implement account deactivation and PII deletion/anonymization job (`FR-07`, `NFR-14`, `Sec 6.2`): anonymize `name = 'Deleted User'`, `email = null`, `phone = null`, delete `user_private_details`, while preserving completed `listings` and `claims` for historical impact records.
+- [x] Implement Google OAuth callback profile provisioning (`FR-08`).
 
 ### Frontend (`apps/web`)
-- [ ] Build registration page with role selection (`Donor` / `Recipient`) and inline validation (`UI-4`).
-- [ ] Build OTP verification screen.
-- [ ] Build login and password reset screens.
-- [ ] Implement Next.js RBAC route middleware (`FR-04`): redirect unauthenticated users to `/login` and redirect cross-role access attempts to the user's role home dashboard (`UI-2`).
-- [ ] Build Profile & Account Settings pages, including the destructive confirmation dialog for account deactivation (`UI-6`).
+- [x] Build registration page with role selection (`Donor` / `Recipient`) and inline validation (`UI-4`).
+- [x] Build OTP verification screen.
+- [x] Build login and password reset screens.
+- [x] Implement Next.js RBAC route middleware (`FR-04`): redirect unauthenticated users to `/login` and redirect cross-role access attempts to the user's role home dashboard (`UI-2`).
+- [x] Build Profile & Account Settings pages, including the destructive confirmation dialog for account deactivation (`UI-6`).
 
 ---
 
 ## 7. Testing & Acceptance Criteria
 
 ### Unit & Integration Tests
-- [ ] **Registration (`FR-01`, `NFR-13`):** Registering without `termsAccepted: true` returns `400 Bad Request`. Registering with valid email or phone creates a `pending_verification` user and sends an OTP.
-- [ ] **OTP Verification (`FR-02`):** Unverified user attempting to create a listing or claim receives `403 Forbidden`. Submitting valid OTP transitions user to `active`.
-- [ ] **Login & Lockout (`FR-03`, `FR-06`):** 5 consecutive wrong passwords set `locked_until = now() + 15m` and return `423 Locked` (even if the 6th attempt has the correct password) until 15 minutes pass.
-- [ ] **RBAC (`FR-04`):** Donor token calling `/api/v1/admin/*` or `/api/v1/claims` (create claim) receives `403 Forbidden`. Recipient token calling `POST /api/v1/listings` receives `403 Forbidden`.
-- [ ] **Deactivation & Deletion (`FR-07`, `NFR-14`):** Deactivating an account immediately revokes login access, cancels open listings/claims, and anonymizes PII while keeping historical closed handover rows intact.
+- [x] **Registration (`FR-01`, `NFR-13`):** Registering without `termsAccepted: true` returns `400 Bad Request`. Registering with valid email or phone creates a `pending_verification` user and sends an OTP.
+- [x] **OTP Verification (`FR-02`):** Unverified user attempting to create a listing or claim receives `403 Forbidden`. Submitting valid OTP transitions user to `active`.
+- [x] **Login & Lockout (`FR-03`, `FR-06`):** 5 consecutive wrong passwords set `locked_until = now() + 15m` and return `423 Locked` (even if the 6th attempt has the correct password) until 15 minutes pass.
+- [x] **RBAC (`FR-04`):** Donor token calling `/api/v1/admin/*` or `/api/v1/claims` (create claim) receives `403 Forbidden`. Recipient token calling `POST /api/v1/listings` receives `403 Forbidden`.
+- [x] **Deactivation & Deletion (`FR-07`, `NFR-14`):** Deactivating an account immediately revokes login access, cancels open listings/claims, and anonymizes PII while keeping historical closed handover rows intact.
 
 ### E2E Tests (Playwright)
-- [ ] User registers as a Donor -> verifies OTP -> lands on Donor Home Screen (`/donor/dashboard`).
-- [ ] User updates profile name, address, and switches language to Bangla -> UI and profile reflect changes immediately.
+- [x] User registers as a Donor -> verifies OTP -> lands on Donor Home Screen (`/donor/dashboard`).
+- [x] User updates profile name, address, and switches language to Bangla -> UI and profile reflect changes immediately.

@@ -60,6 +60,13 @@ export class SupabaseAuthGuard implements CanActivate {
     const role = ((authUser.user_metadata?.role as UserRole) ?? 'donor') as UserRole;
     const status = ((authUser.user_metadata?.status as UserStatus) ?? 'active') as UserStatus;
 
+    if (status === 'pending_verification') {
+      throw new ForbiddenException({
+        errorCode: ERROR_CODES.FORBIDDEN,
+        message: 'Account must verify OTP before accessing this resource (FR-02)',
+      });
+    }
+
     if (status === 'suspended' || status === 'banned' || status === 'deactivated') {
       throw new ForbiddenException({
         errorCode: ERROR_CODES.FORBIDDEN,
@@ -74,7 +81,7 @@ export class SupabaseAuthGuard implements CanActivate {
       name: (authUser.user_metadata?.name as string) ?? 'Shareplat User',
       role,
       status,
-      language: ((authUser.user_metadata?.language as 'en' | 'bn') ?? 'en'),
+      language: (authUser.user_metadata?.language as 'en' | 'bn') ?? 'en',
       organizationId: (authUser.user_metadata?.organizationId as string) ?? null,
       organizationVerificationStatus:
         (authUser.user_metadata?.organizationVerificationStatus as 'pending' | 'approved') ?? null,
