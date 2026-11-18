@@ -13,8 +13,6 @@ import {
   detectMimeTypeFromMagicBytes,
   ERROR_CODES,
   type OrganizationDocumentType,
-  type OrganizationRole,
-  type OrganizationType,
   STORAGE_BUCKETS,
   validateUploadedFile,
   type VerificationDecision,
@@ -28,45 +26,23 @@ import {
   isOrganizationTypeAllowedForRole,
   type UpdateOrganizationInput,
 } from '@shareplate/validations';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
-import type { PoolClient } from 'pg';
-import { DatabaseService } from '../../database/database.service';
+import { isUniqueViolation } from '../../database/database.errors';
+import { DatabaseService, type DatabaseExecutor } from '../../database/database.service';
+import {
+  auditLogs,
+  type NewNotification,
+  notifications,
+  type Organization,
+  type OrganizationDocument,
+  organizationDocuments,
+  organizationMembers,
+  organizations,
+  users,
+} from '../../database/schema';
 
-export interface OrganizationRow {
-  id: string;
-  owner_user_id: string;
-  org_role: OrganizationRole;
-  name: string;
-  org_type: OrganizationType;
-  registration_number: string;
-  contact_person_name: string;
-  contact_phone: string;
-  address_line: string;
-  area_id: string | null;
-  lat: number | null;
-  lng: number | null;
-  estimated_beneficiaries: number | null;
-  verification_status: VerificationStatus;
-  verified_badge: boolean;
-  admin_review_reason: string | null;
-  reviewed_by: string | null;
-  reviewed_at: string | Date | null;
-  created_at: string | Date;
-  updated_at: string | Date;
-}
-
-export interface OrganizationDocumentRow {
-  id: string;
-  organization_id: string;
-  document_type: OrganizationDocumentType;
-  file_path: string;
-  file_name: string;
-  mime_type: string;
-  file_size_bytes: number;
-  expires_retention_at: string | Date | null;
-  purged_at: string | Date | null;
-  created_at: string | Date;
-}
+type DocumentMimeType = (typeof ALLOWED_DOCUMENT_MIME_TYPES)[number];
 
 export interface DocumentUpload {
   documentType: OrganizationDocumentType;
@@ -74,39 +50,10 @@ export interface DocumentUpload {
   buffer: Buffer;
 }
 
-interface MembershipRow {
-  id: string;
-  verification_status: VerificationStatus;
-  org_role: OrganizationRole;
-  member_role: 'owner' | 'staff' | null;
-}
-
-const ORGANIZATION_COLUMNS = `
-  o.id,
-  o.owner_user_id,
-  o.org_role,
-  o.name,
-  o.org_type,
-  o.registration_number,
-  o.contact_person_name,
-  o.contact_phone,
-  o.address_line,
-  o.area_id,
-  ST_Y(o.location::geometry) AS lat,
-  ST_X(o.location::geometry) AS lng,
-  o.estimated_beneficiaries,
-  o.verification_status,
-  o.verified_badge,
-  o.admin_review_reason,
-  o.reviewed_by,
-  o.reviewed_at,
-  o.created_at,
-  o.updated_at`;
-
 /** Statuses in which the owner may still edit details, upload documents and resubmit. */
 const EDITABLE_STATUSES: VerificationStatus[] = ['pending', 'info_requested', 'rejected'];
 
-const DOCUMENT_EXTENSIONS: Record<string, string> = {
+const DOCUMENT_EXTENSIONS: Record<DocumentMimeType, string> = {
   'application/pdf': 'pdf',
   'image/jpeg': 'jpg',
   'image/png': 'png',
@@ -119,6 +66,10 @@ const AUDIT_ACTIONS: Record<VerificationDecision, string> = {
 };
 
 const PURGE_BATCH_SIZE = 500;
+
+function isAllowedDocumentMimeType(mimeType: string | null): mimeType is DocumentMimeType {
+  return mimeType !== null && (ALLOWED_DOCUMENT_MIME_TYPES as readonly string[]).includes(mimeType);
+}
 
 @Injectable()
 export class OrganizationsService {
@@ -134,61 +85,48 @@ export class OrganizationsService {
       });
     }
 
-    const hasCoords = input.lat !== undefined && input.lng !== undefined;
-
     try {
-      const organization = await this.databaseService.withTransaction(async (client) => {
-        const existing = await client.query(
-          `SELECT 1 FROM public.organization_members WHERE user_id = $1 LIMIT 1`,
-          [user.id],
-        );
-        if (existing.rows.length > 0) {
+      const organization = await this.databaseService.db.transaction(async (tx) => {
+        const [existing] = await tx
+          .select({ userId: organizationMembers.userId })
+          .from(organizationMembers)
+          .where(eq(organizationMembers.userId, user.id))
+          .limit(1);
+        if (existing) {
           throw this.organizationAlreadyExists();
         }
 
-        const inserted = await client.query<{ id: string }>(
-          `INSERT INTO public.organizations (
-             owner_user_id, org_role, name, org_type, registration_number,
-             contact_person_name, contact_phone, address_line, area_id, location,
-             estimated_beneficiaries
-           )
-           VALUES (
-             $1, $2, $3, $4, $5, $6, $7, $8, $9,
-             CASE WHEN $10::boolean THEN ST_SetSRID(ST_MakePoint($11, $12), 4326)::geography ELSE NULL END,
-             $13
-           )
-           RETURNING id`,
-          [
-            user.id,
-            input.orgRole,
-            input.name,
-            input.orgType,
-            input.registrationNumber,
-            input.contactPersonName,
-            input.contactPhone,
-            input.addressLine,
-            input.areaId ?? null,
-            hasCoords,
-            input.lng ?? 0,
-            input.lat ?? 0,
-            input.estimatedBeneficiaries ?? null,
-          ],
-        );
-        const organizationId = inserted.rows[0]!.id;
+        const [created] = await tx
+          .insert(organizations)
+          .values({
+            ownerUserId: user.id,
+            orgRole: input.orgRole,
+            name: input.name,
+            orgType: input.orgType,
+            registrationNumber: input.registrationNumber,
+            contactPersonName: input.contactPersonName,
+            contactPhone: input.contactPhone,
+            addressLine: input.addressLine,
+            areaId: input.areaId,
+            location:
+              input.lat !== undefined && input.lng !== undefined
+                ? { lat: input.lat, lng: input.lng }
+                : undefined,
+            estimatedBeneficiaries: input.estimatedBeneficiaries,
+          })
+          .returning();
 
-        await client.query(
-          `INSERT INTO public.organization_members (organization_id, user_id, member_role)
-           VALUES ($1, $2, 'owner')`,
-          [organizationId, user.id],
-        );
+        await tx
+          .insert(organizationMembers)
+          .values({ organizationId: created.id, userId: user.id, memberRole: 'owner' });
 
-        return this.findOrganizationOrFail(organizationId, client);
+        return created;
       });
 
       return { ...this.mapOrganization(organization), memberRole: 'owner' as const, documents: [] };
     } catch (error) {
       // uq_organization_members_user guards against two concurrent submissions
-      if ((error as { code?: string }).code === '23505') {
+      if (isUniqueViolation(error)) {
         throw this.organizationAlreadyExists();
       }
       throw error;
@@ -196,29 +134,26 @@ export class OrganizationsService {
   }
 
   async getMyOrganization(user: AuthenticatedUser) {
-    const result = await this.databaseService.query<
-      OrganizationRow & { member_role: 'owner' | 'staff' }
-    >(
-      `SELECT ${ORGANIZATION_COLUMNS}, m.member_role
-       FROM public.organization_members m
-       JOIN public.organizations o ON o.id = m.organization_id
-       WHERE m.user_id = $1
-       LIMIT 1`,
-      [user.id],
-    );
+    const membership = await this.databaseService.db.query.organizationMembers.findFirst({
+      where: eq(organizationMembers.userId, user.id),
+      with: {
+        organization: {
+          with: { documents: { orderBy: desc(organizationDocuments.createdAt) } },
+        },
+      },
+    });
 
-    const row = result.rows[0];
-    if (!row) {
+    if (!membership) {
       throw new NotFoundException({
         errorCode: ERROR_CODES.NOT_FOUND,
         message: 'You have not submitted an organization for verification yet',
       });
     }
 
-    const documents = await this.listDocuments(row.id);
+    const { documents, ...organization } = membership.organization;
     return {
-      ...this.mapOrganization(row),
-      memberRole: row.member_role,
+      ...this.mapOrganization(organization),
+      memberRole: membership.memberRole,
       documents: documents.map((doc) => this.mapDocument(doc)),
     };
   }
@@ -226,25 +161,24 @@ export class OrganizationsService {
   /**
    * Updates organization details and (re)submits it for review: the status returns to
    * `pending` and documents leave their post-decision retention window (FR-09, Sec 6.3).
+   * Fields left `undefined` in the input keep their stored values.
    */
   async updateOrganization(
     user: AuthenticatedUser,
     organizationId: string,
     input: UpdateOrganizationInput,
   ) {
-    const hasCoords = input.lat !== undefined && input.lng !== undefined;
-
-    await this.databaseService.withTransaction(async (client) => {
-      const membership = await this.getMembershipForUpdate(client, organizationId, user.id);
-      if (membership.member_role !== 'owner') {
+    await this.databaseService.db.transaction(async (tx) => {
+      const membership = await this.getMembership(tx, organizationId, user.id, { lock: true });
+      if (membership.memberRole !== 'owner') {
         throw new ForbiddenException({
           errorCode: ERROR_CODES.FORBIDDEN,
           message: 'Only the organization owner can update and resubmit it',
         });
       }
-      this.assertEditable(membership.verification_status);
+      this.assertEditable(membership.verificationStatus);
 
-      if (input.orgType && !isOrganizationTypeAllowedForRole(input.orgType, membership.org_role)) {
+      if (input.orgType && !isOrganizationTypeAllowedForRole(input.orgType, membership.orgRole)) {
         throw new BadRequestException({
           errorCode: ERROR_CODES.VALIDATION_ERROR,
           message: 'Organization type does not match the organization role',
@@ -252,47 +186,35 @@ export class OrganizationsService {
         });
       }
 
-      await client.query(
-        `UPDATE public.organizations
-         SET name = COALESCE($2, name),
-             org_type = COALESCE($3, org_type),
-             registration_number = COALESCE($4, registration_number),
-             contact_person_name = COALESCE($5, contact_person_name),
-             contact_phone = COALESCE($6, contact_phone),
-             address_line = COALESCE($7, address_line),
-             area_id = CASE WHEN $8::boolean THEN $9::uuid ELSE area_id END,
-             location = CASE
-               WHEN $10::boolean THEN ST_SetSRID(ST_MakePoint($11, $12), 4326)::geography
-               ELSE location
-             END,
-             estimated_beneficiaries = COALESCE($13, estimated_beneficiaries),
-             verification_status = 'pending',
-             verified_badge = FALSE,
-             updated_at = NOW()
-         WHERE id = $1`,
-        [
-          organizationId,
-          input.name ?? null,
-          input.orgType ?? null,
-          input.registrationNumber ?? null,
-          input.contactPersonName ?? null,
-          input.contactPhone ?? null,
-          input.addressLine ?? null,
-          input.areaId !== undefined,
-          input.areaId ?? null,
-          hasCoords,
-          input.lng ?? 0,
-          input.lat ?? 0,
-          input.estimatedBeneficiaries ?? null,
-        ],
-      );
+      await tx
+        .update(organizations)
+        .set({
+          name: input.name,
+          orgType: input.orgType,
+          registrationNumber: input.registrationNumber,
+          contactPersonName: input.contactPersonName,
+          contactPhone: input.contactPhone,
+          addressLine: input.addressLine,
+          areaId: input.areaId,
+          location:
+            input.lat !== undefined && input.lng !== undefined
+              ? { lat: input.lat, lng: input.lng }
+              : undefined,
+          estimatedBeneficiaries: input.estimatedBeneficiaries,
+          verificationStatus: 'pending',
+          verifiedBadge: false,
+        })
+        .where(eq(organizations.id, organizationId));
 
-      await client.query(
-        `UPDATE public.organization_documents
-         SET expires_retention_at = NULL
-         WHERE organization_id = $1 AND purged_at IS NULL`,
-        [organizationId],
-      );
+      await tx
+        .update(organizationDocuments)
+        .set({ expiresRetentionAt: null })
+        .where(
+          and(
+            eq(organizationDocuments.organizationId, organizationId),
+            isNull(organizationDocuments.purgedAt),
+          ),
+        );
     });
 
     return this.getMyOrganization(user);
@@ -303,11 +225,11 @@ export class OrganizationsService {
    * private `verification-docs` bucket under `<organizationId>/` (FR-09, NFR-10, NFR-12).
    */
   async uploadDocument(user: AuthenticatedUser, organizationId: string, upload: DocumentUpload) {
-    const membership = await this.getMembership(organizationId, user.id);
-    this.assertEditable(membership.verification_status);
+    const membership = await this.getMembership(this.databaseService.db, organizationId, user.id);
+    this.assertEditable(membership.verificationStatus);
 
     const mimeType = detectMimeTypeFromMagicBytes(upload.buffer);
-    if (!mimeType || !(ALLOWED_DOCUMENT_MIME_TYPES as readonly string[]).includes(mimeType)) {
+    if (!isAllowedDocumentMimeType(mimeType)) {
       throw new BadRequestException({
         errorCode: ERROR_CODES.UNSUPPORTED_FILE_TYPE,
         message: `Unsupported file type. Allowed: ${ALLOWED_DOCUMENT_MIME_TYPES.join(', ')}`,
@@ -343,22 +265,18 @@ export class OrganizationsService {
     }
 
     try {
-      const inserted = await this.databaseService.query<OrganizationDocumentRow>(
-        `INSERT INTO public.organization_documents (
-           organization_id, document_type, file_path, file_name, mime_type, file_size_bytes
-         )
-         VALUES ($1, $2, $3, $4, $5, $6)
-         RETURNING *`,
-        [
+      const [document] = await this.databaseService.db
+        .insert(organizationDocuments)
+        .values({
           organizationId,
-          upload.documentType,
+          documentType: upload.documentType,
           filePath,
-          upload.fileName.slice(0, 255) || 'document',
+          fileName: upload.fileName.slice(0, 255) || 'document',
           mimeType,
-          upload.buffer.length,
-        ],
-      );
-      return this.mapDocument(inserted.rows[0]!);
+          fileSizeBytes: upload.buffer.length,
+        })
+        .returning();
+      return this.mapDocument(document);
     } catch (error) {
       await storage.remove([filePath]);
       throw error;
@@ -366,50 +284,49 @@ export class OrganizationsService {
   }
 
   async listVerificationQueue(query: AdminVerificationQueueQuery) {
-    const filters = [query.status ?? null, query.orgRole ?? null];
-    const where = `($1::public.verification_status IS NULL OR o.verification_status = $1)
-       AND ($2::public.user_role IS NULL OR o.org_role = $2)`;
-
-    const countRes = await this.databaseService.query<{ total: number }>(
-      `SELECT COUNT(*)::int AS total FROM public.organizations o WHERE ${where}`,
-      filters,
+    const { db } = this.databaseService;
+    const filters = and(
+      query.status ? eq(organizations.verificationStatus, query.status) : undefined,
+      query.orgRole ? eq(organizations.orgRole, query.orgRole) : undefined,
     );
 
-    const rowsRes = await this.databaseService.query<
-      OrganizationRow & {
-        owner_name: string;
-        owner_email: string | null;
-        owner_phone: string | null;
-        document_count: number;
-      }
-    >(
-      `SELECT ${ORGANIZATION_COLUMNS},
-         u.name AS owner_name,
-         u.email AS owner_email,
-         u.phone AS owner_phone,
-         (SELECT COUNT(*)::int FROM public.organization_documents d
-           WHERE d.organization_id = o.id AND d.purged_at IS NULL) AS document_count
-       FROM public.organizations o
-       JOIN public.users u ON u.id = o.owner_user_id
-       WHERE ${where}
-       ORDER BY
-         CASE o.verification_status WHEN 'pending' THEN 0 WHEN 'info_requested' THEN 1 ELSE 2 END,
-         o.updated_at ASC
-       LIMIT $3 OFFSET $4`,
-      [...filters, query.limit, (query.page - 1) * query.limit],
-    );
+    // With a status filter the priority is constant, so ordering by updated_at alone lets
+    // idx_organizations_verification_queue return the page without sorting.
+    const order = query.status
+      ? [asc(organizations.updatedAt)]
+      : [
+          sql`CASE ${organizations.verificationStatus}
+            WHEN 'pending' THEN 0 WHEN 'info_requested' THEN 1 ELSE 2 END`,
+          asc(organizations.updatedAt),
+        ];
 
-    const totalItems = countRes.rows[0]?.total ?? 0;
+    const [totalItems, rows] = await Promise.all([
+      db.$count(organizations, filters),
+      db
+        .select({
+          organization: organizations,
+          owner: { id: users.id, name: users.name, email: users.email, phone: users.phone },
+          documentCount: db.$count(
+            organizationDocuments,
+            and(
+              eq(organizationDocuments.organizationId, organizations.id),
+              isNull(organizationDocuments.purgedAt),
+            ),
+          ),
+        })
+        .from(organizations)
+        .innerJoin(users, eq(users.id, organizations.ownerUserId))
+        .where(filters)
+        .orderBy(...order)
+        .limit(query.limit)
+        .offset((query.page - 1) * query.limit),
+    ]);
+
     return {
-      items: rowsRes.rows.map((row) => ({
-        ...this.mapOrganization(row),
-        owner: {
-          id: row.owner_user_id,
-          name: row.owner_name,
-          email: row.owner_email,
-          phone: row.owner_phone,
-        },
-        documentCount: row.document_count,
+      items: rows.map((row) => ({
+        ...this.mapOrganization(row.organization),
+        owner: row.owner,
+        documentCount: row.documentCount,
       })),
       meta: {
         page: query.page,
@@ -425,21 +342,29 @@ export class OrganizationsService {
    * still held in the private bucket (FR-10, NFR-12).
    */
   async getVerificationDetail(organizationId: string) {
-    const organization = await this.findOrganizationOrFail(organizationId);
-    const ownerRes = await this.databaseService.query<{
-      id: string;
-      name: string;
-      email: string | null;
-      phone: string | null;
-      status: string;
-      created_at: string | Date;
-    }>(`SELECT id, name, email, phone, status, created_at FROM public.users WHERE id = $1`, [
-      organization.owner_user_id,
-    ]);
-    const documents = await this.listDocuments(organizationId);
+    const organization = await this.databaseService.db.query.organizations.findFirst({
+      where: eq(organizations.id, organizationId),
+      with: {
+        owner: {
+          columns: {
+            id: true,
+            name: true,
+            email: true,
+            phone: true,
+            status: true,
+            createdAt: true,
+          },
+        },
+        documents: { orderBy: desc(organizationDocuments.createdAt) },
+      },
+    });
+    if (!organization) {
+      throw this.organizationNotFound();
+    }
 
+    const { owner, documents } = organization;
     const signedUrls = new Map<string, string>();
-    const activePaths = documents.filter((doc) => !doc.purged_at).map((doc) => doc.file_path);
+    const activePaths = documents.filter((doc) => !doc.purgedAt).map((doc) => doc.filePath);
     if (activePaths.length > 0) {
       const { data, error } = await this.databaseService.supabaseAdmin.storage
         .from(STORAGE_BUCKETS.VERIFICATION_DOCS)
@@ -457,23 +382,13 @@ export class OrganizationsService {
     const signedUrlExpiresAt = new Date(
       Date.now() + VERIFICATION_DOC_SIGNED_URL_TTL_SECONDS * 1000,
     ).toISOString();
-    const owner = ownerRes.rows[0];
 
     return {
       ...this.mapOrganization(organization),
-      reviewedBy: organization.reviewed_by,
-      owner: owner
-        ? {
-            id: owner.id,
-            name: owner.name,
-            email: owner.email,
-            phone: owner.phone,
-            status: owner.status,
-            createdAt: owner.created_at,
-          }
-        : null,
+      reviewedBy: organization.reviewedBy,
+      owner,
       documents: documents.map((doc) => {
-        const signedUrl = signedUrls.get(doc.file_path) ?? null;
+        const signedUrl = signedUrls.get(doc.filePath) ?? null;
         return {
           ...this.mapDocument(doc),
           signedUrl,
@@ -497,62 +412,62 @@ export class OrganizationsService {
     const reason = input.reason?.trim() || null;
     const approved = input.decision === 'approved';
 
-    const updated = await this.databaseService.withTransaction(async (client) => {
-      const currentRes = await client.query<OrganizationRow>(
-        `SELECT ${ORGANIZATION_COLUMNS} FROM public.organizations o WHERE o.id = $1 FOR UPDATE`,
-        [organizationId],
-      );
-      const current = currentRes.rows[0];
+    const updated = await this.databaseService.db.transaction(async (tx) => {
+      const [current] = await tx
+        .select()
+        .from(organizations)
+        .where(eq(organizations.id, organizationId))
+        .for('update');
       if (!current) {
         throw this.organizationNotFound();
       }
 
-      await client.query(
-        `UPDATE public.organizations
-         SET verification_status = $2,
-             verified_badge = $3,
-             admin_review_reason = $4,
-             reviewed_by = $5,
-             reviewed_at = NOW(),
-             updated_at = NOW()
-         WHERE id = $1`,
-        [organizationId, input.decision, approved, reason, admin.id],
-      );
+      const [organization] = await tx
+        .update(organizations)
+        .set({
+          verificationStatus: input.decision,
+          verifiedBadge: approved,
+          adminReviewReason: reason,
+          reviewedBy: admin.id,
+          reviewedAt: sql`now()`,
+        })
+        .where(eq(organizations.id, organizationId))
+        .returning();
 
       // Documents are kept for 1 year after a final decision, then purged (Sec 6.3)
       if (input.decision !== 'info_requested') {
-        await client.query(
-          `UPDATE public.organization_documents
-           SET expires_retention_at = NOW() + INTERVAL '1 year'
-           WHERE organization_id = $1 AND purged_at IS NULL`,
-          [organizationId],
-        );
+        await tx
+          .update(organizationDocuments)
+          .set({ expiresRetentionAt: sql`now() + interval '1 year'` })
+          .where(
+            and(
+              eq(organizationDocuments.organizationId, organizationId),
+              isNull(organizationDocuments.purgedAt),
+            ),
+          );
       }
 
-      await client.query(
-        `INSERT INTO public.audit_logs (
-           actor_id, action, target_type, target_id, reason, metadata, ip_address
-         )
-         VALUES ($1, $2, 'organization', $3, $4, $5::jsonb, $6)`,
-        [
-          admin.id,
-          AUDIT_ACTIONS[input.decision],
-          organizationId,
-          reason,
-          JSON.stringify({
-            before: {
-              verificationStatus: current.verification_status,
-              verifiedBadge: current.verified_badge,
-            },
-            after: { verificationStatus: input.decision, verifiedBadge: approved },
-          }),
-          ipAddress,
-        ],
-      );
+      await tx.insert(auditLogs).values({
+        actorId: admin.id,
+        action: AUDIT_ACTIONS[input.decision],
+        targetType: 'organization',
+        targetId: organizationId,
+        reason,
+        metadata: {
+          before: {
+            verificationStatus: current.verificationStatus,
+            verifiedBadge: current.verifiedBadge,
+          },
+          after: { verificationStatus: input.decision, verifiedBadge: approved },
+        },
+        ipAddress,
+      });
 
-      await this.insertDecisionNotification(client, current, input.decision, reason);
+      await tx
+        .insert(notifications)
+        .values(this.buildDecisionNotification(current, input.decision, reason));
 
-      return this.findOrganizationOrFail(organizationId, client);
+      return organization;
     });
 
     return this.mapOrganization(updated);
@@ -563,40 +478,47 @@ export class OrganizationsService {
    * bucket and marks their rows purged (Sec 6.3). Returns the number of files purged.
    */
   async purgeExpiredVerificationDocuments(): Promise<number> {
+    const { db } = this.databaseService;
     let purged = 0;
 
     for (;;) {
-      const due = await this.databaseService.query<{ id: string; file_path: string }>(
-        `SELECT id, file_path
-         FROM public.organization_documents
-         WHERE purged_at IS NULL
-           AND expires_retention_at IS NOT NULL
-           AND expires_retention_at < NOW()
-         ORDER BY expires_retention_at ASC
-         LIMIT $1`,
-        [PURGE_BATCH_SIZE],
-      );
-      if (due.rows.length === 0) {
+      // The first two conditions match the partial index idx_organization_documents_retention
+      const due = await db
+        .select({ id: organizationDocuments.id, filePath: organizationDocuments.filePath })
+        .from(organizationDocuments)
+        .where(
+          and(
+            isNull(organizationDocuments.purgedAt),
+            isNotNull(organizationDocuments.expiresRetentionAt),
+            lt(organizationDocuments.expiresRetentionAt, sql`now()`),
+          ),
+        )
+        .orderBy(asc(organizationDocuments.expiresRetentionAt))
+        .limit(PURGE_BATCH_SIZE);
+      if (due.length === 0) {
         break;
       }
 
       const { error } = await this.databaseService.supabaseAdmin.storage
         .from(STORAGE_BUCKETS.VERIFICATION_DOCS)
-        .remove(due.rows.map((row) => row.file_path));
+        .remove(due.map((row) => row.filePath));
       if (error) {
         this.logger.error(`Failed to purge verification documents: ${error.message}`);
         break;
       }
 
-      await this.databaseService.query(
-        `UPDATE public.organization_documents
-         SET purged_at = NOW()
-         WHERE id = ANY($1::uuid[])`,
-        [due.rows.map((row) => row.id)],
-      );
-      purged += due.rows.length;
+      await db
+        .update(organizationDocuments)
+        .set({ purgedAt: sql`now()` })
+        .where(
+          inArray(
+            organizationDocuments.id,
+            due.map((row) => row.id),
+          ),
+        );
+      purged += due.length;
 
-      if (due.rows.length < PURGE_BATCH_SIZE) {
+      if (due.length < PURGE_BATCH_SIZE) {
         break;
       }
     }
@@ -604,12 +526,11 @@ export class OrganizationsService {
     return purged;
   }
 
-  private async insertDecisionNotification(
-    client: PoolClient,
-    organization: OrganizationRow,
+  private buildDecisionNotification(
+    organization: Organization,
     decision: VerificationDecision,
     reason: string | null,
-  ) {
+  ): NewNotification {
     const name = organization.name;
     const copy: Record<
       VerificationDecision,
@@ -634,94 +555,57 @@ export class OrganizationsService {
         bodyBn: `"${name}" যাচাই করতে আরও তথ্য প্রয়োজন: ${reason}`,
       },
     };
-    const message = copy[decision];
 
     // Email delivery (FR-38) needs the transactional email provider from Spec 07.
-    await client.query(
-      `INSERT INTO public.notifications (
-         user_id, event_type, title_en, title_bn, body_en, body_bn,
-         reference_type, reference_id, channels_dispatched
-       )
-       VALUES ($1, 'verification_decision', $2, $3, $4, $5, 'organization', $6, '{in_app}')`,
-      [
-        organization.owner_user_id,
-        message.titleEn,
-        message.titleBn,
-        message.bodyEn,
-        message.bodyBn,
-        organization.id,
-      ],
-    );
+    return {
+      userId: organization.ownerUserId,
+      eventType: 'verification_decision',
+      ...copy[decision],
+      referenceType: 'organization',
+      referenceId: organization.id,
+      channelsDispatched: ['in_app'],
+    };
   }
 
-  private async findOrganizationOrFail(
-    organizationId: string,
-    client: Pick<DatabaseService, 'query'> = this.databaseService,
-  ): Promise<OrganizationRow> {
-    const result = await client.query<OrganizationRow>(
-      `SELECT ${ORGANIZATION_COLUMNS} FROM public.organizations o WHERE o.id = $1`,
-      [organizationId],
-    );
-    const row = result.rows[0];
-    if (!row) {
-      throw this.organizationNotFound();
-    }
-    return row;
-  }
-
-  private async listDocuments(organizationId: string): Promise<OrganizationDocumentRow[]> {
-    const result = await this.databaseService.query<OrganizationDocumentRow>(
-      `SELECT * FROM public.organization_documents
-       WHERE organization_id = $1
-       ORDER BY created_at DESC`,
-      [organizationId],
-    );
-    return result.rows;
-  }
-
-  private async getMembership(organizationId: string, userId: string): Promise<MembershipRow> {
-    return this.resolveMembership(
-      await this.databaseService.query<MembershipRow>(this.membershipSql(''), [
-        organizationId,
-        userId,
-      ]),
-    );
-  }
-
-  private async getMembershipForUpdate(
-    client: PoolClient,
+  /**
+   * The organization's status and role with the user's membership role, or `null`
+   * `memberRole` when the user is not a member. `lock` holds the organization row until
+   * the surrounding transaction ends.
+   */
+  private async getMembership(
+    executor: DatabaseExecutor,
     organizationId: string,
     userId: string,
-  ): Promise<MembershipRow> {
-    return this.resolveMembership(
-      await client.query<MembershipRow>(this.membershipSql('FOR UPDATE OF o'), [
-        organizationId,
-        userId,
-      ]),
-    );
-  }
+    { lock = false }: { lock?: boolean } = {},
+  ) {
+    const query = executor
+      .select({
+        id: organizations.id,
+        verificationStatus: organizations.verificationStatus,
+        orgRole: organizations.orgRole,
+        memberRole: organizationMembers.memberRole,
+      })
+      .from(organizations)
+      .leftJoin(
+        organizationMembers,
+        and(
+          eq(organizationMembers.organizationId, organizations.id),
+          eq(organizationMembers.userId, userId),
+        ),
+      )
+      .where(eq(organizations.id, organizationId));
+    const [membership] = await (lock ? query.for('update', { of: organizations }) : query);
 
-  private membershipSql(lockClause: string): string {
-    return `SELECT o.id, o.verification_status, o.org_role, m.member_role
-       FROM public.organizations o
-       LEFT JOIN public.organization_members m
-         ON m.organization_id = o.id AND m.user_id = $2
-       WHERE o.id = $1
-       ${lockClause}`;
-  }
-
-  private resolveMembership(result: { rows: MembershipRow[] }): MembershipRow {
-    const row = result.rows[0];
-    if (!row) {
+    if (!membership) {
       throw this.organizationNotFound();
     }
-    if (!row.member_role) {
+    if (!membership.memberRole) {
       throw new ForbiddenException({
         errorCode: ERROR_CODES.FORBIDDEN,
         message: 'You are not a member of this organization',
       });
     }
-    return row;
+    return membership;
   }
 
   private assertEditable(status: VerificationStatus) {
@@ -747,40 +631,40 @@ export class OrganizationsService {
     });
   }
 
-  private mapOrganization(row: OrganizationRow) {
+  private mapOrganization(row: Organization) {
     return {
       id: row.id,
-      ownerUserId: row.owner_user_id,
-      orgRole: row.org_role,
+      ownerUserId: row.ownerUserId,
+      orgRole: row.orgRole,
       name: row.name,
-      orgType: row.org_type,
-      registrationNumber: row.registration_number,
-      contactPersonName: row.contact_person_name,
-      contactPhone: row.contact_phone,
-      addressLine: row.address_line,
-      areaId: row.area_id,
-      lat: row.lat,
-      lng: row.lng,
-      estimatedBeneficiaries: row.estimated_beneficiaries,
-      verificationStatus: row.verification_status,
-      verifiedBadge: row.verified_badge,
-      adminReviewReason: row.admin_review_reason,
-      reviewedAt: row.reviewed_at,
-      createdAt: row.created_at,
-      updatedAt: row.updated_at,
+      orgType: row.orgType,
+      registrationNumber: row.registrationNumber,
+      contactPersonName: row.contactPersonName,
+      contactPhone: row.contactPhone,
+      addressLine: row.addressLine,
+      areaId: row.areaId,
+      lat: row.location?.lat ?? null,
+      lng: row.location?.lng ?? null,
+      estimatedBeneficiaries: row.estimatedBeneficiaries,
+      verificationStatus: row.verificationStatus,
+      verifiedBadge: row.verifiedBadge,
+      adminReviewReason: row.adminReviewReason,
+      reviewedAt: row.reviewedAt,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
     };
   }
 
-  private mapDocument(row: OrganizationDocumentRow) {
+  private mapDocument(row: OrganizationDocument) {
     return {
       id: row.id,
-      documentType: row.document_type,
-      fileName: row.file_name,
-      mimeType: row.mime_type,
-      fileSizeBytes: row.file_size_bytes,
-      expiresRetentionAt: row.expires_retention_at,
-      purgedAt: row.purged_at,
-      createdAt: row.created_at,
+      documentType: row.documentType,
+      fileName: row.fileName,
+      mimeType: row.mimeType,
+      fileSizeBytes: row.fileSizeBytes,
+      expiresRetentionAt: row.expiresRetentionAt,
+      purgedAt: row.purgedAt,
+      createdAt: row.createdAt,
     };
   }
 }

@@ -1,6 +1,8 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
-import { type AuthenticatedUser, ERROR_CODES, type VerificationStatus } from '@shareplate/common';
+import { type AuthenticatedUser, ERROR_CODES } from '@shareplate/common';
+import { and, eq } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service';
+import { organizationMembers, organizations } from '../../database/schema';
 
 /**
  * Blocks Recipients whose organization is not `approved` from claiming food (FR-11).
@@ -15,33 +17,32 @@ export class VerifiedRecipientGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<{ user?: AuthenticatedUser }>();
     const user = request.user;
 
-    const result = user
-      ? await this.databaseService.query<{
-          organization_id: string;
-          verification_status: VerificationStatus;
-        }>(
-          `SELECT o.id AS organization_id, o.verification_status
-           FROM public.organization_members m
-           JOIN public.organizations o ON o.id = m.organization_id
-           WHERE m.user_id = $1 AND o.org_role = 'recipient'
-           LIMIT 1`,
-          [user.id],
-        )
-      : { rows: [] };
+    const [organization] = user
+      ? await this.databaseService.db
+          .select({
+            organizationId: organizations.id,
+            verificationStatus: organizations.verificationStatus,
+          })
+          .from(organizationMembers)
+          .innerJoin(organizations, eq(organizations.id, organizationMembers.organizationId))
+          .where(
+            and(eq(organizationMembers.userId, user.id), eq(organizations.orgRole, 'recipient')),
+          )
+          .limit(1)
+      : [];
 
-    const organization = result.rows[0];
-    if (!user || user.role !== 'recipient' || organization?.verification_status !== 'approved') {
+    if (!user || user.role !== 'recipient' || organization?.verificationStatus !== 'approved') {
       throw new ForbiddenException({
         errorCode: ERROR_CODES.RECIPIENT_NOT_VERIFIED,
         message: 'Only verified Recipient organizations may claim food (FR-11)',
-        details: { verificationStatus: organization?.verification_status ?? null },
+        details: { verificationStatus: organization?.verificationStatus ?? null },
       });
     }
 
     request.user = {
       ...user,
-      organizationId: organization.organization_id,
-      organizationVerificationStatus: organization.verification_status,
+      organizationId: organization.organizationId,
+      organizationVerificationStatus: organization.verificationStatus,
     };
     return true;
   }

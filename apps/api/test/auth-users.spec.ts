@@ -7,41 +7,54 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { eq, sql } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RolesGuard } from '../src/common/guards/roles.guard';
 import { SupabaseAuthGuard } from '../src/common/guards/supabase-auth.guard';
-import { DatabaseService } from '../src/database/database.service';
+import { notificationPreferences, userPrivateDetails, users } from '../src/database/schema';
 import { AuthController } from '../src/modules/auth/auth.controller';
 import { AuthService } from '../src/modules/auth/auth.service';
 import { UsersController } from '../src/modules/users/users.controller';
 import { UsersService } from '../src/modules/users/users.service';
+import {
+  createDatabaseService,
+  createTestDatabase,
+  createTestUser,
+  getAreaId,
+  type TestDatabase,
+} from './support/test-database';
 
 describe('Spec 02: User Management & Authentication Tests', () => {
+  let database: TestDatabase;
+  beforeAll(async () => {
+    database = await createTestDatabase();
+  }, 30_000);
+  afterAll(() => database.close());
+  beforeEach(() => database.reset());
+
+  const findUser = async (id: string) => {
+    const [user] = await database.db.select().from(users).where(eq(users.id, id));
+    return user;
+  };
+
   describe('Registration & OTP Verification (FR-01, FR-02, NFR-13)', () => {
     it('registers a new Donor with termsAccepted=true, status=pending_verification, and sends OTP', async () => {
-      const queryMock = vi
-        .fn()
-        .mockResolvedValueOnce({ rows: [] }) // No existing user
-        .mockResolvedValueOnce({ rows: [] }) // INSERT users
-        .mockResolvedValueOnce({ rows: [] }); // INSERT user_private_details
-
-      const createUserMock = vi.fn().mockResolvedValue({
-        data: { user: { id: 'user-uuid-1' } },
-        error: null,
+      // Supabase Auth creates auth.users, whose trigger provisions public.users first
+      const createUserMock = vi.fn(async ({ email }: { email: string }) => {
+        const id = randomUUID();
+        await database.client.query(
+          `INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES ($1, $2, '{}')`,
+          [id, email],
+        );
+        return { data: { user: { id } }, error: null };
       });
       const signInWithOtpMock = vi.fn().mockResolvedValue({ data: {}, error: null });
-
-      const db = {
-        query: queryMock,
-        supabaseAdmin: {
-          auth: {
-            admin: { createUser: createUserMock },
-            signInWithOtp: signInWithOtpMock,
-          },
-        },
-      } as unknown as DatabaseService;
+      const db = createDatabaseService(database, {
+        auth: { admin: { createUser: createUserMock }, signInWithOtp: signInWithOtpMock },
+      });
 
       const controller = new AuthController(new AuthService(db));
       const result = await controller.register({
@@ -57,64 +70,71 @@ describe('Spec 02: User Management & Authentication Tests', () => {
       expect(result.otpSent).toBe(true);
       expect(result.termsAcceptedAt).toBeDefined();
       expect(signInWithOtpMock).toHaveBeenCalledWith({ email: 'donor@kacchibhai.com' });
+
+      expect(await findUser(result.id)).toMatchObject({
+        name: 'Kacchi Bhai Restaurant',
+        role: 'donor',
+        donorType: 'restaurant',
+        status: 'pending_verification',
+        termsAcceptedAt: new Date(result.termsAcceptedAt),
+      });
+      const details = await database.db
+        .select()
+        .from(userPrivateDetails)
+        .where(eq(userPrivateDetails.userId, result.id));
+      expect(details).toHaveLength(1);
     });
 
     it('rejects duplicate email or phone with ConflictException (409)', async () => {
-      const db = {
-        query: vi.fn().mockResolvedValueOnce({ rows: [{ id: 'existing-id' }] }),
-      } as unknown as DatabaseService;
-
-      const service = new AuthService(db);
-      await expect(
+      await createTestUser(database, { email: 'dup@shareplate.org', phone: '+8801711000001' });
+      const createUserMock = vi.fn();
+      const service = new AuthService(
+        createDatabaseService(database, { auth: { admin: { createUser: createUserMock } } }),
+      );
+      const register = (identifier: { email?: string; phone?: string }) =>
         service.register({
           name: 'Duplicate User',
-          email: 'dup@shareplate.org',
           password: 'Password123!',
           role: 'donor',
           termsAccepted: true,
-        }),
-      ).rejects.toThrow(ConflictException);
+          ...identifier,
+        });
+
+      await expect(register({ email: 'dup@shareplate.org' })).rejects.toThrow(ConflictException);
+      await expect(register({ phone: '+8801711000001' })).rejects.toThrow(ConflictException);
+      expect(createUserMock).not.toHaveBeenCalled();
     });
 
     it('blocks pending_verification user in SupabaseAuthGuard and activates upon valid OTP (FR-02)', async () => {
+      const pending = await createTestUser(database, {
+        name: 'Pending Org',
+        email: 'pending@org.bd',
+        role: 'recipient',
+        status: 'pending_verification',
+      });
+      const authUser = {
+        id: pending.id,
+        email: 'pending@org.bd',
+        user_metadata: { name: 'Pending Org', role: 'recipient' },
+      };
+      const db = createDatabaseService(database, {
+        auth: {
+          getUser: vi.fn().mockResolvedValue({ data: { user: authUser }, error: null }),
+          verifyOtp: vi.fn().mockResolvedValue({
+            data: {
+              user: authUser,
+              session: { access_token: 'active-jwt', refresh_token: 'refresh-jwt' },
+            },
+            error: null,
+          }),
+          admin: { updateUserById: vi.fn().mockResolvedValue({ data: {}, error: null }) },
+        },
+      });
+
       const reflector = {
         getAllAndOverride: vi.fn().mockReturnValue(false),
       } as unknown as Reflector;
-      const pendingDb = {
-        query: vi.fn().mockResolvedValue({
-          rows: [
-            {
-              id: 'u-pending',
-              name: 'Pending Org',
-              email: 'pending@org.bd',
-              phone: null,
-              role: 'recipient',
-              status: 'pending_verification',
-              language: 'en',
-            },
-          ],
-        }),
-        supabaseAdmin: {
-          auth: {
-            getUser: vi.fn().mockResolvedValue({
-              data: {
-                user: {
-                  id: 'u-pending',
-                  email: 'pending@org.bd',
-                  user_metadata: {
-                    name: 'Pending Org',
-                    role: 'recipient',
-                    status: 'pending_verification',
-                  },
-                },
-              },
-              error: null,
-            }),
-          },
-        },
-      } as unknown as DatabaseService;
-
-      const guard = new SupabaseAuthGuard(reflector, pendingDb);
+      const guard = new SupabaseAuthGuard(reflector, db);
       const ctx = {
         getHandler: () => ({}),
         getClass: () => ({}),
@@ -126,83 +146,40 @@ describe('Spec 02: User Management & Authentication Tests', () => {
       await expect(guard.canActivate(ctx)).rejects.toThrow(ForbiddenException);
 
       // Now verify OTP to transition status -> 'active'
-      const verifyDb = {
-        query: vi.fn().mockResolvedValue({
-          rows: [
-            {
-              id: 'u-pending',
-              name: 'Pending Org',
-              email: 'pending@org.bd',
-              role: 'recipient',
-              status: 'active',
-              language: 'en',
-            },
-          ],
-        }),
-        supabaseAdmin: {
-          auth: {
-            verifyOtp: vi.fn().mockResolvedValue({
-              data: {
-                user: {
-                  id: 'u-pending',
-                  email: 'pending@org.bd',
-                  user_metadata: { name: 'Pending Org', role: 'recipient' },
-                },
-                session: { access_token: 'active-jwt', refresh_token: 'refresh-jwt' },
-              },
-              error: null,
-            }),
-            admin: {
-              updateUserById: vi.fn().mockResolvedValue({ data: {}, error: null }),
-            },
-          },
-        },
-      } as unknown as DatabaseService;
-
-      const authService = new AuthService(verifyDb);
-      const verified = await authService.verifyOtp({
+      const verified = await new AuthService(db).verifyOtp({
         identifier: 'pending@org.bd',
         code: '123456',
       });
 
       expect(verified.verified).toBe(true);
-      expect(verified.user.status).toBe('active');
+      expect(verified.user).toMatchObject({ status: 'active', role: 'recipient' });
+      expect((await findUser(pending.id))?.status).toBe('active');
+      await expect(guard.canActivate(ctx)).resolves.toBe(true);
     });
   });
 
   describe('Login & 5-Strike / 15-Minute Account Lockout (FR-03, FR-06)', () => {
+    async function lockoutSetup(attempts: { failed: number; lockedUntil?: Date }) {
+      const user = await createTestUser(database, { email: 'lock@shareplate.org' });
+      await database.db
+        .update(users)
+        .set({ failedLoginAttempts: attempts.failed, lockedUntil: attempts.lockedUntil })
+        .where(eq(users.id, user.id));
+      return user;
+    }
+
+    function authServiceWithSignIn(signInWithPassword: ReturnType<typeof vi.fn>) {
+      return new AuthService(createDatabaseService(database, { auth: { signInWithPassword } }));
+    }
+
     it('locks account for 15 minutes on the 5th failed login attempt and returns 423 Locked', async () => {
-      const queryMock = vi
-        .fn()
-        .mockResolvedValueOnce({
-          rows: [
-            {
-              id: 'u-lock',
-              name: 'Lock Test User',
-              email: 'lock@shareplate.org',
-              role: 'donor',
-              status: 'active',
-              language: 'en',
-              failed_login_attempts: 4, // 4 prior failures; this is the 5th!
-              locked_until: null,
-            },
-          ],
-        })
-        .mockResolvedValueOnce({ rows: [] }); // UPDATE locked_until
-
-      const db = {
-        query: queryMock,
-        supabaseAdmin: {
-          auth: {
-            signInWithPassword: vi.fn().mockResolvedValue({
-              data: { session: null },
-              error: new Error('Invalid login credentials'),
-            }),
-          },
-        },
-      } as unknown as DatabaseService;
-
-      const service = new AuthService(db);
+      const user = await lockoutSetup({ failed: 4 }); // 4 prior failures; this is the 5th!
+      const service = authServiceWithSignIn(
+        vi.fn().mockResolvedValue({
+          data: { session: null },
+          error: new Error('Invalid login credentials'),
+        }),
+      );
 
       try {
         await service.login({
@@ -215,38 +192,17 @@ describe('Spec 02: User Management & Authentication Tests', () => {
         expect((err as HttpException).getStatus()).toBe(HttpStatus.LOCKED);
       }
 
-      expect(queryMock).toHaveBeenCalledTimes(2);
-      const updateArgs = queryMock.mock.calls[1]?.[1] as unknown[];
-      expect(updateArgs[1]).toBe(5); // failed_login_attempts = 5
-      expect(typeof updateArgs[2]).toBe('string'); // locked_until ISO timestamp
+      const stored = await findUser(user.id);
+      expect(stored?.failedLoginAttempts).toBe(5);
+      const lockMinutes = (stored!.lockedUntil!.getTime() - Date.now()) / 60_000;
+      expect(lockMinutes).toBeGreaterThan(14);
+      expect(lockMinutes).toBeLessThanOrEqual(15);
     });
 
     it('rejects 6th login attempt with 423 Locked even with correct password while locked_until is in the future', async () => {
-      const futureLock = new Date(Date.now() + 12 * 60 * 1000).toISOString();
+      await lockoutSetup({ failed: 5, lockedUntil: new Date(Date.now() + 12 * 60 * 1000) });
       const signInSpy = vi.fn();
-      const db = {
-        query: vi.fn().mockResolvedValueOnce({
-          rows: [
-            {
-              id: 'u-lock',
-              name: 'Lock Test User',
-              email: 'lock@shareplate.org',
-              role: 'donor',
-              status: 'active',
-              language: 'en',
-              failed_login_attempts: 5,
-              locked_until: futureLock,
-            },
-          ],
-        }),
-        supabaseAdmin: {
-          auth: {
-            signInWithPassword: signInSpy,
-          },
-        },
-      } as unknown as DatabaseService;
-
-      const service = new AuthService(db);
+      const service = authServiceWithSignIn(signInSpy);
 
       await expect(
         service.login({
@@ -256,6 +212,29 @@ describe('Spec 02: User Management & Authentication Tests', () => {
       ).rejects.toMatchObject({ status: HttpStatus.LOCKED });
 
       // Must not even call signInWithPassword while account is locked
+      expect(signInSpy).not.toHaveBeenCalled();
+    });
+
+    it('clears the failed attempt counter after a successful login once the lock expires', async () => {
+      const user = await lockoutSetup({ failed: 5, lockedUntil: new Date(Date.now() - 60_000) });
+      const service = authServiceWithSignIn(
+        vi.fn().mockResolvedValue({
+          data: { session: { access_token: 'a', refresh_token: 'r', expires_in: 3600 } },
+          error: null,
+        }),
+      );
+
+      const result = await service.login({ identifier: 'lock@shareplate.org', password: 'Right1!' });
+
+      expect(result.user.id).toBe(user.id);
+      expect(await findUser(user.id)).toMatchObject({ failedLoginAttempts: 0, lockedUntil: null });
+    });
+
+    it('rejects an unknown identifier with 401 without calling Supabase', async () => {
+      const signInSpy = vi.fn();
+      await expect(
+        authServiceWithSignIn(signInSpy).login({ identifier: 'nobody@x.org', password: 'x' }),
+      ).rejects.toThrow(UnauthorizedException);
       expect(signInSpy).not.toHaveBeenCalled();
     });
   });
@@ -289,34 +268,61 @@ describe('Spec 02: User Management & Authentication Tests', () => {
   });
 
   describe('Profile Update, Account Deactivation & PII Anonymization (FR-05, FR-07, NFR-14, Sec 6.2)', () => {
-    it('deactivates account, cancels active listings/claims, and anonymizes PII while preserving handover history', async () => {
-      const clientQueryMock = vi.fn().mockResolvedValue({ rows: [] });
-      const signOutMock = vi.fn().mockResolvedValue({});
-      const updateUserByIdMock = vi.fn().mockResolvedValue({});
-
-      const db = {
-        withTransaction: vi.fn(async (fn: (client: { query: typeof clientQueryMock }) => unknown) =>
-          fn({ query: clientQueryMock }),
-        ),
-        supabaseAdmin: {
-          auth: {
-            admin: {
-              updateUserById: updateUserByIdMock,
-              signOut: signOutMock,
-            },
-          },
+    const supabaseAdmin = () => ({
+      auth: {
+        admin: {
+          updateUserById: vi.fn().mockResolvedValue({}),
+          signOut: vi.fn().mockResolvedValue({}),
         },
-      } as unknown as DatabaseService;
+      },
+    });
 
-      const usersController = new UsersController(new UsersService(db));
-      const user = {
-        id: 'u-deact-1',
+    it('updates the profile, private details and notification preferences, keeping unsent fields', async () => {
+      const user = await createTestUser(database, { name: 'Green Kitchen', phone: '+8801711000002' });
+      const areaId = await getAreaId(database);
+      const service = new UsersService(createDatabaseService(database, supabaseAdmin()));
+
+      const profile = await service.updateMe(user, {
+        name: 'Green Kitchen Dhanmondi',
+        language: 'bn',
+        addressLine: 'House 12, Road 5',
+        areaId,
+        lat: 23.7461,
+        lng: 90.3742,
+        notificationPreferences: [
+          { eventType: 'claim_received', inApp: true, email: false, sms: true, webPush: false },
+          { eventType: 'claim_received', inApp: false, email: false, sms: false, webPush: true },
+        ],
+      });
+
+      expect(profile).toMatchObject({
+        name: 'Green Kitchen Dhanmondi',
+        language: 'bn',
+        phone: '+8801711000002',
+        privateDetails: { addressLine: 'House 12, Road 5', areaId, lat: 23.7461, lng: 90.3742 },
+      });
+      // The last entry for a repeated event type wins; untouched defaults stay
+      expect(profile.notificationPreferences).toEqual([
+        { eventType: 'claim_accepted', inApp: true, email: true, sms: true, webPush: false },
+        { eventType: 'claim_received', inApp: false, email: false, sms: false, webPush: true },
+        { eventType: 'handover_completed', inApp: true, email: true, sms: false, webPush: false },
+        { eventType: 'pickup_reminder_1h', inApp: true, email: true, sms: true, webPush: false },
+      ]);
+
+      const cleared = await service.updateMe(user, { areaId: null, avatarUrl: null });
+      expect(cleared.privateDetails).toMatchObject({ areaId: null, addressLine: 'House 12, Road 5' });
+      expect(cleared.name).toBe('Green Kitchen Dhanmondi');
+    });
+
+    it('deactivates account, cancels active listings/claims, and anonymizes PII while preserving handover history', async () => {
+      const user = await createTestUser(database, {
         name: 'Donor To Delete',
         email: 'delete@donor.org',
-        role: 'donor' as const,
-        status: 'active' as const,
-        language: 'en' as const,
-      };
+      });
+      const admin = supabaseAdmin();
+      const usersController = new UsersController(
+        new UsersService(createDatabaseService(database, admin)),
+      );
 
       const deactivated = await usersController.deactivateMe(user, {
         reason: 'Closing restaurant',
@@ -325,56 +331,82 @@ describe('Spec 02: User Management & Authentication Tests', () => {
 
       expect(deactivated.status).toBe('deactivated');
       expect(deactivated.deletionRequestedAt).toBeDefined();
-      expect(signOutMock).toHaveBeenCalledWith('u-deact-1');
+      expect(admin.auth.admin.signOut).toHaveBeenCalledWith(user.id);
+      expect(await findUser(user.id)).toMatchObject({
+        status: 'deactivated',
+        deletionRequestedAt: new Date(deactivated.deletionRequestedAt!),
+      });
 
       // Verify PII anonymization preserves user row with 'Deleted User' while deleting private details
-      const usersService = new UsersService(db);
-      const anonymized = await usersService.anonymizeUserPii('u-deact-1');
-      expect(anonymized).toEqual({ anonymized: true, userId: 'u-deact-1' });
+      const usersService = new UsersService(createDatabaseService(database, admin));
+      const anonymized = await usersService.anonymizeUserPii(user.id);
+      expect(anonymized).toEqual({ anonymized: true, userId: user.id });
 
-      const sqlStatements = clientQueryMock.mock.calls.map((c) => String(c[0]));
-      expect(sqlStatements.some((s) => s.includes('DELETE FROM public.user_private_details'))).toBe(
-        true,
-      );
-      expect(sqlStatements.some((s) => s.includes("SET name = 'Deleted User'"))).toBe(true);
+      expect(await findUser(user.id)).toMatchObject({
+        name: 'Deleted User',
+        email: null,
+        phone: null,
+        status: 'deactivated',
+      });
+      expect((await findUser(user.id))?.anonymizedAt).toBeInstanceOf(Date);
+      const [details, preferences] = await Promise.all([
+        database.db.select().from(userPrivateDetails).where(eq(userPrivateDetails.userId, user.id)),
+        database.db
+          .select()
+          .from(notificationPreferences)
+          .where(eq(notificationPreferences.userId, user.id)),
+      ]);
+      expect(details).toHaveLength(0);
+      expect(preferences).toHaveLength(0);
+    });
+
+    it('anonymizes only accounts whose deletion request is at least 30 days old', async () => {
+      const due = await createTestUser(database);
+      const recent = await createTestUser(database);
+      await database.db
+        .update(users)
+        .set({ deletionRequestedAt: sql`now() - interval '31 days'` })
+        .where(eq(users.id, due.id));
+      await database.db
+        .update(users)
+        .set({ deletionRequestedAt: sql`now() - interval '10 days'` })
+        .where(eq(users.id, recent.id));
+      const service = new UsersService(createDatabaseService(database, supabaseAdmin()));
+
+      expect(await service.processDueAccountAnonymizations()).toBe(1);
+      expect((await findUser(due.id))?.name).toBe('Deleted User');
+      expect((await findUser(recent.id))?.anonymizedAt).toBeNull();
+      // Already anonymized accounts are not processed again
+      expect(await service.processDueAccountAnonymizations()).toBe(0);
     });
   });
 
   describe('Google OAuth Provisioning (FR-08)', () => {
-    function googleSetup(storedRow: Record<string, unknown>) {
-      const query = vi.fn(async (sql: string) =>
-        sql.includes('INSERT INTO public.users') ? { rows: [storedRow] } : { rows: [] },
+    const GOOGLE_ID = '9a9a9a9a-0000-4000-8000-000000000001';
+
+    async function googleSetup() {
+      // The auth.users trigger provisions a pending donor before the callback runs
+      await database.client.query(
+        `INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES ($1, 'g@org.bd', $2)`,
+        [GOOGLE_ID, JSON.stringify({ full_name: 'Google Org', name: 'Google Org' })],
       );
       const updateUserById = vi.fn().mockResolvedValue({});
-      const db = {
-        query,
-        supabaseAdmin: {
-          auth: {
-            getUser: vi.fn().mockResolvedValue({
-              data: {
-                user: { id: 'g-1', email: 'g@org.bd', user_metadata: { full_name: 'Google Org' } },
-              },
-              error: null,
-            }),
-            admin: { updateUserById },
-          },
+      const db = createDatabaseService(database, {
+        auth: {
+          getUser: vi.fn().mockResolvedValue({
+            data: {
+              user: { id: GOOGLE_ID, email: 'g@org.bd', user_metadata: { full_name: 'Google Org' } },
+            },
+            error: null,
+          }),
+          admin: { updateUserById },
         },
-      } as unknown as DatabaseService;
-      return { service: new AuthService(db), query, updateUserById };
+      });
+      return { service: new AuthService(db), updateUserById };
     }
 
-    const storedGoogleUser = {
-      id: 'g-1',
-      name: 'Google Org',
-      email: 'g@org.bd',
-      phone: null,
-      role: 'recipient',
-      status: 'active',
-      language: 'en',
-    };
-
     it('applies the chosen role only on first activation and returns the stored role', async () => {
-      const { service, query } = googleSetup(storedGoogleUser);
+      const { service } = await googleSetup();
 
       const result = await service.handleGoogleOAuthCallback({
         accessToken: 'google-jwt',
@@ -382,16 +414,22 @@ describe('Spec 02: User Management & Authentication Tests', () => {
         termsAccepted: true,
       });
 
-      expect(result.user.role).toBe('recipient');
-      const upsertSql = String(query.mock.calls[0]?.[0]);
-      expect(upsertSql).toContain(
-        "role = CASE WHEN users.status = 'pending_verification' THEN EXCLUDED.role",
-      );
-      expect(upsertSql).not.toMatch(/DO UPDATE SET\s+status = 'active'/);
+      expect(result.user).toMatchObject({ role: 'recipient', status: 'active', name: 'Google Org' });
+      expect(await findUser(GOOGLE_ID)).toMatchObject({ role: 'recipient', status: 'active' });
+
+      // A later sign-in cannot switch the role of an active account
+      const again = await service.handleGoogleOAuthCallback({
+        accessToken: 'google-jwt',
+        role: 'donor',
+        termsAccepted: true,
+      });
+      expect(again.user.role).toBe('recipient');
+      expect((await findUser(GOOGLE_ID))?.role).toBe('recipient');
     });
 
     it('does not reactivate a suspended account that signs in with Google', async () => {
-      const { service, updateUserById } = googleSetup({ ...storedGoogleUser, status: 'suspended' });
+      const { service, updateUserById } = await googleSetup();
+      await database.db.update(users).set({ status: 'suspended' }).where(eq(users.id, GOOGLE_ID));
 
       await expect(
         service.handleGoogleOAuthCallback({
@@ -401,6 +439,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
         }),
       ).rejects.toThrow(ForbiddenException);
       expect(updateUserById).not.toHaveBeenCalled();
+      expect((await findUser(GOOGLE_ID))?.status).toBe('suspended');
     });
   });
 

@@ -1,11 +1,30 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg';
+import { type ExtractTablesWithRelations, sql } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import type { PgDatabase, PgQueryResultHKT, PgTransaction } from 'drizzle-orm/pg-core';
+import { Pool } from 'pg';
 import { loadEnvConfig } from '../config/env.config';
+import * as schema from './schema';
+
+export type DatabaseSchema = typeof schema;
+
+/** Drizzle database bound to the Shareplat schema (node-postgres in the app, PGlite in tests). */
+export type Database = PgDatabase<PgQueryResultHKT, DatabaseSchema>;
+
+export type DatabaseTransaction = PgTransaction<
+  PgQueryResultHKT,
+  DatabaseSchema,
+  ExtractTablesWithRelations<DatabaseSchema>
+>;
+
+/** Either the root database or an open transaction, for helpers used in both contexts. */
+export type DatabaseExecutor = Database | DatabaseTransaction;
 
 @Injectable()
 export class DatabaseService implements OnModuleDestroy {
   private readonly pool: Pool;
+  public readonly db: Database;
   public readonly supabaseAdmin: SupabaseClient;
 
   constructor() {
@@ -15,6 +34,7 @@ export class DatabaseService implements OnModuleDestroy {
       max: 20,
       idleTimeoutMillis: 30000,
     });
+    this.db = drizzle(this.pool, { schema });
 
     this.supabaseAdmin = createClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
       auth: {
@@ -24,32 +44,10 @@ export class DatabaseService implements OnModuleDestroy {
     });
   }
 
-  async query<T extends QueryResultRow = QueryResultRow>(
-    sql: string,
-    params: unknown[] = [],
-  ): Promise<QueryResult<T>> {
-    return this.pool.query<T>(sql, params);
-  }
-
-  async withTransaction<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
-      const result = await fn(client);
-      await client.query('COMMIT');
-      return result;
-    } catch (error) {
-      await client.query('ROLLBACK');
-      throw error;
-    } finally {
-      client.release();
-    }
-  }
-
   async checkHealth(): Promise<{ status: 'up' | 'degraded'; latencyMs: number }> {
     const start = Date.now();
     try {
-      await this.pool.query('SELECT 1');
+      await this.db.execute(sql`SELECT 1`);
       return { status: 'up', latencyMs: Date.now() - start };
     } catch {
       return { status: 'degraded', latencyMs: Date.now() - start };

@@ -6,14 +6,10 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import {
-  type AuthenticatedUser,
-  ERROR_CODES,
-  type SupportedLocale,
-  type UserRole,
-  type UserStatus,
-} from '@shareplate/common';
+import { type AuthenticatedUser, ERROR_CODES } from '@shareplate/common';
+import { eq } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service';
+import { users } from '../../database/schema';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 
 @Injectable()
@@ -64,22 +60,20 @@ export class SupabaseAuthGuard implements CanActivate {
 
     // Role and status come from public.users, never from user_metadata: users can rewrite
     // their own user_metadata via supabase.auth.updateUser() with just their access token.
-    const userRes = await this.databaseService.query<{
-      id: string;
-      name: string;
-      email: string | null;
-      phone: string | null;
-      role: UserRole;
-      status: UserStatus;
-      language: SupportedLocale;
-    }>(
-      `SELECT id, name, email, phone, role, status, language
-       FROM public.users
-       WHERE id = $1`,
-      [data.user.id],
-    );
+    const [account] = await this.databaseService.db
+      .select({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        phone: users.phone,
+        role: users.role,
+        status: users.status,
+        language: users.language,
+      })
+      .from(users)
+      .where(eq(users.id, data.user.id))
+      .limit(1);
 
-    const account = userRes.rows[0];
     if (!account) {
       throw new UnauthorizedException({
         errorCode: ERROR_CODES.UNAUTHORIZED,

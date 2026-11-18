@@ -22,7 +22,7 @@
 | :--- | :--- |
 | **Monorepo & Runtime** | [Bun](https://bun.sh/) (`>=1.0.0`), [Turborepo](https://turbo.build/), TypeScript (`5.8+` strict mode) |
 | **Frontend (`apps/web`)** | [Next.js 15](https://nextjs.org/) (App Router), React 19, Tailwind CSS v4, TanStack Query v5, Zustand, React Hook Form + Zod |
-| **Backend (`apps/api`)** | [NestJS 11](https://nestjs.com/) (Fastify adapter, Modular Monolith), Swagger/OpenAPI (`/api/docs`), Helmet, Throttler |
+| **Backend (`apps/api`)** | [NestJS 11](https://nestjs.com/) (Fastify adapter, Modular Monolith), [Drizzle ORM](https://orm.drizzle.team/) (node-postgres), Swagger/OpenAPI (`/api/docs`), Helmet, Throttler |
 | **Database & Auth (`supabase/`)** | [Supabase](https://supabase.com/) (PostgreSQL 15 + PostGIS, Auth, Storage, Row-Level Security, Realtime) |
 | **Shared Packages (`packages/`)** | `@shareplate/validations` (Zod schemas & DTO types), `@shareplate/common` (enums, constants, utilities), `@shareplate/config` (shared TS configs) |
 | **DevOps & Reverse Proxy** | Docker, Docker Compose, [Traefik v3.2](https://traefik.io/) (automatic Let's Encrypt HTTPS on AWS EC2), Husky + Commitlint |
@@ -129,6 +129,37 @@ You can use the included `./run.sh` helper script or run `bun` commands directly
 - **Backend REST API**: `http://localhost:4000/api/v1`
 - **Swagger API Docs**: `http://localhost:4000/api/docs`
 - **Health Check**: `http://localhost:4000/api/v1/health`
+
+### Test Accounts
+
+Shared accounts in the development Supabase project, one for each role and verification state. Sign in with the email (web login page, or `POST /api/v1/auth/login` with it as `identifier`).
+
+**Password for every account:** `Shareplate@2026`
+
+| Role | Email | What to test |
+| :--- | :--- | :--- |
+| Admin | `admin@shareplate.test` | Verification queue at `/admin/verifications`: review, approve, reject or request info for Hope Foundation |
+| Donor (individual) | `donor@shareplate.test` | Donor dashboard and profile, no organization |
+| Donor (business) | `restaurant@shareplate.test` | Approved restaurant organization *Kacchi Bhai Dhanmondi* with the Verified badge |
+| Recipient (verified) | `shelter@shareplate.test` | Approved shelter *Asha Shelter Home*: Claim Food is unlocked |
+| Recipient (pending) | `ngo.pending@shareplate.test` | *Hope Foundation Bangladesh* awaiting review with a sample certificate: Claim Food is blocked |
+| Recipient (new) | `kitchen.new@shareplate.test` | No organization yet: onboarding wizard at `/verification` |
+
+To create the accounts in another Supabase project, or to reset them after testing (passwords, account statuses and organization states go back to the table above; Hope Foundation returns to pending):
+
+```bash
+cd apps/api && bun run seed:test-users
+```
+
+The script reads `SUPABASE_URL` and `SUPABASE_SECRET_KEY` from `apps/api/.env` and refuses to run with `NODE_ENV=production`. Never create these accounts in production: the password is public to anyone with access to this repository.
+
+---
+
+## Database Schema Changes
+
+The SQL files in `supabase/migrations/` create the database (tables, indexes, RLS policies, triggers and storage policies) and are applied with the Supabase CLI. The API queries the database through Drizzle ORM, whose data model lives in `apps/api/src/database/schema/` (tables, typed models and relations).
+
+When a migration adds or changes a table, column, constraint or index, update the Drizzle schema to match. `apps/api/test/database.spec.ts` builds one database from the migrations and one from the Drizzle schema (in-process Postgres with PostGIS via PGlite) and fails if they differ. The API tests run against the migrated database too, so no external Postgres is needed.
 
 ---
 

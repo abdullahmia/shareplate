@@ -3,13 +3,19 @@ import { Reflector } from '@nestjs/core';
 import { registerSchema } from '@shareplate/validations';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RolesGuard } from '../src/common/guards/roles.guard';
 import { SupabaseAuthGuard } from '../src/common/guards/supabase-auth.guard';
 import { ZodValidationPipe } from '../src/common/pipes/zod-validation.pipe';
 import { DatabaseService } from '../src/database/database.service';
 import { HealthController } from '../src/modules/health/health.controller';
 import { HealthService } from '../src/modules/health/health.service';
+import {
+  createDatabaseService,
+  createTestDatabase,
+  createTestUser,
+  type TestDatabase,
+} from './support/test-database';
 
 function createMockContext(opts: {
   headers?: Record<string, string | undefined>;
@@ -58,6 +64,13 @@ describe('Spec 01 Backend Foundation Tests', () => {
   });
 
   describe('SupabaseAuthGuard (NFR-09)', () => {
+    let database: TestDatabase;
+    beforeAll(async () => {
+      database = await createTestDatabase();
+    }, 30_000);
+    afterAll(() => database.close());
+    beforeEach(() => database.reset());
+
     it('allows @Public() routes without Authorization header', async () => {
       const reflector = {
         getAllAndOverride: vi.fn().mockReturnValue(true),
@@ -98,55 +111,57 @@ describe('Spec 01 Backend Foundation Tests', () => {
       ).rejects.toThrow(UnauthorizedException);
     });
 
-    function guardWithAccount(
-      userMetadata: Record<string, unknown>,
-      accountRows: Record<string, unknown>[],
-    ) {
+    const DONOR_ID = '0d0d0d0d-0000-4000-8000-000000000001';
+
+    function guardWithAccount(userMetadata: Record<string, unknown>) {
       const reflector = {
         getAllAndOverride: vi.fn().mockReturnValue(false),
       } as unknown as Reflector;
-      const db = {
-        query: vi.fn().mockResolvedValue({ rows: accountRows }),
-        supabaseAdmin: {
-          auth: {
-            getUser: vi.fn().mockResolvedValue({
-              data: {
-                user: {
-                  id: 'user-123',
-                  email: 'donor@shareplate.org',
-                  user_metadata: userMetadata,
-                },
-              },
-              error: null,
-            }),
-          },
+      const db = createDatabaseService(database, {
+        auth: {
+          getUser: vi.fn().mockResolvedValue({
+            data: {
+              user: { id: DONOR_ID, email: 'donor@shareplate.org', user_metadata: userMetadata },
+            },
+            error: null,
+          }),
         },
-      } as unknown as DatabaseService;
+      });
       return new SupabaseAuthGuard(reflector, db);
     }
 
-    const donorAccount = {
-      id: 'user-123',
-      name: 'Green Kitchen',
-      email: 'donor@shareplate.org',
-      phone: null,
-      role: 'donor',
-      status: 'active',
-      language: 'en',
-    };
+    const createDonor = (status: 'active' | 'suspended' = 'active') =>
+      createTestUser(database, {
+        id: DONOR_ID,
+        name: 'Green Kitchen',
+        email: 'donor@shareplate.org',
+        role: 'donor',
+        status,
+      });
 
     it('attaches authenticated user when Supabase JWT is valid', async () => {
-      const guard = guardWithAccount({ name: 'Green Kitchen', role: 'donor' }, [donorAccount]);
+      await createDonor();
+      const guard = guardWithAccount({ name: 'Green Kitchen', role: 'donor' });
       const ctx = createMockContext({ headers: { authorization: 'Bearer valid-jwt' } });
 
       await expect(guard.canActivate(ctx)).resolves.toBe(true);
-      const req = ctx.switchToHttp().getRequest<{ user: { id: string; role: string } }>();
-      expect(req.user.id).toBe('user-123');
-      expect(req.user.role).toBe('donor');
+      const req = ctx.switchToHttp().getRequest<{ user: Record<string, unknown> }>();
+      expect(req.user).toEqual({
+        id: DONOR_ID,
+        email: 'donor@shareplate.org',
+        phone: null,
+        name: 'Green Kitchen',
+        role: 'donor',
+        status: 'active',
+        language: 'en',
+        organizationId: null,
+        organizationVerificationStatus: null,
+      });
     });
 
     it('takes role from public.users, ignoring a role forged into user_metadata', async () => {
-      const guard = guardWithAccount({ role: 'admin', status: 'active' }, [donorAccount]);
+      await createDonor();
+      const guard = guardWithAccount({ role: 'admin', status: 'active' });
       const ctx = createMockContext({ headers: { authorization: 'Bearer forged-metadata-jwt' } });
 
       await expect(guard.canActivate(ctx)).resolves.toBe(true);
@@ -155,9 +170,8 @@ describe('Spec 01 Backend Foundation Tests', () => {
     });
 
     it('takes status from public.users, so a suspended account is blocked despite metadata', async () => {
-      const guard = guardWithAccount({ status: 'active' }, [
-        { ...donorAccount, status: 'suspended' },
-      ]);
+      await createDonor('suspended');
+      const guard = guardWithAccount({ status: 'active' });
 
       await expect(
         guard.canActivate(createMockContext({ headers: { authorization: 'Bearer valid-jwt' } })),
@@ -165,7 +179,7 @@ describe('Spec 01 Backend Foundation Tests', () => {
     });
 
     it('rejects a valid token that has no public.users account', async () => {
-      const guard = guardWithAccount({ role: 'admin' }, []);
+      const guard = guardWithAccount({ role: 'admin' });
 
       await expect(
         guard.canActivate(createMockContext({ headers: { authorization: 'Bearer valid-jwt' } })),

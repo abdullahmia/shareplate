@@ -5,70 +5,44 @@ import {
   ExecutionContext,
   ForbiddenException,
   HttpException,
+  NotFoundException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { type AuthenticatedUser, ERROR_CODES, MAX_DOCUMENT_SIZE_BYTES } from '@shareplate/common';
 import { adminVerificationDecisionSchema } from '@shareplate/validations';
+import { eq } from 'drizzle-orm';
 import Fastify, { type FastifyRequest } from 'fastify';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RolesGuard } from '../src/common/guards/roles.guard';
 import { VerifiedRecipientGuard } from '../src/common/guards/verified-recipient.guard';
 import { ZodValidationPipe } from '../src/common/pipes/zod-validation.pipe';
-import { DatabaseService } from '../src/database/database.service';
+import {
+  auditLogs,
+  notifications,
+  type Organization,
+  organizationDocuments,
+  organizationMembers,
+  organizations,
+} from '../src/database/schema';
 import { AdminController } from '../src/modules/admin/admin.controller';
 import { OrganizationsController } from '../src/modules/organizations/organizations.controller';
 import { OrganizationsService } from '../src/modules/organizations/organizations.service';
-
-const ORG_ID = '11111111-1111-4111-8111-111111111111';
-
-const recipient: AuthenticatedUser = {
-  id: 'recipient-1',
-  name: 'Asha Shelter',
-  role: 'recipient',
-  status: 'active',
-  language: 'en',
-};
-
-const admin: AuthenticatedUser = {
-  id: 'admin-1',
-  name: 'Platform Admin',
-  role: 'admin',
-  status: 'active',
-  language: 'en',
-};
+import {
+  createDatabaseService,
+  createTestDatabase,
+  createTestDocument,
+  createTestOrganization,
+  createTestUser,
+  getAreaId,
+  type TestDatabase,
+} from './support/test-database';
 
 function pdfBuffer(sizeBytes: number): Buffer {
   const buffer = Buffer.alloc(sizeBytes);
   buffer.write('%PDF-1.7\n');
   return buffer;
-}
-
-function orgRow(overrides: Record<string, unknown> = {}) {
-  return {
-    id: ORG_ID,
-    owner_user_id: recipient.id,
-    org_role: 'recipient',
-    name: 'Asha Shelter',
-    org_type: 'shelter',
-    registration_number: 'NGO-2024-001',
-    contact_person_name: 'Rahima Begum',
-    contact_phone: '+8801711000000',
-    address_line: 'House 12, Road 5, Dhanmondi, Dhaka',
-    area_id: null,
-    lat: null,
-    lng: null,
-    estimated_beneficiaries: 120,
-    verification_status: 'pending',
-    verified_badge: false,
-    admin_review_reason: null,
-    reviewed_by: null,
-    reviewed_at: null,
-    created_at: '2026-11-18T08:00:00.000Z',
-    updated_at: '2026-11-18T08:00:00.000Z',
-    ...overrides,
-  };
 }
 
 function createStorageMock() {
@@ -106,20 +80,44 @@ function multipartRequest(
 }
 
 describe('Spec 03: Organization Verification Tests', () => {
+  let database: TestDatabase;
+  let recipient: AuthenticatedUser;
+  let admin: AuthenticatedUser;
+
+  beforeAll(async () => {
+    database = await createTestDatabase();
+  }, 30_000);
+  afterAll(() => database.close());
+  beforeEach(async () => {
+    await database.reset();
+    recipient = await createTestUser(database, { name: 'Asha Shelter', role: 'recipient' });
+    admin = await createTestUser(database, { name: 'Platform Admin', role: 'admin' });
+  });
+
+  function organizationsService(storage = createStorageMock()) {
+    return new OrganizationsService(createDatabaseService(database, { storage }));
+  }
+
+  async function findOrganization(id: string) {
+    const [organization] = await database.db
+      .select()
+      .from(organizations)
+      .where(eq(organizations.id, id));
+    return organization;
+  }
+
+  async function findDocuments(organizationId: string) {
+    return database.db
+      .select()
+      .from(organizationDocuments)
+      .where(eq(organizationDocuments.organizationId, organizationId));
+  }
+
   describe('Organization Submission (FR-09, FR-13)', () => {
     it('creates a pending organization and an owner membership in one transaction', async () => {
-      const clientQuery = vi.fn(async (sql: string) => {
-        if (sql.includes('INSERT INTO public.organizations')) return { rows: [{ id: ORG_ID }] };
-        if (sql.includes('FROM public.organizations o WHERE o.id')) return { rows: [orgRow()] };
-        return { rows: [] };
-      });
-      const db = {
-        withTransaction: vi.fn(async (fn: (client: unknown) => unknown) =>
-          fn({ query: clientQuery }),
-        ),
-      } as unknown as DatabaseService;
+      const areaId = await getAreaId(database);
 
-      const result = await new OrganizationsService(db).createOrganization(recipient, {
+      const result = await organizationsService().createOrganization(recipient, {
         orgRole: 'recipient',
         name: 'Asha Shelter',
         orgType: 'shelter',
@@ -127,27 +125,34 @@ describe('Spec 03: Organization Verification Tests', () => {
         contactPersonName: 'Rahima Begum',
         contactPhone: '+8801711000000',
         addressLine: 'House 12, Road 5, Dhanmondi, Dhaka',
+        areaId,
+        lat: 23.7461,
+        lng: 90.3742,
         estimatedBeneficiaries: 120,
       });
 
-      expect(result.verificationStatus).toBe('pending');
-      expect(result.verifiedBadge).toBe(false);
-      expect(result.memberRole).toBe('owner');
-      const statements = clientQuery.mock.calls.map((c) => String(c[0]));
-      expect(statements.some((s) => s.includes('INSERT INTO public.organization_members'))).toBe(
-        true,
-      );
+      expect(result).toMatchObject({
+        ownerUserId: recipient.id,
+        verificationStatus: 'pending',
+        verifiedBadge: false,
+        memberRole: 'owner',
+        areaId,
+        lat: 23.7461,
+        lng: 90.3742,
+        documents: [],
+      });
+      const members = await database.db
+        .select()
+        .from(organizationMembers)
+        .where(eq(organizationMembers.organizationId, result.id));
+      expect(members).toMatchObject([{ userId: recipient.id, memberRole: 'owner' }]);
     });
 
     it('rejects a second organization for the same user with 409 Conflict', async () => {
-      const db = {
-        withTransaction: vi.fn(async (fn: (client: unknown) => unknown) =>
-          fn({ query: vi.fn().mockResolvedValue({ rows: [{ '?column?': 1 }] }) }),
-        ),
-      } as unknown as DatabaseService;
+      await createTestOrganization(database, recipient);
 
       await expect(
-        new OrganizationsService(db).createOrganization(recipient, {
+        organizationsService().createOrganization(recipient, {
           orgRole: 'recipient',
           name: 'Asha Shelter Two',
           orgType: 'ngo',
@@ -157,13 +162,12 @@ describe('Spec 03: Organization Verification Tests', () => {
           addressLine: 'House 12, Road 5, Dhanmondi, Dhaka',
         }),
       ).rejects.toThrow(ConflictException);
+      expect(await database.db.select().from(organizations)).toHaveLength(1);
     });
 
     it('rejects an organization role that does not match the account role', async () => {
-      const db = { withTransaction: vi.fn() } as unknown as DatabaseService;
-
       await expect(
-        new OrganizationsService(db).createOrganization(recipient, {
+        organizationsService().createOrganization(recipient, {
           orgRole: 'donor',
           name: 'Kacchi Bhai',
           orgType: 'restaurant',
@@ -173,60 +177,88 @@ describe('Spec 03: Organization Verification Tests', () => {
           addressLine: 'Road 27, Gulshan, Dhaka',
         }),
       ).rejects.toThrow(BadRequestException);
-      expect(db.withTransaction).not.toHaveBeenCalled();
+      expect(await database.db.select().from(organizations)).toHaveLength(0);
+    });
+
+    it('returns 404 from /organizations/me before anything is submitted', async () => {
+      await expect(organizationsService().getMyOrganization(recipient)).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
+
+  describe('Resubmission (FR-09, Sec 6.3)', () => {
+    it('updates a rejected organization, returns it to pending and clears document retention', async () => {
+      const organization = await createTestOrganization(database, recipient, {
+        verificationStatus: 'rejected',
+        adminReviewReason: 'Certificate is unreadable',
+      });
+      const older = await createTestDocument(database, organization.id, {
+        expiresRetentionAt: new Date(Date.now() + 86_400_000),
+        createdAt: new Date('2026-01-01T00:00:00Z'),
+      });
+      const newer = await createTestDocument(database, organization.id, {
+        documentType: 'tax_id',
+        expiresRetentionAt: new Date(Date.now() + 86_400_000),
+      });
+
+      const updated = await organizationsService().updateOrganization(recipient, organization.id, {
+        name: 'Asha Shelter Home',
+        lat: 23.8,
+        lng: 90.4,
+      });
+
+      expect(updated).toMatchObject({
+        name: 'Asha Shelter Home',
+        orgType: 'shelter',
+        verificationStatus: 'pending',
+        verifiedBadge: false,
+        lat: 23.8,
+        lng: 90.4,
+        memberRole: 'owner',
+      });
+      expect(updated.documents.map((doc) => doc.id)).toEqual([newer.id, older.id]);
+      expect(updated.documents.every((doc) => doc.expiresRetentionAt === null)).toBe(true);
+      expect((await findOrganization(organization.id))!.updatedAt.getTime()).toBeGreaterThan(
+        organization.updatedAt.getTime(),
+      );
+    });
+
+    it('only lets the owner resubmit and rejects an organization type of the other role', async () => {
+      const organization = await createTestOrganization(database, recipient);
+      const staff = await createTestUser(database, { role: 'recipient' });
+      await database.db
+        .insert(organizationMembers)
+        .values({ organizationId: organization.id, userId: staff.id, memberRole: 'staff' });
+
+      await expect(
+        organizationsService().updateOrganization(staff, organization.id, { name: 'Renamed' }),
+      ).rejects.toThrow(ForbiddenException);
+      await expect(
+        organizationsService().updateOrganization(recipient, organization.id, {
+          orgType: 'restaurant',
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect((await findOrganization(organization.id))?.name).toBe('Asha Shelter');
     });
   });
 
   describe('Document Validation (FR-09, NFR-10)', () => {
-    function uploadSetup(membership: Record<string, unknown> = {}) {
+    async function uploadSetup(overrides: Partial<Organization> = {}) {
+      const organization = await createTestOrganization(database, recipient, overrides);
       const storage = createStorageMock();
-      const query = vi.fn(async (sql: string, params: unknown[] = []) => {
-        if (sql.includes('LEFT JOIN public.organization_members')) {
-          return {
-            rows: [
-              {
-                id: ORG_ID,
-                verification_status: 'pending',
-                org_role: 'recipient',
-                member_role: 'owner',
-                ...membership,
-              },
-            ],
-          };
-        }
-        if (sql.includes('INSERT INTO public.organization_documents')) {
-          return {
-            rows: [
-              {
-                id: 'doc-1',
-                organization_id: params[0],
-                document_type: params[1],
-                file_path: params[2],
-                file_name: params[3],
-                mime_type: params[4],
-                file_size_bytes: params[5],
-                expires_retention_at: null,
-                purged_at: null,
-                created_at: '2026-11-18T08:00:00.000Z',
-              },
-            ],
-          };
-        }
-        return { rows: [] };
-      });
-      const db = { query, supabaseAdmin: { storage } } as unknown as DatabaseService;
-      const controller = new OrganizationsController(new OrganizationsService(db));
-      return { controller, storage, query };
+      const controller = new OrganizationsController(organizationsService(storage));
+      return { controller, storage, organizationId: organization.id };
     }
 
     it('rejects an .exe disguised as a PDF with 400 UNSUPPORTED_FILE_TYPE', async () => {
-      const { controller, storage } = uploadSetup();
+      const { controller, storage, organizationId } = await uploadSetup();
       const exe = Buffer.from([0x4d, 0x5a, 0x90, 0x00, 0x03, 0x00, 0x00, 0x00]); // "MZ" header
 
       await expect(
         controller.uploadDocument(
           recipient,
-          ORG_ID,
+          organizationId,
           multipartRequest([
             { type: 'field', fieldname: 'documentType', value: 'registration_certificate' },
             { type: 'file', filename: 'certificate.pdf', toBuffer: async () => exe },
@@ -240,7 +272,7 @@ describe('Spec 03: Organization Verification Tests', () => {
     });
 
     it('rejects a 12 MB PDF with 400 FILE_TOO_LARGE', async () => {
-      const { controller, storage } = uploadSetup();
+      const { controller, storage, organizationId } = await uploadSetup();
       const tooLarge = Object.assign(new Error('request file too large'), {
         code: 'FST_REQ_FILE_TOO_LARGE',
       });
@@ -248,7 +280,7 @@ describe('Spec 03: Organization Verification Tests', () => {
       await expect(
         controller.uploadDocument(
           recipient,
-          ORG_ID,
+          organizationId,
           multipartRequest([
             { type: 'field', fieldname: 'documentType', value: 'registration_certificate' },
             {
@@ -266,11 +298,10 @@ describe('Spec 03: Organization Verification Tests', () => {
       });
 
       // Service-level guard holds even if the stream limit were bypassed
-      const { controller: direct, storage: directStorage } = uploadSetup();
       await expect(
-        direct.uploadDocument(
+        controller.uploadDocument(
           recipient,
-          ORG_ID,
+          organizationId,
           multipartRequest([
             { type: 'field', fieldname: 'documentType', value: 'registration_certificate' },
             {
@@ -282,16 +313,16 @@ describe('Spec 03: Organization Verification Tests', () => {
         ),
       ).rejects.toMatchObject({ status: 400, response: { errorCode: ERROR_CODES.FILE_TOO_LARGE } });
       expect(storage.bucket.upload).not.toHaveBeenCalled();
-      expect(directStorage.bucket.upload).not.toHaveBeenCalled();
+      expect(await findDocuments(organizationId)).toHaveLength(0);
     });
 
     it('stores a valid 2 MB PDF in the private verification-docs bucket under the org folder', async () => {
-      const { controller, storage } = uploadSetup();
+      const { controller, storage, organizationId } = await uploadSetup();
       const twoMb = pdfBuffer(2 * 1024 * 1024);
 
       const doc = await controller.uploadDocument(
         recipient,
-        ORG_ID,
+        organizationId,
         multipartRequest([
           { type: 'field', fieldname: 'documentType', value: 'registration_certificate' },
           { type: 'file', filename: 'certificate.pdf', toBuffer: async () => twoMb },
@@ -300,7 +331,7 @@ describe('Spec 03: Organization Verification Tests', () => {
 
       expect(storage.from).toHaveBeenCalledWith('verification-docs');
       const [storedPath, storedBody, options] = storage.bucket.upload.mock.calls[0]!;
-      expect(storedPath).toMatch(new RegExp(`^${ORG_ID}/[0-9a-f-]{36}\\.pdf$`));
+      expect(storedPath).toMatch(new RegExp(`^${organizationId}/[0-9a-f-]{36}\\.pdf$`));
       expect(storedBody).toBe(twoMb);
       expect(options).toMatchObject({ contentType: 'application/pdf', upsert: false });
       expect(doc).toMatchObject({
@@ -309,14 +340,17 @@ describe('Spec 03: Organization Verification Tests', () => {
         fileSizeBytes: twoMb.length,
       });
       expect(twoMb.length).toBeLessThan(MAX_DOCUMENT_SIZE_BYTES);
+      expect(await findDocuments(organizationId)).toMatchObject([
+        { id: doc.id, filePath: storedPath, fileName: 'certificate.pdf' },
+      ]);
     });
 
     it('rejects an unknown documentType field with 400', async () => {
-      const { controller } = uploadSetup();
+      const { controller, organizationId } = await uploadSetup();
       await expect(
         controller.uploadDocument(
           recipient,
-          ORG_ID,
+          organizationId,
           multipartRequest([
             { type: 'field', fieldname: 'documentType', value: 'selfie' },
             { type: 'file', filename: 'c.pdf', toBuffer: async () => pdfBuffer(1024) },
@@ -326,11 +360,15 @@ describe('Spec 03: Organization Verification Tests', () => {
     });
 
     it('returns 403 when uploading to another organization (NFR-12)', async () => {
-      const { controller, storage } = uploadSetup({ member_role: null });
+      const otherOwner = await createTestUser(database, { role: 'recipient' });
+      const other = await createTestOrganization(database, otherOwner, { name: 'Other Shelter' });
+      const storage = createStorageMock();
+      const controller = new OrganizationsController(organizationsService(storage));
+
       await expect(
         controller.uploadDocument(
           recipient,
-          ORG_ID,
+          other.id,
           multipartRequest([
             { type: 'field', fieldname: 'documentType', value: 'tax_id' },
             { type: 'file', filename: 'tax.pdf', toBuffer: async () => pdfBuffer(1024) },
@@ -341,17 +379,42 @@ describe('Spec 03: Organization Verification Tests', () => {
     });
 
     it('returns 409 when uploading to an already approved organization', async () => {
-      const { controller } = uploadSetup({ verification_status: 'approved' });
+      const { controller, organizationId } = await uploadSetup({
+        verificationStatus: 'approved',
+        verifiedBadge: true,
+      });
       await expect(
         controller.uploadDocument(
           recipient,
-          ORG_ID,
+          organizationId,
           multipartRequest([
             { type: 'field', fieldname: 'documentType', value: 'tax_id' },
             { type: 'file', filename: 'tax.pdf', toBuffer: async () => pdfBuffer(1024) },
           ]),
         ),
       ).rejects.toThrow(ConflictException);
+    });
+
+    it('removes the stored file again when the document row cannot be saved', async () => {
+      const { controller, storage, organizationId } = await uploadSetup();
+      // The organization disappears between the upload and the insert, so the insert fails
+      storage.bucket.upload.mockImplementationOnce(async () => {
+        await database.db.delete(organizations).where(eq(organizations.id, organizationId));
+        return { data: { path: 'ok' }, error: null };
+      });
+
+      await expect(
+        controller.uploadDocument(
+          recipient,
+          organizationId,
+          multipartRequest([
+            { type: 'field', fieldname: 'documentType', value: 'tax_id' },
+            { type: 'file', filename: 'tax.pdf', toBuffer: async () => pdfBuffer(1024) },
+          ]),
+        ),
+      ).rejects.toThrow();
+      const [storedPath] = storage.bucket.upload.mock.calls[0]!;
+      expect(storage.bucket.remove).toHaveBeenCalledWith([storedPath]);
     });
   });
 
@@ -371,39 +434,9 @@ describe('Spec 03: Organization Verification Tests', () => {
     }
 
     async function buildApp() {
+      const organization = await createTestOrganization(database, recipient);
       const storage = createStorageMock();
-      const query = vi.fn(async (sql: string, params: unknown[] = []) => {
-        if (sql.includes('LEFT JOIN public.organization_members')) {
-          return {
-            rows: [
-              {
-                id: ORG_ID,
-                verification_status: 'pending',
-                org_role: 'recipient',
-                member_role: 'owner',
-              },
-            ],
-          };
-        }
-        return {
-          rows: [
-            {
-              id: 'doc-1',
-              document_type: params[1],
-              file_name: params[3],
-              mime_type: params[4],
-              file_size_bytes: params[5],
-              created_at: '2026-11-18T08:00:00.000Z',
-            },
-          ],
-        };
-      });
-      const controller = new OrganizationsController(
-        new OrganizationsService({
-          query,
-          supabaseAdmin: { storage },
-        } as unknown as DatabaseService),
-      );
+      const controller = new OrganizationsController(organizationsService(storage));
 
       const app = Fastify();
       await app.register(fastifyMultipart, {
@@ -411,7 +444,7 @@ describe('Spec 03: Organization Verification Tests', () => {
       });
       app.post('/upload', async (request, reply) => {
         try {
-          return await controller.uploadDocument(recipient, ORG_ID, request);
+          return await controller.uploadDocument(recipient, organization.id, request);
         } catch (error) {
           if (error instanceof HttpException) {
             return reply.status(error.getStatus()).send(error.getResponse());
@@ -447,93 +480,145 @@ describe('Spec 03: Organization Verification Tests', () => {
   });
 
   describe('Unverified Recipient Block (FR-11)', () => {
-    function guardFor(rows: unknown[]) {
-      const db = { query: vi.fn().mockResolvedValue({ rows }) } as unknown as DatabaseService;
-      return new VerifiedRecipientGuard(db);
-    }
+    const guard = () => new VerifiedRecipientGuard(createDatabaseService(database));
 
-    it.each(['pending', 'rejected', 'info_requested'])(
+    it.each(['pending', 'rejected', 'info_requested'] as const)(
       'blocks a Recipient whose organization is %s with 403 RECIPIENT_NOT_VERIFIED',
       async (status) => {
-        const guard = guardFor([{ organization_id: ORG_ID, verification_status: status }]);
+        await createTestOrganization(database, recipient, { verificationStatus: status });
         await expect(
-          guard.canActivate(createHttpContext({ user: { ...recipient } })),
+          guard().canActivate(createHttpContext({ user: { ...recipient } })),
         ).rejects.toMatchObject({
           status: 403,
-          response: { errorCode: ERROR_CODES.RECIPIENT_NOT_VERIFIED },
+          response: {
+            errorCode: ERROR_CODES.RECIPIENT_NOT_VERIFIED,
+            details: { verificationStatus: status },
+          },
         });
       },
     );
 
     it('blocks a Recipient that has not submitted an organization', async () => {
       await expect(
-        guardFor([]).canActivate(createHttpContext({ user: { ...recipient } })),
+        guard().canActivate(createHttpContext({ user: { ...recipient } })),
       ).rejects.toMatchObject({ response: { errorCode: ERROR_CODES.RECIPIENT_NOT_VERIFIED } });
     });
 
     it('ignores verification state forged into token metadata', async () => {
+      await createTestOrganization(database, recipient);
       const forged = { ...recipient, organizationVerificationStatus: 'approved' as const };
-      await expect(
-        guardFor([{ organization_id: ORG_ID, verification_status: 'pending' }]).canActivate(
-          createHttpContext({ user: forged }),
-        ),
-      ).rejects.toThrow(ForbiddenException);
+      await expect(guard().canActivate(createHttpContext({ user: forged }))).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('allows an approved Recipient and attaches the organization to req.user', async () => {
+      const organization = await createTestOrganization(database, recipient, {
+        verificationStatus: 'approved',
+        verifiedBadge: true,
+      });
       const req = { user: { ...recipient } };
-      const allowed = await guardFor([
-        { organization_id: ORG_ID, verification_status: 'approved' },
-      ]).canActivate(createHttpContext(req));
+      const allowed = await guard().canActivate(createHttpContext(req));
 
       expect(allowed).toBe(true);
       expect(req.user).toMatchObject({
-        organizationId: ORG_ID,
+        organizationId: organization.id,
         organizationVerificationStatus: 'approved',
       });
     });
   });
 
-  describe('Admin Decision & Audit (FR-10, FR-12, FR-56, Sec 6.3)', () => {
-    function decisionSetup(currentStatus = 'pending') {
-      const clientQuery = vi.fn(async (sql: string, params: unknown[] = []) => {
-        if (sql.includes('FOR UPDATE')) {
-          return { rows: [orgRow({ verification_status: currentStatus })] };
-        }
-        if (sql.includes('FROM public.organizations o WHERE o.id')) {
-          const decision = clientQuery.mock.calls.find((c) =>
-            String(c[0]).includes('SET verification_status = $2'),
-          )?.[1] as unknown[] | undefined;
-          return {
-            rows: [
-              orgRow({
-                verification_status: decision?.[1],
-                verified_badge: decision?.[2],
-                admin_review_reason: decision?.[3],
-                reviewed_by: decision?.[4],
-                reviewed_at: '2026-11-18T09:00:00.000Z',
-              }),
-            ],
-          };
-        }
-        return { rows: [], params };
-      });
-      const db = {
-        withTransaction: vi.fn(async (fn: (client: unknown) => unknown) =>
-          fn({ query: clientQuery }),
+  describe('Admin Verification Queue (FR-10)', () => {
+    async function seedQueue() {
+      const owners = await Promise.all(
+        Array.from({ length: 5 }, (_, i) =>
+          createTestUser(database, {
+            name: `Owner ${i}`,
+            role: i === 4 ? 'donor' : 'recipient',
+          }),
         ),
-      } as unknown as DatabaseService;
-      const storage = createStorageMock();
-      const controller = new AdminController(
-        {} as never,
-        new OrganizationsService({
-          ...db,
-          supabaseAdmin: { storage },
-        } as unknown as DatabaseService),
       );
-      const statementsMatching = (fragment: string) =>
-        clientQuery.mock.calls.filter((c) => String(c[0]).includes(fragment));
-      return { controller, statementsMatching };
+      const at = (day: number) => new Date(`2026-11-0${day}T00:00:00Z`);
+      const approved = await createTestOrganization(database, owners[0]!, {
+        name: 'Approved Shelter',
+        verificationStatus: 'approved',
+        verifiedBadge: true,
+        updatedAt: at(1),
+      });
+      const newerPending = await createTestOrganization(database, owners[1]!, {
+        name: 'Newer Pending',
+        updatedAt: at(5),
+      });
+      const infoRequested = await createTestOrganization(database, owners[2]!, {
+        name: 'Info Requested',
+        verificationStatus: 'info_requested',
+        updatedAt: at(2),
+      });
+      const olderPending = await createTestOrganization(database, owners[3]!, {
+        name: 'Older Pending',
+        updatedAt: at(3),
+      });
+      const donorPending = await createTestOrganization(database, owners[4]!, {
+        name: 'Kacchi Bhai',
+        orgRole: 'donor',
+        orgType: 'restaurant',
+        updatedAt: at(4),
+      });
+      await createTestDocument(database, olderPending.id);
+      await createTestDocument(database, olderPending.id, { purgedAt: new Date() });
+      return { approved, newerPending, infoRequested, olderPending, donorPending, owners };
+    }
+
+    it('pages through one status oldest first with owner details and active document counts', async () => {
+      const seeded = await seedQueue();
+
+      const page = await organizationsService().listVerificationQueue({
+        status: 'pending',
+        page: 1,
+        limit: 2,
+      });
+
+      expect(page.meta).toEqual({ page: 1, limit: 2, totalItems: 3, totalPages: 2 });
+      expect(page.items.map((item) => item.name)).toEqual(['Older Pending', 'Kacchi Bhai']);
+      expect(page.items[0]).toMatchObject({
+        owner: { id: seeded.owners[3]!.id, name: 'Owner 3', email: seeded.owners[3]!.email },
+        documentCount: 1,
+      });
+
+      const recipientsOnly = await organizationsService().listVerificationQueue({
+        status: 'pending',
+        orgRole: 'recipient',
+        page: 1,
+        limit: 20,
+      });
+      expect(recipientsOnly.items.map((item) => item.name)).toEqual([
+        'Older Pending',
+        'Newer Pending',
+      ]);
+    });
+
+    it('lists pending, then info requested, then decided organizations without a status filter', async () => {
+      await seedQueue();
+
+      const all = await organizationsService().listVerificationQueue({ page: 1, limit: 20 });
+
+      expect(all.meta.totalItems).toBe(5);
+      expect(all.items.map((item) => item.name)).toEqual([
+        'Older Pending',
+        'Kacchi Bhai',
+        'Newer Pending',
+        'Info Requested',
+        'Approved Shelter',
+      ]);
+    });
+  });
+
+  describe('Admin Decision & Audit (FR-10, FR-12, FR-56, Sec 6.3)', () => {
+    async function decisionSetup() {
+      const organization = await createTestOrganization(database, recipient);
+      const document = await createTestDocument(database, organization.id);
+      const controller = new AdminController({} as never, organizationsService());
+      return { controller, organization, document };
     }
 
     it('returns 400 when rejecting or requesting info without a reason', () => {
@@ -546,50 +631,67 @@ describe('Spec 03: Organization Verification Tests', () => {
     });
 
     it('approving sets verified_badge, starts document retention, audits and notifies the owner', async () => {
-      const { controller, statementsMatching } = decisionSetup();
+      const { controller, organization, document } = await decisionSetup();
 
       const result = await controller.decideVerification(
         admin,
-        ORG_ID,
+        organization.id,
         { decision: 'approved' },
         '203.0.113.10',
       );
 
       expect(result.verificationStatus).toBe('approved');
       expect(result.verifiedBadge).toBe(true);
+      expect(await findOrganization(organization.id)).toMatchObject({
+        verificationStatus: 'approved',
+        verifiedBadge: true,
+        reviewedBy: admin.id,
+        adminReviewReason: null,
+      });
 
-      const [, updateParams] = statementsMatching('SET verification_status = $2')[0]!;
-      expect(updateParams).toEqual([ORG_ID, 'approved', true, null, admin.id]);
+      const [retained] = await findDocuments(organization.id);
+      expect(retained?.id).toBe(document.id);
+      const retentionDays = (retained!.expiresRetentionAt!.getTime() - Date.now()) / 86_400_000;
+      expect(retentionDays).toBeGreaterThan(364);
+      expect(retentionDays).toBeLessThanOrEqual(366);
 
-      expect(statementsMatching("expires_retention_at = NOW() + INTERVAL '1 year'")).toHaveLength(
-        1,
-      );
-
-      const [, auditParams] = statementsMatching('INSERT INTO public.audit_logs')[0]!;
-      expect(auditParams).toEqual([
-        admin.id,
-        'org.verify.approve',
-        ORG_ID,
-        null,
-        JSON.stringify({
-          before: { verificationStatus: 'pending', verifiedBadge: false },
-          after: { verificationStatus: 'approved', verifiedBadge: true },
-        }),
-        '203.0.113.10',
+      const audit = await database.db.select().from(auditLogs);
+      expect(audit).toMatchObject([
+        {
+          actorId: admin.id,
+          action: 'org.verify.approve',
+          targetType: 'organization',
+          targetId: organization.id,
+          reason: null,
+          ipAddress: '203.0.113.10',
+          metadata: {
+            before: { verificationStatus: 'pending', verifiedBadge: false },
+            after: { verificationStatus: 'approved', verifiedBadge: true },
+          },
+        },
       ]);
 
-      const [notifySql, notifyParams] = statementsMatching('INSERT INTO public.notifications')[0]!;
-      expect(notifySql).toContain("'verification_decision'");
-      expect((notifyParams as unknown[])[0]).toBe(recipient.id);
+      const sent = await database.db.select().from(notifications);
+      expect(sent).toMatchObject([
+        {
+          userId: recipient.id,
+          eventType: 'verification_decision',
+          titleEn: 'Organization verified',
+          referenceType: 'organization',
+          referenceId: organization.id,
+          channelsDispatched: ['in_app'],
+          isRead: false,
+        },
+      ]);
     });
 
     it('requesting info records the reason but does not start document retention', async () => {
-      const { controller, statementsMatching } = decisionSetup();
+      const { controller, organization } = await decisionSetup();
       const reason = 'Please upload a clearer registration certificate';
 
       const result = await controller.decideVerification(
         admin,
-        ORG_ID,
+        organization.id,
         { decision: 'info_requested', reason },
         '203.0.113.10',
       );
@@ -597,27 +699,35 @@ describe('Spec 03: Organization Verification Tests', () => {
       expect(result.verificationStatus).toBe('info_requested');
       expect(result.verifiedBadge).toBe(false);
       expect(result.adminReviewReason).toBe(reason);
-      expect(statementsMatching('expires_retention_at')).toHaveLength(0);
-      const [, auditParams] = statementsMatching('INSERT INTO public.audit_logs')[0]!;
-      expect((auditParams as unknown[])[1]).toBe('org.verify.request_info');
+      expect((await findDocuments(organization.id))[0]?.expiresRetentionAt).toBeNull();
+      const [audit] = await database.db.select().from(auditLogs);
+      expect(audit).toMatchObject({ action: 'org.verify.request_info', reason });
+      const [notification] = await database.db.select().from(notifications);
+      expect(notification?.bodyEn).toContain(reason);
+    });
+
+    it('returns 404 for an unknown organization and writes nothing', async () => {
+      const { controller } = await decisionSetup();
+
+      await expect(
+        controller.decideVerification(
+          admin,
+          '00000000-0000-4000-8000-000000000000',
+          { decision: 'approved' },
+          null,
+        ),
+      ).rejects.toThrow(NotFoundException);
+      expect(await database.db.select().from(auditLogs)).toHaveLength(0);
     });
 
     it('unlocks claiming once approved: the guard passes for the same recipient', async () => {
-      const db = {
-        query: vi
-          .fn()
-          .mockResolvedValueOnce({
-            rows: [{ organization_id: ORG_ID, verification_status: 'pending' }],
-          })
-          .mockResolvedValueOnce({
-            rows: [{ organization_id: ORG_ID, verification_status: 'approved' }],
-          }),
-      } as unknown as DatabaseService;
-      const guard = new VerifiedRecipientGuard(db);
+      const { controller, organization } = await decisionSetup();
+      const guard = new VerifiedRecipientGuard(createDatabaseService(database));
 
       await expect(
         guard.canActivate(createHttpContext({ user: { ...recipient } })),
       ).rejects.toThrow(ForbiddenException);
+      await controller.decideVerification(admin, organization.id, { decision: 'approved' }, null);
       await expect(guard.canActivate(createHttpContext({ user: { ...recipient } }))).resolves.toBe(
         true,
       );
@@ -643,73 +753,74 @@ describe('Spec 03: Organization Verification Tests', () => {
     });
 
     it('signs URLs for 15 minutes for active documents only', async () => {
-      const storage = createStorageMock();
-      const query = vi.fn(async (sql: string) => {
-        if (sql.includes('FROM public.organizations o WHERE o.id')) return { rows: [orgRow()] };
-        if (sql.includes('FROM public.users')) {
-          return { rows: [{ id: recipient.id, name: 'Asha Shelter', email: null, phone: null }] };
-        }
-        if (sql.includes('FROM public.organization_documents')) {
-          return {
-            rows: [
-              { id: 'doc-1', file_path: `${ORG_ID}/a.pdf`, purged_at: null },
-              { id: 'doc-2', file_path: `${ORG_ID}/b.png`, purged_at: '2026-01-01T00:00:00.000Z' },
-            ],
-          };
-        }
-        return { rows: [] };
+      const organization = await createTestOrganization(database, recipient);
+      const purged = await createTestDocument(database, organization.id, {
+        purgedAt: new Date('2026-01-01T00:00:00Z'),
+        createdAt: new Date('2026-01-01T00:00:00Z'),
       });
-      const service = new OrganizationsService({
-        query,
-        supabaseAdmin: { storage },
-      } as unknown as DatabaseService);
+      const active = await createTestDocument(database, organization.id);
+      const storage = createStorageMock();
 
-      const detail = await service.getVerificationDetail(ORG_ID);
+      const detail = await organizationsService(storage).getVerificationDetail(organization.id);
 
-      expect(storage.bucket.createSignedUrls).toHaveBeenCalledWith([`${ORG_ID}/a.pdf`], 900);
-      expect(detail.documents[0]?.signedUrl).toBe(`https://signed.example/${ORG_ID}/a.pdf`);
+      expect(storage.bucket.createSignedUrls).toHaveBeenCalledWith([active.filePath], 900);
+      expect(detail.documents.map((doc) => doc.id)).toEqual([active.id, purged.id]);
+      expect(detail.documents[0]?.signedUrl).toBe(`https://signed.example/${active.filePath}`);
       expect(detail.documents[1]?.signedUrl).toBeNull();
+      expect(detail.owner).toMatchObject({
+        id: recipient.id,
+        name: 'Asha Shelter',
+        status: 'active',
+      });
+    });
+
+    it('returns 404 for an unknown organization', async () => {
+      await expect(
+        organizationsService().getVerificationDetail('00000000-0000-4000-8000-000000000000'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
   describe('Verification Document Retention (Sec 6.3)', () => {
-    it('purges expired files from the bucket and marks their rows purged', async () => {
-      const storage = createStorageMock();
-      const query = vi
-        .fn()
-        .mockResolvedValueOnce({
-          rows: [
-            { id: 'doc-1', file_path: `${ORG_ID}/a.pdf` },
-            { id: 'doc-2', file_path: `${ORG_ID}/b.png` },
-          ],
-        })
-        .mockResolvedValueOnce({ rows: [] });
-      const service = new OrganizationsService({
-        query,
-        supabaseAdmin: { storage },
-      } as unknown as DatabaseService);
+    const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000);
 
-      const purged = await service.purgeExpiredVerificationDocuments();
+    async function seedRetention() {
+      const organization = await createTestOrganization(database, recipient);
+      const expired = await Promise.all([
+        createTestDocument(database, organization.id, { expiresRetentionAt: daysFromNow(-2) }),
+        createTestDocument(database, organization.id, { expiresRetentionAt: daysFromNow(-1) }),
+      ]);
+      const notYetDue = await createTestDocument(database, organization.id, {
+        expiresRetentionAt: daysFromNow(1),
+      });
+      const underReview = await createTestDocument(database, organization.id);
+      return { organization, expired, notYetDue, underReview };
+    }
+
+    it('purges expired files from the bucket and marks their rows purged', async () => {
+      const { organization, expired } = await seedRetention();
+      const storage = createStorageMock();
+
+      const purged = await organizationsService(storage).purgeExpiredVerificationDocuments();
 
       expect(purged).toBe(2);
-      expect(storage.bucket.remove).toHaveBeenCalledWith([`${ORG_ID}/a.pdf`, `${ORG_ID}/b.png`]);
-      expect(String(query.mock.calls[1]?.[0])).toContain('SET purged_at = NOW()');
-      expect(query.mock.calls[1]?.[1]).toEqual([['doc-1', 'doc-2']]);
+      expect(storage.bucket.remove).toHaveBeenCalledWith(expired.map((doc) => doc.filePath));
+      const purgedIds = (await findDocuments(organization.id))
+        .filter((doc) => doc.purgedAt !== null)
+        .map((doc) => doc.id)
+        .sort();
+      expect(purgedIds).toEqual(expired.map((doc) => doc.id).sort());
     });
 
     it('leaves rows unpurged when the storage delete fails', async () => {
+      const { organization } = await seedRetention();
       const storage = createStorageMock();
       storage.bucket.remove.mockResolvedValueOnce({ data: null, error: { message: 'down' } });
-      const query = vi
-        .fn()
-        .mockResolvedValueOnce({ rows: [{ id: 'doc-1', file_path: `${ORG_ID}/a.pdf` }] });
-      const service = new OrganizationsService({
-        query,
-        supabaseAdmin: { storage },
-      } as unknown as DatabaseService);
 
-      expect(await service.purgeExpiredVerificationDocuments()).toBe(0);
-      expect(query).toHaveBeenCalledTimes(1);
+      expect(await organizationsService(storage).purgeExpiredVerificationDocuments()).toBe(0);
+      expect((await findDocuments(organization.id)).every((doc) => doc.purgedAt === null)).toBe(
+        true,
+      );
     });
   });
 

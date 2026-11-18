@@ -12,9 +12,7 @@ import {
   type AuthenticatedUser,
   ERROR_CODES,
   MAX_FAILED_LOGIN_ATTEMPTS,
-  type SupportedLocale,
   type UserRole,
-  type UserStatus,
 } from '@shareplate/common';
 import type {
   GoogleOAuthCallbackInput,
@@ -25,37 +23,28 @@ import type {
   ResendOtpInput,
   VerifyOtpInput,
 } from '@shareplate/validations';
+import { eq, or, sql } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service';
-
-export interface UserRow {
-  id: string;
-  name: string;
-  email: string | null;
-  phone: string | null;
-  role: UserRole;
-  donor_type: string | null;
-  status: UserStatus;
-  language: SupportedLocale;
-  failed_login_attempts: number;
-  locked_until: string | Date | null;
-  terms_accepted_at: string | Date;
-  privacy_accepted_at: string | Date;
-}
+import { userPrivateDetails, users } from '../../database/schema';
 
 @Injectable()
 export class AuthService {
   constructor(private readonly databaseService: DatabaseService) {}
 
   async register(input: RegisterInput) {
-    const existing = await this.databaseService.query<{ id: string }>(
-      `SELECT id FROM public.users
-       WHERE ($1::text IS NOT NULL AND email = $1)
-          OR ($2::text IS NOT NULL AND phone = $2)
-       LIMIT 1`,
-      [input.email ?? null, input.phone ?? null],
-    );
+    const { db } = this.databaseService;
+    const [existing] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(
+        or(
+          input.email ? eq(users.email, input.email) : undefined,
+          input.phone ? eq(users.phone, input.phone) : undefined,
+        ) ?? sql`false`,
+      )
+      .limit(1);
 
-    if (existing.rows.length > 0) {
+    if (existing) {
       throw new ConflictException({
         errorCode: ERROR_CODES.CONFLICT,
         message: 'An account with this email or phone already exists',
@@ -85,38 +74,30 @@ export class AuthService {
       });
     }
 
-    const now = new Date().toISOString();
+    const acceptedAt = new Date();
     const userId = createdAuth.user.id;
+    // The auth.users trigger has usually provisioned the row already
+    const profile = {
+      name: input.name,
+      role: input.role,
+      donorType: input.donorType ?? null,
+      termsAcceptedAt: acceptedAt,
+      privacyAcceptedAt: acceptedAt,
+    };
 
-    await this.databaseService.query(
-      `INSERT INTO public.users (
-         id, name, email, phone, role, donor_type, status, language,
-         terms_accepted_at, privacy_accepted_at
-       )
-       VALUES ($1, $2, $3, $4, $5, $6, 'pending_verification', 'en', $7, $7)
-       ON CONFLICT (id) DO UPDATE SET
-         name = EXCLUDED.name,
-         role = EXCLUDED.role,
-         donor_type = EXCLUDED.donor_type,
-         terms_accepted_at = EXCLUDED.terms_accepted_at,
-         privacy_accepted_at = EXCLUDED.privacy_accepted_at`,
-      [
-        userId,
-        input.name,
-        input.email ?? null,
-        input.phone ?? null,
-        input.role,
-        input.donorType ?? null,
-        now,
-      ],
-    );
+    await db
+      .insert(users)
+      .values({
+        id: userId,
+        email: input.email ?? null,
+        phone: input.phone ?? null,
+        status: 'pending_verification',
+        language: 'en',
+        ...profile,
+      })
+      .onConflictDoUpdate({ target: users.id, set: profile });
 
-    await this.databaseService.query(
-      `INSERT INTO public.user_private_details (user_id)
-       VALUES ($1)
-       ON CONFLICT (user_id) DO NOTHING`,
-      [userId],
-    );
+    await db.insert(userPrivateDetails).values({ userId }).onConflictDoNothing();
 
     // Trigger initial verification OTP (FR-02)
     await this.dispatchVerificationOtp(input.email ?? input.phone!);
@@ -129,8 +110,8 @@ export class AuthService {
       role: input.role,
       donorType: input.donorType ?? null,
       status: 'pending_verification' as const,
-      termsAcceptedAt: now,
-      privacyAcceptedAt: now,
+      termsAcceptedAt: acceptedAt.toISOString(),
+      privacyAcceptedAt: acceptedAt.toISOString(),
       otpSent: true,
     };
   }
@@ -158,14 +139,11 @@ export class AuthService {
 
     const userId = verifyResult.data.user.id;
 
-    const updated = await this.databaseService.query<UserRow>(
-      `UPDATE public.users
-       SET status = 'active',
-           updated_at = NOW()
-       WHERE id = $1
-       RETURNING *`,
-      [userId],
-    );
+    const [userRow] = await this.databaseService.db
+      .update(users)
+      .set({ status: 'active' })
+      .where(eq(users.id, userId))
+      .returning();
 
     await this.databaseService.supabaseAdmin.auth.admin.updateUserById(userId, {
       email_confirm: isEmail ? true : undefined,
@@ -175,8 +153,6 @@ export class AuthService {
         status: 'active',
       },
     });
-
-    const userRow = updated.rows[0];
 
     return {
       verified: true,
@@ -203,14 +179,13 @@ export class AuthService {
   }
 
   async login(input: LoginInput) {
-    const userRes = await this.databaseService.query<UserRow>(
-      `SELECT * FROM public.users
-       WHERE email = $1 OR phone = $1
-       LIMIT 1`,
-      [input.identifier],
-    );
+    const { db } = this.databaseService;
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(or(eq(users.email, input.identifier), eq(users.phone, input.identifier)))
+      .limit(1);
 
-    const user = userRes.rows[0];
     if (!user) {
       throw new UnauthorizedException({
         errorCode: ERROR_CODES.UNAUTHORIZED,
@@ -219,23 +194,20 @@ export class AuthService {
     }
 
     // Check brute-force lockout (FR-06: 15 minutes after 5 failed attempts)
-    if (user.locked_until) {
-      const lockedUntilDate = new Date(user.locked_until);
-      const now = new Date();
-      if (lockedUntilDate > now) {
-        const remainingMinutes = Math.max(
-          1,
-          Math.ceil((lockedUntilDate.getTime() - now.getTime()) / 60000),
-        );
-        throw new HttpException(
-          {
-            errorCode: ERROR_CODES.ACCOUNT_LOCKED,
-            message: `Account is locked due to multiple failed login attempts. Try again in ${remainingMinutes} minute(s).`,
-            details: { lockedUntil: lockedUntilDate.toISOString(), remainingMinutes },
-          },
-          HttpStatus.LOCKED,
-        );
-      }
+    const now = new Date();
+    if (user.lockedUntil && user.lockedUntil > now) {
+      const remainingMinutes = Math.max(
+        1,
+        Math.ceil((user.lockedUntil.getTime() - now.getTime()) / 60000),
+      );
+      throw new HttpException(
+        {
+          errorCode: ERROR_CODES.ACCOUNT_LOCKED,
+          message: `Account is locked due to multiple failed login attempts. Try again in ${remainingMinutes} minute(s).`,
+          details: { lockedUntil: user.lockedUntil.toISOString(), remainingMinutes },
+        },
+        HttpStatus.LOCKED,
+      );
     }
 
     if (user.status === 'pending_verification') {
@@ -260,18 +232,14 @@ export class AuthService {
     );
 
     if (signInResult.error || !signInResult.data?.session) {
-      const nextAttempts = (user.failed_login_attempts ?? 0) + 1;
+      const nextAttempts = user.failedLoginAttempts + 1;
 
       if (nextAttempts >= MAX_FAILED_LOGIN_ATTEMPTS) {
         const lockedUntil = new Date(Date.now() + ACCOUNT_LOCKOUT_MINUTES * 60 * 1000);
-        await this.databaseService.query(
-          `UPDATE public.users
-           SET failed_login_attempts = $2,
-               locked_until = $3,
-               updated_at = NOW()
-           WHERE id = $1`,
-          [user.id, nextAttempts, lockedUntil.toISOString()],
-        );
+        await db
+          .update(users)
+          .set({ failedLoginAttempts: nextAttempts, lockedUntil })
+          .where(eq(users.id, user.id));
 
         throw new HttpException(
           {
@@ -286,13 +254,10 @@ export class AuthService {
         );
       }
 
-      await this.databaseService.query(
-        `UPDATE public.users
-         SET failed_login_attempts = $2,
-             updated_at = NOW()
-         WHERE id = $1`,
-        [user.id, nextAttempts],
-      );
+      await db
+        .update(users)
+        .set({ failedLoginAttempts: nextAttempts })
+        .where(eq(users.id, user.id));
 
       throw new UnauthorizedException({
         errorCode: ERROR_CODES.UNAUTHORIZED,
@@ -301,15 +266,8 @@ export class AuthService {
     }
 
     // Reset failed attempts on successful login
-    if (user.failed_login_attempts > 0 || user.locked_until) {
-      await this.databaseService.query(
-        `UPDATE public.users
-         SET failed_login_attempts = 0,
-             locked_until = NULL,
-             updated_at = NOW()
-         WHERE id = $1`,
-        [user.id],
-      );
+    if (user.failedLoginAttempts > 0 || user.lockedUntil) {
+      await this.clearLockout(user.id);
     }
 
     return {
@@ -367,14 +325,7 @@ export class AuthService {
       password: input.newPassword,
     });
 
-    await this.databaseService.query(
-      `UPDATE public.users
-       SET failed_login_attempts = 0,
-           locked_until = NULL,
-           updated_at = NOW()
-       WHERE id = $1`,
-      [userId],
-    );
+    await this.clearLockout(userId);
 
     return {
       passwordReset: true,
@@ -403,41 +354,37 @@ export class AuthService {
     // The auth trigger normally creates the row first, as a pending donor. The chosen role is
     // applied only while the account awaits its first activation, and signing in never
     // reactivates a suspended, banned or deactivated account.
-    const upsertRes = await this.databaseService.query<UserRow>(
-      `INSERT INTO public.users (
-         id, name, email, role, donor_type, status, language,
-         terms_accepted_at, privacy_accepted_at
-       )
-       VALUES ($1, $2, $3, $4, $5, 'active', 'en', NOW(), NOW())
-       ON CONFLICT (id) DO UPDATE SET
-         role = CASE WHEN users.status = 'pending_verification' THEN EXCLUDED.role ELSE users.role END,
-         donor_type = CASE
-           WHEN users.status = 'pending_verification' THEN EXCLUDED.donor_type
-           ELSE users.donor_type
-         END,
-         status = CASE
-           WHEN users.status = 'pending_verification' THEN 'active'::public.user_status
-           ELSE users.status
-         END,
-         updated_at = NOW()
-       RETURNING *`,
-      [authUser.id, name, authUser.email ?? null, input.role, input.donorType ?? null],
-    );
+    const { db } = this.databaseService;
+    const awaitingActivation = sql`${users.status} = 'pending_verification'`;
+    const [userRow] = await db
+      .insert(users)
+      .values({
+        id: authUser.id,
+        name,
+        email: authUser.email ?? null,
+        role: input.role,
+        donorType: input.donorType ?? null,
+        status: 'active',
+        language: 'en',
+      })
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          role: sql`CASE WHEN ${awaitingActivation} THEN excluded.role ELSE ${users.role} END`,
+          donorType: sql`CASE WHEN ${awaitingActivation} THEN excluded.donor_type ELSE ${users.donorType} END`,
+          status: sql`CASE WHEN ${awaitingActivation} THEN 'active'::public.user_status ELSE ${users.status} END`,
+        },
+      })
+      .returning();
 
-    const userRow = upsertRes.rows[0]!;
-    if (userRow.status !== 'active') {
+    if (userRow?.status !== 'active') {
       throw new ForbiddenException({
         errorCode: ERROR_CODES.FORBIDDEN,
-        message: `Account is currently ${userRow.status}`,
+        message: `Account is currently ${userRow?.status}`,
       });
     }
 
-    await this.databaseService.query(
-      `INSERT INTO public.user_private_details (user_id)
-       VALUES ($1)
-       ON CONFLICT (user_id) DO NOTHING`,
-      [authUser.id],
-    );
+    await db.insert(userPrivateDetails).values({ userId: authUser.id }).onConflictDoNothing();
 
     await this.databaseService.supabaseAdmin.auth.admin.updateUserById(authUser.id, {
       user_metadata: {
@@ -460,6 +407,13 @@ export class AuthService {
         language: userRow.language,
       },
     };
+  }
+
+  private async clearLockout(userId: string): Promise<void> {
+    await this.databaseService.db
+      .update(users)
+      .set({ failedLoginAttempts: 0, lockedUntil: null })
+      .where(eq(users.id, userId));
   }
 
   private async dispatchVerificationOtp(identifier: string): Promise<void> {
