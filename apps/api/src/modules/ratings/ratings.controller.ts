@@ -1,7 +1,7 @@
 import { Body, Controller, Param, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { AuthenticatedUser } from '@shareplate/common';
-import { CreateRatingInput, createRatingSchema } from '@shareplate/validations';
+import { type CreateRatingInput, createRatingSchema } from '@shareplate/validations';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { RatingsService } from './ratings.service';

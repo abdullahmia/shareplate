@@ -3,19 +3,19 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { AuthenticatedUser } from '@shareplate/common';
 import {
-  GoogleOAuthCallbackInput,
+  type GoogleOAuthCallbackInput,
   googleOAuthCallbackSchema,
-  LoginInput,
+  type LoginInput,
   loginSchema,
-  PasswordResetConfirmInput,
+  type PasswordResetConfirmInput,
   passwordResetConfirmSchema,
-  PasswordResetRequestInput,
+  type PasswordResetRequestInput,
   passwordResetRequestSchema,
-  RegisterInput,
+  type RegisterInput,
   registerSchema,
-  ResendOtpInput,
+  type ResendOtpInput,
   resendOtpSchema,
-  VerifyOtpInput,
+  type VerifyOtpInput,
   verifyOtpSchema,
 } from '@shareplate/validations';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';

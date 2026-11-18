@@ -5,7 +5,7 @@ import {
   HttpException,
   HttpStatus,
 } from '@nestjs/common';
-import { ApiErrorResponse, ERROR_CODES } from '@shareplate/common';
+import { type ApiErrorResponse, ERROR_CODES } from '@shareplate/common';
 
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {

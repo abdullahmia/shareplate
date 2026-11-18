@@ -1,6 +1,6 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { AuthenticatedUser, ERROR_CODES, UserRole } from '@shareplate/common';
+import { type AuthenticatedUser, ERROR_CODES, type UserRole } from '@shareplate/common';
 import { ROLES_KEY } from '../decorators/roles.decorator';
 
 @Injectable()

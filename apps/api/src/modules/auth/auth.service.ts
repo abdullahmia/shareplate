@@ -9,12 +9,12 @@ import {
 } from '@nestjs/common';
 import {
   ACCOUNT_LOCKOUT_MINUTES,
-  AuthenticatedUser,
+  type AuthenticatedUser,
   ERROR_CODES,
   MAX_FAILED_LOGIN_ATTEMPTS,
-  SupportedLocale,
-  UserRole,
-  UserStatus,
+  type SupportedLocale,
+  type UserRole,
+  type UserStatus,
 } from '@shareplate/common';
 import type {
   GoogleOAuthCallbackInput,

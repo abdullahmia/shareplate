@@ -1,9 +1,11 @@
 {
-  "extends": "@shareplate/config/tsconfig.nestjs.json",
+  "extends": "../../packages/config/tsconfig.nestjs.json",
   "compilerOptions": {
     "outDir": "./dist",
     "rootDir": "./src",
-    "baseUrl": "./"
+    "baseUrl": "./",
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true
   },
   "include": ["src/**/*.ts"],
   "exclude": ["node_modules", "dist", "test"]

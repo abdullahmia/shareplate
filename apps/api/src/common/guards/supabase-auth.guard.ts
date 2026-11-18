@@ -6,7 +6,12 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { AuthenticatedUser, ERROR_CODES, UserRole, UserStatus } from '@shareplate/common';
+import {
+  type AuthenticatedUser,
+  ERROR_CODES,
+  type UserRole,
+  type UserStatus,
+} from '@shareplate/common';
 import { DatabaseService } from '../../database/database.service';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 

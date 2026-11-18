@@ -1,5 +1,5 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
-import { AuthenticatedUser, ERROR_CODES } from '@shareplate/common';
+import { type AuthenticatedUser, ERROR_CODES } from '@shareplate/common';
 import type { CreateClaimInput } from '@shareplate/validations';
 import { DatabaseService } from '../../database/database.service';
 

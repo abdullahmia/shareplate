@@ -2,9 +2,9 @@ import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { AuthenticatedUser } from '@shareplate/common';
 import {
-  CreateListingInput,
+  type CreateListingInput,
   createListingSchema,
-  DiscoverListingsQuery,
+  type DiscoverListingsQuery,
   discoverListingsQuerySchema,
 } from '@shareplate/validations';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { AuthenticatedUser, computeApproxLocation } from '@shareplate/common';
+import { type AuthenticatedUser, computeApproxLocation } from '@shareplate/common';
 import type { CreateListingInput, DiscoverListingsQuery } from '@shareplate/validations';
 import { DatabaseService } from '../../database/database.service';
 

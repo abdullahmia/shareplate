@@ -1,3 +1,4 @@
+import 'reflect-metadata';
 import fastifyCors from '@fastify/cors';
 import fastifyHelmet from '@fastify/helmet';
 import { NestFactory } from '@nestjs/core';
