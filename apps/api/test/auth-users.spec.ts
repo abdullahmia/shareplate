@@ -18,6 +18,17 @@ import { AuthService } from '../src/modules/auth/auth.service';
 import { UsersController } from '../src/modules/users/users.controller';
 import { UsersService } from '../src/modules/users/users.service';
 
+/**
+ * Test double for DatabaseService. User sign-in flows run on `createUserAuthClient()`, which
+ * here returns the same auth mock as `supabaseAdmin.auth`.
+ */
+function mockDb(db: { supabaseAdmin?: { auth?: unknown } } & Record<string, unknown>) {
+  return {
+    createUserAuthClient: () => db.supabaseAdmin?.auth,
+    ...db,
+  } as unknown as DatabaseService;
+}
+
 describe('Spec 02: User Management & Authentication Tests', () => {
   describe('Registration & OTP Verification (FR-01, FR-02, NFR-13)', () => {
     it('registers a new Donor with termsAccepted=true, status=pending_verification, and sends OTP', async () => {
@@ -33,7 +44,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
       });
       const signInWithOtpMock = vi.fn().mockResolvedValue({ data: {}, error: null });
 
-      const db = {
+      const db = mockDb({
         query: queryMock,
         supabaseAdmin: {
           auth: {
@@ -41,7 +52,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
             signInWithOtp: signInWithOtpMock,
           },
         },
-      } as unknown as DatabaseService;
+      });
 
       const controller = new AuthController(new AuthService(db));
       const result = await controller.register({
@@ -60,9 +71,9 @@ describe('Spec 02: User Management & Authentication Tests', () => {
     });
 
     it('rejects duplicate email or phone with ConflictException (409)', async () => {
-      const db = {
+      const db = mockDb({
         query: vi.fn().mockResolvedValueOnce({ rows: [{ id: 'existing-id' }] }),
-      } as unknown as DatabaseService;
+      });
 
       const service = new AuthService(db);
       await expect(
@@ -80,7 +91,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
       const reflector = {
         getAllAndOverride: vi.fn().mockReturnValue(false),
       } as unknown as Reflector;
-      const pendingDb = {
+      const pendingDb = mockDb({
         query: vi.fn().mockResolvedValue({
           rows: [
             {
@@ -112,7 +123,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
             }),
           },
         },
-      } as unknown as DatabaseService;
+      });
 
       const guard = new SupabaseAuthGuard(reflector, pendingDb);
       const ctx = {
@@ -126,7 +137,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
       await expect(guard.canActivate(ctx)).rejects.toThrow(ForbiddenException);
 
       // Now verify OTP to transition status -> 'active'
-      const verifyDb = {
+      const verifyDb = mockDb({
         query: vi.fn().mockResolvedValue({
           rows: [
             {
@@ -157,7 +168,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
             },
           },
         },
-      } as unknown as DatabaseService;
+      });
 
       const authService = new AuthService(verifyDb);
       const verified = await authService.verifyOtp({
@@ -171,6 +182,63 @@ describe('Spec 02: User Management & Authentication Tests', () => {
   });
 
   describe('Login & 5-Strike / 15-Minute Account Lockout (FR-03, FR-06)', () => {
+    it('signs users in on a single-use auth client, never on the shared service client', async () => {
+      const session = { access_token: 'user-jwt', refresh_token: 'refresh', expires_in: 3600 };
+      const userAuth = {
+        signInWithPassword: vi.fn().mockResolvedValue({ data: { session }, error: null }),
+      };
+      const createUserAuthClient = vi.fn(() => userAuth);
+      const db = {
+        query: vi.fn().mockResolvedValueOnce({
+          rows: [
+            {
+              id: 'u-ok',
+              name: 'Asha Shelter',
+              email: 'asha@shareplate.org',
+              role: 'recipient',
+              status: 'active',
+              language: 'en',
+              failed_login_attempts: 0,
+              locked_until: null,
+            },
+          ],
+        }),
+        // A sign-in here would make later Storage/REST calls run as this user
+        supabaseAdmin: { auth: {} },
+        createUserAuthClient,
+      } as unknown as DatabaseService;
+
+      const result = await new AuthService(db).login({
+        identifier: 'asha@shareplate.org',
+        password: 'CorrectPassword1',
+      });
+
+      expect(createUserAuthClient).toHaveBeenCalledTimes(1);
+      expect(result.accessToken).toBe('user-jwt');
+      expect(result.user.role).toBe('recipient');
+    });
+
+    it('creates a separate auth client per call', () => {
+      const env = {
+        SUPABASE_URL: 'https://project.supabase.co',
+        SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+        SUPABASE_SECRET_KEY: 'sb_secret_test',
+        SUPABASE_JWKS_URL: 'https://project.supabase.co/auth/v1/.well-known/jwks.json',
+        DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
+      };
+      const previous = { ...process.env };
+      Object.assign(process.env, env);
+      try {
+        const service = new DatabaseService();
+        const first = service.createUserAuthClient();
+        expect(service.createUserAuthClient()).not.toBe(first);
+        expect(first).not.toBe(service.supabaseAdmin.auth);
+        void service.onModuleDestroy();
+      } finally {
+        process.env = previous;
+      }
+    });
+
     it('locks account for 15 minutes on the 5th failed login attempt and returns 423 Locked', async () => {
       const queryMock = vi
         .fn()
@@ -190,7 +258,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
         })
         .mockResolvedValueOnce({ rows: [] }); // UPDATE locked_until
 
-      const db = {
+      const db = mockDb({
         query: queryMock,
         supabaseAdmin: {
           auth: {
@@ -200,7 +268,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
             }),
           },
         },
-      } as unknown as DatabaseService;
+      });
 
       const service = new AuthService(db);
 
@@ -224,7 +292,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
     it('rejects 6th login attempt with 423 Locked even with correct password while locked_until is in the future', async () => {
       const futureLock = new Date(Date.now() + 12 * 60 * 1000).toISOString();
       const signInSpy = vi.fn();
-      const db = {
+      const db = mockDb({
         query: vi.fn().mockResolvedValueOnce({
           rows: [
             {
@@ -244,7 +312,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
             signInWithPassword: signInSpy,
           },
         },
-      } as unknown as DatabaseService;
+      });
 
       const service = new AuthService(db);
 
@@ -263,7 +331,10 @@ describe('Spec 02: User Management & Authentication Tests', () => {
   describe('RBAC Enforcement (FR-04)', () => {
     it('prevents Donor from accessing Recipient claim routes and Recipient from accessing Donor listing routes', () => {
       const reflector = {
-        getAllAndOverride: vi.fn().mockReturnValueOnce(['recipient']).mockReturnValueOnce(['donor']),
+        getAllAndOverride: vi
+          .fn()
+          .mockReturnValueOnce(['recipient'])
+          .mockReturnValueOnce(['donor']),
       } as unknown as Reflector;
       const guard = new RolesGuard(reflector);
 
@@ -294,7 +365,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
       const signOutMock = vi.fn().mockResolvedValue({});
       const updateUserByIdMock = vi.fn().mockResolvedValue({});
 
-      const db = {
+      const db = mockDb({
         withTransaction: vi.fn(async (fn: (client: { query: typeof clientQueryMock }) => unknown) =>
           fn({ query: clientQueryMock }),
         ),
@@ -306,7 +377,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
             },
           },
         },
-      } as unknown as DatabaseService;
+      });
 
       const usersController = new UsersController(new UsersService(db));
       const user = {
@@ -356,7 +427,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
         sql.includes('INSERT INTO public.users') ? { rows: [storedRow] } : { rows: [] },
       );
       const updateUserById = vi.fn().mockResolvedValue({});
-      const db = {
+      const db = mockDb({
         query,
         supabaseAdmin: {
           auth: {
@@ -369,7 +440,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
             admin: { updateUserById },
           },
         },
-      } as unknown as DatabaseService;
+      });
       return { service: new AuthService(db), query, updateUserById };
     }
 

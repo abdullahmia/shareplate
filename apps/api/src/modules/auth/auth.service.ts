@@ -138,12 +138,12 @@ export class AuthService {
   async verifyOtp(input: VerifyOtpInput) {
     const isEmail = input.identifier.includes('@');
     const verifyResult = isEmail
-      ? await this.databaseService.supabaseAdmin.auth.verifyOtp({
+      ? await this.databaseService.createUserAuthClient().verifyOtp({
           email: input.identifier,
           token: input.code,
           type: 'signup',
         })
-      : await this.databaseService.supabaseAdmin.auth.verifyOtp({
+      : await this.databaseService.createUserAuthClient().verifyOtp({
           phone: input.identifier,
           token: input.code,
           type: 'sms',
@@ -253,7 +253,7 @@ export class AuthService {
     }
 
     const isEmail = input.identifier.includes('@');
-    const signInResult = await this.databaseService.supabaseAdmin.auth.signInWithPassword(
+    const signInResult = await this.databaseService.createUserAuthClient().signInWithPassword(
       isEmail
         ? { email: input.identifier, password: input.password }
         : { phone: input.identifier, password: input.password },
@@ -338,9 +338,9 @@ export class AuthService {
   async requestPasswordReset(input: PasswordResetRequestInput) {
     const isEmail = input.identifier.includes('@');
     if (isEmail) {
-      await this.databaseService.supabaseAdmin.auth.resetPasswordForEmail(input.identifier);
+      await this.databaseService.createUserAuthClient().resetPasswordForEmail(input.identifier);
     } else {
-      await this.databaseService.supabaseAdmin.auth.signInWithOtp({ phone: input.identifier });
+      await this.databaseService.createUserAuthClient().signInWithOtp({ phone: input.identifier });
     }
     return {
       identifier: input.identifier,
@@ -349,7 +349,7 @@ export class AuthService {
   }
 
   async confirmPasswordReset(input: PasswordResetConfirmInput) {
-    const verifyRes = await this.databaseService.supabaseAdmin.auth.verifyOtp(
+    const verifyRes = await this.databaseService.createUserAuthClient().verifyOtp(
       input.identifier && !input.identifier.includes('@')
         ? { phone: input.identifier, token: input.token, type: 'sms' }
         : { token_hash: input.token, type: 'recovery' },
@@ -465,9 +465,9 @@ export class AuthService {
   private async dispatchVerificationOtp(identifier: string): Promise<void> {
     const isEmail = identifier.includes('@');
     if (isEmail) {
-      await this.databaseService.supabaseAdmin.auth.signInWithOtp({ email: identifier });
+      await this.databaseService.createUserAuthClient().signInWithOtp({ email: identifier });
     } else {
-      await this.databaseService.supabaseAdmin.auth.signInWithOtp({ phone: identifier });
+      await this.databaseService.createUserAuthClient().signInWithOtp({ phone: identifier });
     }
   }
 }
