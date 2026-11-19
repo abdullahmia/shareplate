@@ -1,0 +1,178 @@
+import { createClient } from '@supabase/supabase-js';
+import { randomBytes } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { parseEnv } from 'node:util';
+
+/**
+ * Service-role access to the Supabase project the API uses, for test setup and cleanup only.
+ * Credentials come from the environment, falling back to `apps/api/.env`.
+ */
+function loadApiEnv(): Record<string, string | undefined> {
+  const file = path.resolve(__dirname, '../../../api/.env');
+  const fromFile = existsSync(file) ? parseEnv(readFileSync(file, 'utf8')) : {};
+  return { ...fromFile, ...process.env };
+}
+
+const env = loadApiEnv();
+
+function required(name: string): string {
+  const value = env[name];
+  if (!value) {
+    throw new Error(`${name} is required for E2E tests (set it in apps/api/.env)`);
+  }
+  return value;
+}
+
+export const API_URL = env.E2E_API_URL ?? 'http://localhost:4000/api/v1';
+
+/** The API's fixed development OTP, when enabled (see AUTH_DEV_OTP_CODE in apps/api). */
+export const DEV_OTP_CODE = env.AUTH_DEV_OTP_CODE?.trim() || null;
+
+/** Some Supabase projects reject reserved domains; override with E2E_EMAIL_DOMAIN. */
+const EMAIL_DOMAIN = env.E2E_EMAIL_DOMAIN ?? 'example.com';
+
+const VERIFICATION_BUCKET = 'verification-docs';
+
+// Never signs in, so every call runs with the service key
+export const supabaseAdmin = createClient(
+  required('SUPABASE_URL'),
+  required('SUPABASE_SECRET_KEY'),
+  {
+    auth: { autoRefreshToken: false, persistSession: false },
+  },
+);
+
+export function uniqueEmail(prefix: string): string {
+  return `${prefix}-${Date.now()}-${randomBytes(3).toString('hex')}@${EMAIL_DOMAIN}`;
+}
+
+export function randomPassword(): string {
+  return `E2e!${randomBytes(12).toString('base64url')}`;
+}
+
+export async function findUserIdByEmail(email: string): Promise<string | null> {
+  const { data, error } = await supabaseAdmin
+    .from('users')
+    .select('id')
+    .eq('email', email)
+    .maybeSingle();
+  if (error) throw new Error(`Looking up ${email} failed: ${error.message}`);
+  return data?.id ?? null;
+}
+
+/**
+ * Creates the shared E2E administrator, or resets its password if it already exists. It is
+ * reused across runs rather than deleted: the audit log keeps every admin decision for a
+ * year and blocks deleting its actor (NFR-20).
+ */
+export async function ensureAdminUser(): Promise<{ email: string; password: string }> {
+  const email = env.E2E_ADMIN_EMAIL ?? `e2e-admin@${EMAIL_DOMAIN}`;
+  const password = randomPassword();
+
+  let userId = await findUserIdByEmail(email);
+  if (userId) {
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(userId, { password });
+    if (error) throw new Error(`Resetting the E2E admin password failed: ${error.message}`);
+  } else {
+    const { data, error } = await supabaseAdmin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { name: 'E2E Administrator' },
+    });
+    if (error || !data.user) {
+      throw new Error(`Creating the E2E admin failed: ${error?.message ?? 'no user returned'}`);
+    }
+    userId = data.user.id;
+  }
+
+  // Administrators are promoted in public.users; sign-up never grants the role
+  const { error } = await supabaseAdmin
+    .from('users')
+    .update({
+      name: 'E2E Administrator',
+      role: 'admin',
+      status: 'active',
+      failed_login_attempts: 0,
+      locked_until: null,
+    })
+    .eq('id', userId);
+  if (error) throw new Error(`Promoting the E2E admin failed: ${error.message}`);
+
+  return { email, password };
+}
+
+/**
+ * Issues a fresh sign-up OTP for an unconfirmed account without sending an email, as the
+ * test cannot read a real inbox.
+ */
+export async function generateSignupOtp(email: string, password: string): Promise<string> {
+  const { data, error } = await supabaseAdmin.auth.admin.generateLink({
+    type: 'signup',
+    email,
+    password,
+  });
+  const otp = data?.properties?.email_otp;
+  if (error || !otp) {
+    throw new Error(`Generating a sign-up OTP failed: ${error?.message ?? 'no OTP returned'}`);
+  }
+  if (!/^\d{6}$/.test(otp)) {
+    throw new Error(
+      `The Supabase project issues ${otp.length}-digit OTPs, but the app requires 6 (Spec 02). ` +
+        'Set Authentication → Sign In / Providers → Email → Email OTP Length to 6.',
+    );
+  }
+  return otp;
+}
+
+/**
+ * Deletes a test user with its organization's verification files. Files go first: deleting
+ * the user cascades to the document rows that record their paths.
+ */
+export async function deleteTestUser(email: string): Promise<void> {
+  const userId = await findUserIdByEmail(email);
+  if (!userId) return;
+
+  const { data: orgs } = await supabaseAdmin
+    .from('organizations')
+    .select('id')
+    .eq('owner_user_id', userId);
+  for (const org of orgs ?? []) {
+    const { data: files } = await supabaseAdmin.storage.from(VERIFICATION_BUCKET).list(org.id);
+    const paths = (files ?? []).map((file) => `${org.id}/${file.name}`);
+    if (paths.length > 0) {
+      await supabaseAdmin.storage.from(VERIFICATION_BUCKET).remove(paths);
+    }
+  }
+
+  const { error } = await supabaseAdmin.auth.admin.deleteUser(userId);
+  if (error) throw new Error(`Deleting test user ${email} failed: ${error.message}`);
+}
+
+/** A small, valid one-page PDF, so the admin document preview has something to render. */
+export function samplePdf(): Buffer {
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 144] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    null, // content stream, built below
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ];
+  const text = 'BT /F1 18 Tf 24 72 Td (Registration Certificate) Tj ET';
+  objects[3] = `<< /Length ${text.length} >>\nstream\n${text}\nendstream`;
+
+  let pdf = '%PDF-1.4\n';
+  const offsets: number[] = [];
+  objects.forEach((body, index) => {
+    offsets.push(Buffer.byteLength(pdf));
+    pdf += `${index + 1} 0 obj\n${body}\nendobj\n`;
+  });
+  const xrefOffset = Buffer.byteLength(pdf);
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const offset of offsets) {
+    pdf += `${String(offset).padStart(10, '0')} 00000 n \n`;
+  }
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+  return Buffer.from(pdf);
+}

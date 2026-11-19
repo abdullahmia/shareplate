@@ -7,9 +7,13 @@ import { loadEnvConfig } from '../config/env.config';
 export class DatabaseService implements OnModuleDestroy {
   private readonly pool: Pool;
   public readonly supabaseAdmin: SupabaseClient;
+  private readonly supabaseUrl: string;
+  private readonly supabaseSecretKey: string;
 
   constructor() {
     const env = loadEnvConfig();
+    this.supabaseUrl = env.SUPABASE_URL;
+    this.supabaseSecretKey = env.SUPABASE_SECRET_KEY;
     this.pool = new Pool({
       connectionString: env.DATABASE_URL,
       max: 20,
@@ -22,6 +26,22 @@ export class DatabaseService implements OnModuleDestroy {
         persistSession: false,
       },
     });
+  }
+
+  /**
+   * Returns a new, single-use auth client for flows that sign a user in (password, OTP).
+   * A sign-in stores the user's session on the client it runs on, and supabase-js then sends
+   * that session's token instead of the service key on every Storage and REST call. Running
+   * sign-ins on the shared `supabaseAdmin` would make its later calls act as whichever user
+   * signed in last, so they must never use it.
+   */
+  createUserAuthClient(): SupabaseClient['auth'] {
+    return createClient(this.supabaseUrl, this.supabaseSecretKey, {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
+      },
+    }).auth;
   }
 
   async query<T extends QueryResultRow = QueryResultRow>(

@@ -2,6 +2,7 @@
 
 import { loginSchema, type LoginInput } from '@shareplate/validations';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import { FormAlert } from '@/lib/components/common/form-alert.component';
 import { FormTextField } from '@/lib/components/common/form-text-field.component';
@@ -12,15 +13,22 @@ import { useZodForm } from '@/lib/hooks/use-zod-form.hook';
 import { useLogin } from '@/lib/services/auth/use-login.service';
 import { Button } from '@/lib/ui/button.ui';
 import { extractFormErrorMessage } from '@/lib/utils/form-errors.utils';
+import { getPostLoginRoute, NEXT_PARAM, VERIFIED_PARAM } from '@/lib/utils/redirect.utils';
 
 export interface LoginFormProps {
   onSuccess?: (identifier: string) => void;
 }
 
 export function LoginForm({ onSuccess }: LoginFormProps) {
+  const router = useRouter();
   const loginMutation = useLogin();
   const [serverError, setServerError] = React.useState<string | null>(null);
   const [lockedMinutes, setLockedMinutes] = React.useState<number | null>(null);
+  const [justVerified, setJustVerified] = React.useState(false);
+
+  React.useEffect(() => {
+    setJustVerified(new URLSearchParams(window.location.search).has(VERIFIED_PARAM));
+  }, []);
 
   const {
     register,
@@ -37,8 +45,10 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
     setServerError(null);
     setLockedMinutes(null);
     try {
-      await loginMutation.mutateAsync(values);
+      const { user } = await loginMutation.mutateAsync(values);
       onSuccess?.(values.identifier);
+      const next = new URLSearchParams(window.location.search).get(NEXT_PARAM);
+      router.replace(getPostLoginRoute(user.role, next));
     } catch (err) {
       if (err instanceof ApiClientError && err.statusCode === 423) {
         const details = err.details as { remainingMinutes?: number } | undefined;
@@ -53,7 +63,8 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
     await supabaseBrowserClient.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: typeof window !== 'undefined' ? `${window.location.origin}/dashboard` : undefined,
+        redirectTo:
+          typeof window !== 'undefined' ? `${window.location.origin}/dashboard` : undefined,
       },
     });
   };
@@ -71,6 +82,9 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
       )}
 
       <FormAlert variant="error" message={serverError} />
+      {justVerified && !serverError && (
+        <FormAlert variant="success" message="Account verified. Sign in to continue." />
+      )}
 
       <FormTextField
         id="login-identifier"
@@ -92,7 +106,10 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
       />
 
       <div className="flex items-center justify-between text-xs">
-        <Link href={ROUTES.FORGOT_PASSWORD} className="font-medium text-emerald-700 hover:underline">
+        <Link
+          href={ROUTES.FORGOT_PASSWORD}
+          className="font-medium text-emerald-700 hover:underline"
+        >
           Forgot password?
         </Link>
         <Link href={ROUTES.REGISTER} className="font-medium text-slate-600 hover:underline">
@@ -100,11 +117,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
         </Link>
       </div>
 
-      <Button
-        type="submit"
-        className="w-full"
-        disabled={isSubmitting || loginMutation.isPending}
-      >
+      <Button type="submit" className="w-full" disabled={isSubmitting || loginMutation.isPending}>
         {loginMutation.isPending ? 'Signing in...' : 'Sign In'}
       </Button>
 

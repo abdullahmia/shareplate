@@ -343,11 +343,23 @@ export class OrganizationsService {
     }
 
     try {
+      // The status is checked again in the same statement as the insert, with the organization
+      // row share-locked, so a decision committed meanwhile is seen: no document lands on an
+      // approved organization, and a document added after a rejection inherits that decision's
+      // 1-year retention instead of never expiring (Sec 6.3).
       const inserted = await this.databaseService.query<OrganizationDocumentRow>(
         `INSERT INTO public.organization_documents (
-           organization_id, document_type, file_path, file_name, mime_type, file_size_bytes
+           organization_id, document_type, file_path, file_name, mime_type, file_size_bytes,
+           expires_retention_at
          )
-         VALUES ($1, $2, $3, $4, $5, $6)
+         SELECT o.id, $2::text, $3::text, $4::text, $5::text, $6::int,
+           CASE
+             WHEN o.verification_status = 'rejected'
+               THEN COALESCE(o.reviewed_at, NOW()) + INTERVAL '1 year'
+           END
+         FROM public.organizations o
+         WHERE o.id = $1 AND o.verification_status = ANY($7::public.verification_status[])
+         FOR SHARE OF o
          RETURNING *`,
         [
           organizationId,
@@ -356,9 +368,14 @@ export class OrganizationsService {
           upload.fileName.slice(0, 255) || 'document',
           mimeType,
           upload.buffer.length,
+          EDITABLE_STATUSES,
         ],
       );
-      return this.mapDocument(inserted.rows[0]!);
+      const document = inserted.rows[0];
+      if (!document) {
+        throw this.organizationNotEditable();
+      }
+      return this.mapDocument(document);
     } catch (error) {
       await storage.remove([filePath]);
       throw error;
@@ -726,11 +743,15 @@ export class OrganizationsService {
 
   private assertEditable(status: VerificationStatus) {
     if (!EDITABLE_STATUSES.includes(status)) {
-      throw new ConflictException({
-        errorCode: ERROR_CODES.CONFLICT,
-        message: 'Approved organizations cannot be changed. Contact support to update details.',
-      });
+      throw this.organizationNotEditable();
     }
+  }
+
+  private organizationNotEditable() {
+    return new ConflictException({
+      errorCode: ERROR_CODES.CONFLICT,
+      message: 'Approved organizations cannot be changed. Contact support to update details.',
+    });
   }
 
   private organizationNotFound() {

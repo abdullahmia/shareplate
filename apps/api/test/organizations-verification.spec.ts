@@ -178,7 +178,10 @@ describe('Spec 03: Organization Verification Tests', () => {
   });
 
   describe('Document Validation (FR-09, NFR-10)', () => {
-    function uploadSetup(membership: Record<string, unknown> = {}) {
+    function uploadSetup(
+      membership: Record<string, unknown> = {},
+      { approvedMidUpload = false }: { approvedMidUpload?: boolean } = {},
+    ) {
       const storage = createStorageMock();
       const query = vi.fn(async (sql: string, params: unknown[] = []) => {
         if (sql.includes('LEFT JOIN public.organization_members')) {
@@ -195,6 +198,7 @@ describe('Spec 03: Organization Verification Tests', () => {
           };
         }
         if (sql.includes('INSERT INTO public.organization_documents')) {
+          if (approvedMidUpload) return { rows: [] };
           return {
             rows: [
               {
@@ -338,6 +342,45 @@ describe('Spec 03: Organization Verification Tests', () => {
         ),
       ).rejects.toThrow(ForbiddenException);
       expect(storage.bucket.upload).not.toHaveBeenCalled();
+    });
+
+    it('gives a document added after a rejection the same 1-year retention (Sec 6.3)', async () => {
+      const { controller, query } = uploadSetup({ verification_status: 'rejected' });
+      await controller.uploadDocument(
+        recipient,
+        ORG_ID,
+        multipartRequest([
+          { type: 'field', fieldname: 'documentType', value: 'tax_id' },
+          { type: 'file', filename: 'tax.pdf', toBuffer: async () => pdfBuffer(1024) },
+        ]),
+      );
+
+      const insert = query.mock.calls.find(([sql]) =>
+        String(sql).includes('INSERT INTO public.organization_documents'),
+      )!;
+      const sql = String(insert[0]).replace(/\s+/g, ' ');
+      expect(sql).toContain(
+        "WHEN o.verification_status = 'rejected' THEN COALESCE(o.reviewed_at, NOW()) + INTERVAL '1 year'",
+      );
+      expect(sql).toContain('FOR SHARE OF o');
+      expect(insert[1]?.[6]).toEqual(['pending', 'info_requested', 'rejected']);
+    });
+
+    it('returns 409 and removes the stored file when the org is approved mid-upload', async () => {
+      const { controller, storage } = uploadSetup({}, { approvedMidUpload: true });
+      await expect(
+        controller.uploadDocument(
+          recipient,
+          ORG_ID,
+          multipartRequest([
+            { type: 'field', fieldname: 'documentType', value: 'tax_id' },
+            { type: 'file', filename: 'tax.pdf', toBuffer: async () => pdfBuffer(1024) },
+          ]),
+        ),
+      ).rejects.toThrow(ConflictException);
+
+      const [storedPath] = storage.bucket.upload.mock.calls[0]!;
+      expect(storage.bucket.remove).toHaveBeenCalledWith([storedPath]);
     });
 
     it('returns 409 when uploading to an already approved organization', async () => {

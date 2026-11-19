@@ -5,6 +5,7 @@ import {
   HttpException,
   HttpStatus,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import {
@@ -25,6 +26,7 @@ import type {
   ResendOtpInput,
   VerifyOtpInput,
 } from '@shareplate/validations';
+import { loadEnvConfig } from '../../config/env.config';
 import { DatabaseService } from '../../database/database.service';
 
 export interface UserRow {
@@ -44,6 +46,10 @@ export interface UserRow {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+  /** Fixed development OTP, see `AUTH_DEV_OTP_CODE` in env.config (never set in production). */
+  private readonly devOtpCode = loadEnvConfig().AUTH_DEV_OTP_CODE ?? null;
+
   constructor(private readonly databaseService: DatabaseService) {}
 
   async register(input: RegisterInput) {
@@ -136,14 +142,18 @@ export class AuthService {
   }
 
   async verifyOtp(input: VerifyOtpInput) {
+    if (this.devOtpCode && input.code === this.devOtpCode) {
+      return this.verifyDevOtp(input);
+    }
+
     const isEmail = input.identifier.includes('@');
     const verifyResult = isEmail
-      ? await this.databaseService.supabaseAdmin.auth.verifyOtp({
+      ? await this.databaseService.createUserAuthClient().verifyOtp({
           email: input.identifier,
           token: input.code,
           type: 'signup',
         })
-      : await this.databaseService.supabaseAdmin.auth.verifyOtp({
+      : await this.databaseService.createUserAuthClient().verifyOtp({
           phone: input.identifier,
           token: input.code,
           type: 'sms',
@@ -190,6 +200,69 @@ export class AuthService {
         role: userRow?.role ?? ((verifyResult.data.user.user_metadata?.role as UserRole) ?? 'donor'),
         status: 'active' as const,
         language: userRow?.language ?? 'en',
+      },
+    };
+  }
+
+  /**
+   * Development-only verification with the fixed `AUTH_DEV_OTP_CODE`, while no email provider
+   * delivers real OTPs. It only activates accounts still awaiting verification and does not
+   * sign the user in, so the code can never be used to get into an account without its
+   * password; the user signs in next.
+   */
+  private async verifyDevOtp(input: VerifyOtpInput) {
+    const isEmail = input.identifier.includes('@');
+    const pendingRes = await this.databaseService.query<UserRow>(
+      `SELECT * FROM public.users
+       WHERE ${isEmail ? 'email' : 'phone'} = $1 AND status = 'pending_verification'
+       LIMIT 1`,
+      [input.identifier],
+    );
+    const pending = pendingRes.rows[0];
+    if (!pending) {
+      // Same response as a wrong code, so the endpoint does not reveal which accounts exist
+      throw new BadRequestException({
+        errorCode: ERROR_CODES.VALIDATION_ERROR,
+        message: 'Invalid or expired OTP code',
+      });
+    }
+
+    // Confirm in Supabase Auth first: password sign-in is refused until the email/phone is
+    // confirmed, so an account must not become active here while that step can still fail
+    const { error } = await this.databaseService.supabaseAdmin.auth.admin.updateUserById(
+      pending.id,
+      isEmail ? { email_confirm: true } : { phone_confirm: true },
+    );
+    if (error) {
+      throw new BadRequestException({
+        errorCode: ERROR_CODES.VALIDATION_ERROR,
+        message: `Failed to verify account: ${error.message}`,
+      });
+    }
+
+    const updated = await this.databaseService.query<UserRow>(
+      `UPDATE public.users
+       SET status = 'active',
+           updated_at = NOW()
+       WHERE id = $1 AND status = 'pending_verification'
+       RETURNING *`,
+      [pending.id],
+    );
+    const user = updated.rows[0] ?? pending;
+    this.logger.warn(`Account ${user.id} verified with the development OTP (AUTH_DEV_OTP_CODE)`);
+
+    return {
+      verified: true,
+      accessToken: null,
+      refreshToken: null,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        status: 'active' as const,
+        language: user.language,
       },
     };
   }
@@ -253,7 +326,7 @@ export class AuthService {
     }
 
     const isEmail = input.identifier.includes('@');
-    const signInResult = await this.databaseService.supabaseAdmin.auth.signInWithPassword(
+    const signInResult = await this.databaseService.createUserAuthClient().signInWithPassword(
       isEmail
         ? { email: input.identifier, password: input.password }
         : { phone: input.identifier, password: input.password },
@@ -338,9 +411,9 @@ export class AuthService {
   async requestPasswordReset(input: PasswordResetRequestInput) {
     const isEmail = input.identifier.includes('@');
     if (isEmail) {
-      await this.databaseService.supabaseAdmin.auth.resetPasswordForEmail(input.identifier);
+      await this.databaseService.createUserAuthClient().resetPasswordForEmail(input.identifier);
     } else {
-      await this.databaseService.supabaseAdmin.auth.signInWithOtp({ phone: input.identifier });
+      await this.databaseService.createUserAuthClient().signInWithOtp({ phone: input.identifier });
     }
     return {
       identifier: input.identifier,
@@ -349,7 +422,7 @@ export class AuthService {
   }
 
   async confirmPasswordReset(input: PasswordResetConfirmInput) {
-    const verifyRes = await this.databaseService.supabaseAdmin.auth.verifyOtp(
+    const verifyRes = await this.databaseService.createUserAuthClient().verifyOtp(
       input.identifier && !input.identifier.includes('@')
         ? { phone: input.identifier, token: input.token, type: 'sms' }
         : { token_hash: input.token, type: 'recovery' },
@@ -463,11 +536,15 @@ export class AuthService {
   }
 
   private async dispatchVerificationOtp(identifier: string): Promise<void> {
+    if (this.devOtpCode) {
+      this.logger.log('Verification OTP not sent: AUTH_DEV_OTP_CODE is set');
+      return;
+    }
     const isEmail = identifier.includes('@');
     if (isEmail) {
-      await this.databaseService.supabaseAdmin.auth.signInWithOtp({ email: identifier });
+      await this.databaseService.createUserAuthClient().signInWithOtp({ email: identifier });
     } else {
-      await this.databaseService.supabaseAdmin.auth.signInWithOtp({ phone: identifier });
+      await this.databaseService.createUserAuthClient().signInWithOtp({ phone: identifier });
     }
   }
 }

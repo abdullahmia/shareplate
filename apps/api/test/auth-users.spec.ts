@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ExecutionContext,
   ForbiddenException,
@@ -11,12 +12,24 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { RolesGuard } from '../src/common/guards/roles.guard';
+import { loadEnvConfig } from '../src/config/env.config';
 import { SupabaseAuthGuard } from '../src/common/guards/supabase-auth.guard';
 import { DatabaseService } from '../src/database/database.service';
 import { AuthController } from '../src/modules/auth/auth.controller';
 import { AuthService } from '../src/modules/auth/auth.service';
 import { UsersController } from '../src/modules/users/users.controller';
 import { UsersService } from '../src/modules/users/users.service';
+
+/**
+ * Test double for DatabaseService. User sign-in flows run on `createUserAuthClient()`, which
+ * here returns the same auth mock as `supabaseAdmin.auth`.
+ */
+function mockDb(db: { supabaseAdmin?: { auth?: unknown } } & Record<string, unknown>) {
+  return {
+    createUserAuthClient: () => db.supabaseAdmin?.auth,
+    ...db,
+  } as unknown as DatabaseService;
+}
 
 describe('Spec 02: User Management & Authentication Tests', () => {
   describe('Registration & OTP Verification (FR-01, FR-02, NFR-13)', () => {
@@ -33,7 +46,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
       });
       const signInWithOtpMock = vi.fn().mockResolvedValue({ data: {}, error: null });
 
-      const db = {
+      const db = mockDb({
         query: queryMock,
         supabaseAdmin: {
           auth: {
@@ -41,7 +54,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
             signInWithOtp: signInWithOtpMock,
           },
         },
-      } as unknown as DatabaseService;
+      });
 
       const controller = new AuthController(new AuthService(db));
       const result = await controller.register({
@@ -60,9 +73,9 @@ describe('Spec 02: User Management & Authentication Tests', () => {
     });
 
     it('rejects duplicate email or phone with ConflictException (409)', async () => {
-      const db = {
+      const db = mockDb({
         query: vi.fn().mockResolvedValueOnce({ rows: [{ id: 'existing-id' }] }),
-      } as unknown as DatabaseService;
+      });
 
       const service = new AuthService(db);
       await expect(
@@ -80,7 +93,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
       const reflector = {
         getAllAndOverride: vi.fn().mockReturnValue(false),
       } as unknown as Reflector;
-      const pendingDb = {
+      const pendingDb = mockDb({
         query: vi.fn().mockResolvedValue({
           rows: [
             {
@@ -112,7 +125,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
             }),
           },
         },
-      } as unknown as DatabaseService;
+      });
 
       const guard = new SupabaseAuthGuard(reflector, pendingDb);
       const ctx = {
@@ -126,7 +139,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
       await expect(guard.canActivate(ctx)).rejects.toThrow(ForbiddenException);
 
       // Now verify OTP to transition status -> 'active'
-      const verifyDb = {
+      const verifyDb = mockDb({
         query: vi.fn().mockResolvedValue({
           rows: [
             {
@@ -157,7 +170,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
             },
           },
         },
-      } as unknown as DatabaseService;
+      });
 
       const authService = new AuthService(verifyDb);
       const verified = await authService.verifyOtp({
@@ -170,7 +183,178 @@ describe('Spec 02: User Management & Authentication Tests', () => {
     });
   });
 
+  describe('Development OTP (AUTH_DEV_OTP_CODE)', () => {
+    function withDevOtp<T>(code: string | undefined, fn: () => T): T {
+      const previous = process.env.AUTH_DEV_OTP_CODE;
+      if (code === undefined) delete process.env.AUTH_DEV_OTP_CODE;
+      else process.env.AUTH_DEV_OTP_CODE = code;
+      try {
+        return fn();
+      } finally {
+        if (previous === undefined) delete process.env.AUTH_DEV_OTP_CODE;
+        else process.env.AUTH_DEV_OTP_CODE = previous;
+      }
+    }
+
+    function devSetup(storedUser: Record<string, unknown> | null) {
+      const query = vi.fn(async (sql: string) => {
+        if (sql.includes("status = 'pending_verification'") && sql.startsWith('SELECT')) {
+          return { rows: storedUser ? [storedUser] : [] };
+        }
+        if (sql.includes('UPDATE public.users')) {
+          return { rows: storedUser ? [{ ...storedUser, status: 'active' }] : [] };
+        }
+        return { rows: [] };
+      });
+      const updateUserById = vi.fn().mockResolvedValue({ data: {}, error: null });
+      const userAuth = { verifyOtp: vi.fn(), signInWithOtp: vi.fn() };
+      const db = {
+        query,
+        supabaseAdmin: { auth: { admin: { updateUserById } } },
+        createUserAuthClient: () => userAuth,
+      } as unknown as DatabaseService;
+      return { db, query, updateUserById, userAuth };
+    }
+
+    const pendingRecipient = {
+      id: 'u-pending',
+      name: 'Asha Shelter',
+      email: 'asha@shareplate.org',
+      phone: null,
+      role: 'recipient',
+      status: 'pending_verification',
+      language: 'en',
+    };
+
+    it('rejects AUTH_DEV_OTP_CODE in production and accepts it elsewhere', () => {
+      expect(() => loadEnvConfig({ NODE_ENV: 'production', AUTH_DEV_OTP_CODE: '123456' })).toThrow(
+        /must not be set in production/,
+      );
+      expect(loadEnvConfig({ NODE_ENV: 'development', AUTH_DEV_OTP_CODE: '123456' })).toMatchObject(
+        { AUTH_DEV_OTP_CODE: '123456' },
+      );
+      expect(
+        loadEnvConfig({ NODE_ENV: 'production', AUTH_DEV_OTP_CODE: '' }).AUTH_DEV_OTP_CODE,
+      ).toBe(undefined);
+      expect(() => loadEnvConfig({ AUTH_DEV_OTP_CODE: '12345' })).toThrow(/6-digit/);
+    });
+
+    it('activates a pending account with the dev code, confirms its email and starts no session', async () => {
+      const { db, query, updateUserById, userAuth } = devSetup(pendingRecipient);
+      const service = withDevOtp('123456', () => new AuthService(db));
+
+      const result = await service.verifyOtp({ identifier: 'asha@shareplate.org', code: '123456' });
+
+      expect(result).toMatchObject({
+        verified: true,
+        accessToken: null,
+        refreshToken: null,
+        user: { id: 'u-pending', role: 'recipient', status: 'active' },
+      });
+      expect(updateUserById).toHaveBeenCalledWith('u-pending', { email_confirm: true });
+      expect(userAuth.verifyOtp).not.toHaveBeenCalled();
+      const statements = query.mock.calls.map((c) => String(c[0]));
+      expect(statements.some((sql) => sql.includes("SET status = 'active'"))).toBe(true);
+    });
+
+    it('refuses the dev code for accounts that are not awaiting verification', async () => {
+      const { db, updateUserById } = devSetup(null);
+      const service = withDevOtp('123456', () => new AuthService(db));
+
+      await expect(
+        service.verifyOtp({ identifier: 'active@shareplate.org', code: '123456' }),
+      ).rejects.toMatchObject({
+        status: 400,
+        response: { message: 'Invalid or expired OTP code' },
+      });
+      expect(updateUserById).not.toHaveBeenCalled();
+    });
+
+    it('checks other codes with Supabase, and ignores 123456 when the dev code is unset', async () => {
+      const { db, userAuth } = devSetup(pendingRecipient);
+      userAuth.verifyOtp.mockResolvedValue({ data: { user: null }, error: new Error('invalid') });
+
+      const devService = withDevOtp('123456', () => new AuthService(db));
+      await expect(
+        devService.verifyOtp({ identifier: 'asha@shareplate.org', code: '654321' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      const realService = withDevOtp(undefined, () => new AuthService(db));
+      await expect(
+        realService.verifyOtp({ identifier: 'asha@shareplate.org', code: '123456' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      expect(userAuth.verifyOtp).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not send OTP emails while the dev code is set', async () => {
+      const { db, userAuth } = devSetup(pendingRecipient);
+      const service = withDevOtp('123456', () => new AuthService(db));
+
+      await service.resendOtp({ identifier: 'asha@shareplate.org' });
+
+      expect(userAuth.signInWithOtp).not.toHaveBeenCalled();
+    });
+  });
+
   describe('Login & 5-Strike / 15-Minute Account Lockout (FR-03, FR-06)', () => {
+    it('signs users in on a single-use auth client, never on the shared service client', async () => {
+      const session = { access_token: 'user-jwt', refresh_token: 'refresh', expires_in: 3600 };
+      const userAuth = {
+        signInWithPassword: vi.fn().mockResolvedValue({ data: { session }, error: null }),
+      };
+      const createUserAuthClient = vi.fn(() => userAuth);
+      const db = {
+        query: vi.fn().mockResolvedValueOnce({
+          rows: [
+            {
+              id: 'u-ok',
+              name: 'Asha Shelter',
+              email: 'asha@shareplate.org',
+              role: 'recipient',
+              status: 'active',
+              language: 'en',
+              failed_login_attempts: 0,
+              locked_until: null,
+            },
+          ],
+        }),
+        // A sign-in here would make later Storage/REST calls run as this user
+        supabaseAdmin: { auth: {} },
+        createUserAuthClient,
+      } as unknown as DatabaseService;
+
+      const result = await new AuthService(db).login({
+        identifier: 'asha@shareplate.org',
+        password: 'CorrectPassword1',
+      });
+
+      expect(createUserAuthClient).toHaveBeenCalledTimes(1);
+      expect(result.accessToken).toBe('user-jwt');
+      expect(result.user.role).toBe('recipient');
+    });
+
+    it('creates a separate auth client per call', () => {
+      const env = {
+        SUPABASE_URL: 'https://project.supabase.co',
+        SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+        SUPABASE_SECRET_KEY: 'sb_secret_test',
+        SUPABASE_JWKS_URL: 'https://project.supabase.co/auth/v1/.well-known/jwks.json',
+        DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
+      };
+      const previous = { ...process.env };
+      Object.assign(process.env, env);
+      try {
+        const service = new DatabaseService();
+        const first = service.createUserAuthClient();
+        expect(service.createUserAuthClient()).not.toBe(first);
+        expect(first).not.toBe(service.supabaseAdmin.auth);
+        void service.onModuleDestroy();
+      } finally {
+        process.env = previous;
+      }
+    });
+
     it('locks account for 15 minutes on the 5th failed login attempt and returns 423 Locked', async () => {
       const queryMock = vi
         .fn()
@@ -190,7 +374,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
         })
         .mockResolvedValueOnce({ rows: [] }); // UPDATE locked_until
 
-      const db = {
+      const db = mockDb({
         query: queryMock,
         supabaseAdmin: {
           auth: {
@@ -200,7 +384,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
             }),
           },
         },
-      } as unknown as DatabaseService;
+      });
 
       const service = new AuthService(db);
 
@@ -224,7 +408,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
     it('rejects 6th login attempt with 423 Locked even with correct password while locked_until is in the future', async () => {
       const futureLock = new Date(Date.now() + 12 * 60 * 1000).toISOString();
       const signInSpy = vi.fn();
-      const db = {
+      const db = mockDb({
         query: vi.fn().mockResolvedValueOnce({
           rows: [
             {
@@ -244,7 +428,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
             signInWithPassword: signInSpy,
           },
         },
-      } as unknown as DatabaseService;
+      });
 
       const service = new AuthService(db);
 
@@ -263,7 +447,10 @@ describe('Spec 02: User Management & Authentication Tests', () => {
   describe('RBAC Enforcement (FR-04)', () => {
     it('prevents Donor from accessing Recipient claim routes and Recipient from accessing Donor listing routes', () => {
       const reflector = {
-        getAllAndOverride: vi.fn().mockReturnValueOnce(['recipient']).mockReturnValueOnce(['donor']),
+        getAllAndOverride: vi
+          .fn()
+          .mockReturnValueOnce(['recipient'])
+          .mockReturnValueOnce(['donor']),
       } as unknown as Reflector;
       const guard = new RolesGuard(reflector);
 
@@ -294,7 +481,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
       const signOutMock = vi.fn().mockResolvedValue({});
       const updateUserByIdMock = vi.fn().mockResolvedValue({});
 
-      const db = {
+      const db = mockDb({
         withTransaction: vi.fn(async (fn: (client: { query: typeof clientQueryMock }) => unknown) =>
           fn({ query: clientQueryMock }),
         ),
@@ -306,7 +493,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
             },
           },
         },
-      } as unknown as DatabaseService;
+      });
 
       const usersController = new UsersController(new UsersService(db));
       const user = {
@@ -337,6 +524,16 @@ describe('Spec 02: User Management & Authentication Tests', () => {
         true,
       );
       expect(sqlStatements.some((s) => s.includes("SET name = 'Deleted User'"))).toBe(true);
+
+      // Undecided verification documents become due for purge; decided ones keep their window
+      const retention = clientQueryMock.mock.calls.find(([sql]) =>
+        String(sql).includes('UPDATE public.organization_documents'),
+      )!;
+      const retentionSql = String(retention[0]).replace(/\s+/g, ' ');
+      expect(retentionSql).toContain('SET expires_retention_at = NOW()');
+      expect(retentionSql).toContain('o.owner_user_id = $1');
+      expect(retentionSql).toContain('d.expires_retention_at IS NULL');
+      expect(retention[1]).toEqual(['u-deact-1']);
     });
   });
 
@@ -346,7 +543,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
         sql.includes('INSERT INTO public.users') ? { rows: [storedRow] } : { rows: [] },
       );
       const updateUserById = vi.fn().mockResolvedValue({});
-      const db = {
+      const db = mockDb({
         query,
         supabaseAdmin: {
           auth: {
@@ -359,7 +556,7 @@ describe('Spec 02: User Management & Authentication Tests', () => {
             admin: { updateUserById },
           },
         },
-      } as unknown as DatabaseService;
+      });
       return { service: new AuthService(db), query, updateUserById };
     }
 
