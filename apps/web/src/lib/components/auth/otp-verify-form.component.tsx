@@ -1,6 +1,7 @@
 'use client';
 
 import { verifyOtpSchema, type VerifyOtpInput } from '@shareplate/validations';
+import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import { FormAlert } from '@/lib/components/common/form-alert.component';
 import { FormTextField } from '@/lib/components/common/form-text-field.component';
@@ -8,7 +9,12 @@ import { useZodForm } from '@/lib/hooks/use-zod-form.hook';
 import { useResendOtp } from '@/lib/services/auth/use-resend-otp.service';
 import { useVerifyOtp } from '@/lib/services/auth/use-verify-otp.service';
 import { Button } from '@/lib/ui/button.ui';
+import { ROUTES } from '@/lib/constants/routes.constants';
 import { extractFormErrorMessage } from '@/lib/utils/form-errors.utils';
+import { getRoleHomeRoute, VERIFIED_PARAM } from '@/lib/utils/redirect.utils';
+
+/** Query parameter the registration form uses to pass the email or phone to verify. */
+export const OTP_IDENTIFIER_PARAM = 'identifier';
 
 export interface OtpVerifyFormProps {
   defaultIdentifier?: string;
@@ -16,6 +22,7 @@ export interface OtpVerifyFormProps {
 }
 
 export function OtpVerifyForm({ defaultIdentifier = '', onVerified }: OtpVerifyFormProps) {
+  const router = useRouter();
   const verifyOtpMutation = useVerifyOtp();
   const resendOtpMutation = useResendOtp();
   const [serverError, setServerError] = React.useState<string | null>(null);
@@ -25,6 +32,7 @@ export function OtpVerifyForm({ defaultIdentifier = '', onVerified }: OtpVerifyF
     register,
     handleSubmit,
     getValues,
+    setValue,
     formState: { errors, isSubmitting },
   } = useZodForm(verifyOtpSchema, {
     defaultValues: {
@@ -33,13 +41,27 @@ export function OtpVerifyForm({ defaultIdentifier = '', onVerified }: OtpVerifyF
     },
   });
 
+  // Prefill the email or phone the user just registered with
+  React.useEffect(() => {
+    const identifier = new URLSearchParams(window.location.search).get(OTP_IDENTIFIER_PARAM);
+    if (identifier && !getValues('identifier')) {
+      setValue('identifier', identifier);
+    }
+  }, [getValues, setValue]);
+
   const onSubmit = async (values: VerifyOtpInput) => {
     setServerError(null);
     setInfoMessage(null);
     try {
-      await verifyOtpMutation.mutateAsync(values);
+      const result = await verifyOtpMutation.mutateAsync(values);
       setInfoMessage('Account verified and activated!');
       onVerified?.();
+      // Signed in when Supabase issued a session; otherwise the user signs in with a password
+      router.replace(
+        result.accessToken
+          ? getRoleHomeRoute(result.user.role)
+          : `${ROUTES.LOGIN}?${VERIFIED_PARAM}=1`,
+      );
     } catch (err) {
       setServerError(extractFormErrorMessage(err, 'Invalid or expired OTP'));
     }

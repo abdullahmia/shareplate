@@ -3,6 +3,7 @@
 import { DONOR_TYPES } from '@shareplate/common';
 import { registerSchema, type RegisterInput } from '@shareplate/validations';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import { FormAlert } from '@/lib/components/common/form-alert.component';
 import { FormSelectField } from '@/lib/components/common/form-select-field.component';
@@ -13,12 +14,18 @@ import { useRegister } from '@/lib/services/auth/use-register.service';
 import { Button } from '@/lib/ui/button.ui';
 import { Tabs } from '@/lib/ui/tabs.ui';
 import { extractFormErrorMessage } from '@/lib/utils/form-errors.utils';
+import { OTP_IDENTIFIER_PARAM } from './otp-verify-form.component';
 
 export interface RegisterFormProps {
   onSuccess?: (identifier: string) => void;
 }
 
+/** Blank optional contact fields mean "not provided", not an empty (invalid) value. */
+const blankToUndefined = (value: unknown) =>
+  typeof value === 'string' && value.trim() === '' ? undefined : value;
+
 export function RegisterForm({ onSuccess }: RegisterFormProps) {
+  const router = useRouter();
   const registerMutation = useRegister();
   const [serverError, setServerError] = React.useState<string | null>(null);
   const [registeredIdentifier, setRegisteredIdentifier] = React.useState<string | null>(null);
@@ -56,6 +63,7 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
       const id = cleanedPayload.email ?? cleanedPayload.phone ?? '';
       setRegisteredIdentifier(id);
       onSuccess?.(id);
+      router.push(`${ROUTES.VERIFY_OTP}?${OTP_IDENTIFIER_PARAM}=${encodeURIComponent(id)}`);
     } catch (err) {
       setServerError(extractFormErrorMessage(err, 'Failed to register account'));
     }
@@ -111,7 +119,7 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
         label="Email Address"
         placeholder="name@organization.org"
         error={errors.email?.message}
-        {...register('email')}
+        {...register('email', { setValueAs: blankToUndefined })}
       />
 
       <FormTextField
@@ -120,7 +128,7 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
         label="Phone Number (optional if email provided)"
         placeholder="+8801711000000"
         error={errors.phone?.message}
-        {...register('phone')}
+        {...register('phone', { setValueAs: blankToUndefined })}
       />
 
       <FormTextField

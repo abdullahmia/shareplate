@@ -1,12 +1,17 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createQueryClient } from '@/lib/config/query-client.config';
 import { DeactivateAccountDialog } from '@/lib/components/profile/deactivate-account-dialog.component';
 import { resolveRouteAccess } from '@/proxy';
 import { OtpVerifyForm } from './otp-verify-form.component';
 import { RegisterForm } from './register-form.component';
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => '/',
+}));
 
 function renderWithProviders(ui: React.ReactElement) {
   const client = createQueryClient();
@@ -29,6 +34,41 @@ describe('Spec 02 Frontend Auth & RBAC Tests', () => {
     });
   });
 
+  it('registers with an email only, leaving the optional phone field blank (FR-01)', async () => {
+    const fetchMock = vi.fn(() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ id: 'u-1', otpSent: true }), {
+          status: 201,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    renderWithProviders(<RegisterForm />);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Recipient Organization' }));
+    fireEvent.change(screen.getByLabelText('Organization / Contact Name'), {
+      target: { value: 'Asha Shelter' },
+    });
+    fireEvent.change(screen.getByLabelText('Email Address'), {
+      target: { value: 'asha@shareplate.org' },
+    });
+    // Typed and cleared, as a user would
+    fireEvent.change(screen.getByLabelText(/phone number/i), { target: { value: '+880' } });
+    fireEvent.change(screen.getByLabelText(/phone number/i), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'Password123' } });
+    fireEvent.click(screen.getByLabelText(/i agree to the/i));
+    fireEvent.click(screen.getByRole('button', { name: /create account & send otp/i }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText('Invalid phone number')).not.toBeInTheDocument();
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const body = JSON.parse(String(init.body));
+    expect(body).toMatchObject({ email: 'asha@shareplate.org', role: 'recipient' });
+    expect(body.phone).toBeUndefined();
+    vi.unstubAllGlobals();
+  });
+
   it('validates 6-digit OTP format in OtpVerifyForm (FR-02)', async () => {
     renderWithProviders(<OtpVerifyForm defaultIdentifier="donor@shareplate.org" />);
 
@@ -42,9 +82,7 @@ describe('Spec 02 Frontend Auth & RBAC Tests', () => {
   });
 
   it('renders destructive DeactivateAccountDialog confirmation modal (FR-07, UI-6)', () => {
-    renderWithProviders(
-      <DeactivateAccountDialog open={true} onOpenChange={() => {}} />,
-    );
+    renderWithProviders(<DeactivateAccountDialog open={true} onOpenChange={() => {}} />);
 
     expect(screen.getByText('Deactivate Your Account?')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /confirm deactivation/i })).toBeInTheDocument();
