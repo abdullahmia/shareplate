@@ -156,4 +156,4 @@ CREATE TABLE public.organization_members (
 - [x] **Privacy / RLS (`NFR-12`):** User A attempting to fetch signed URLs for Organization B's verification documents receives `403 Forbidden`.
 
 ### E2E Tests (Playwright)
-- [ ] **UC-01 Full Flow:** Recipient registers -> completes Org Onboarding -> uploads registration certificate -> tries to claim food (blocked) -> Admin logs in -> reviews document -> approves Org -> Recipient refreshes -> sees "Verified" badge and can now submit a claim.
+- [x] **UC-01 Full Flow:** Recipient registers -> completes Org Onboarding -> uploads registration certificate -> tries to claim food (blocked) -> Admin logs in -> reviews document -> approves Org -> Recipient refreshes -> sees "Verified" badge and can now submit a claim. _`apps/web/e2e/uc-01-organization-verification.spec.ts`, run with `bun run e2e` in `apps/web`. Needs `apps/api/.env`. Uses the development OTP when `AUTH_DEV_OTP_CODE` is set, otherwise a real OTP (the Supabase project's Email OTP Length must be 6)._
