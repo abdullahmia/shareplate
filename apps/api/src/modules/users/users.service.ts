@@ -268,6 +268,19 @@ export class UsersService {
         `DELETE FROM public.notification_preferences WHERE user_id = $1`,
         [userId],
       );
+      // Verification documents that never received a decision have no retention window, so
+      // they would be kept forever once their owner is gone; make them due for the next purge.
+      // Documents under an approval or rejection keep their 1-year window (Sec 6.3).
+      await client.query(
+        `UPDATE public.organization_documents d
+         SET expires_retention_at = NOW()
+         FROM public.organizations o
+         WHERE d.organization_id = o.id
+           AND o.owner_user_id = $1
+           AND d.purged_at IS NULL
+           AND d.expires_retention_at IS NULL`,
+        [userId],
+      );
       await client.query(
         `UPDATE public.users
          SET name = 'Deleted User',

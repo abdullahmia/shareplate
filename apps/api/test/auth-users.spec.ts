@@ -337,6 +337,16 @@ describe('Spec 02: User Management & Authentication Tests', () => {
         true,
       );
       expect(sqlStatements.some((s) => s.includes("SET name = 'Deleted User'"))).toBe(true);
+
+      // Undecided verification documents become due for purge; decided ones keep their window
+      const retention = clientQueryMock.mock.calls.find(([sql]) =>
+        String(sql).includes('UPDATE public.organization_documents'),
+      )!;
+      const retentionSql = String(retention[0]).replace(/\s+/g, ' ');
+      expect(retentionSql).toContain('SET expires_retention_at = NOW()');
+      expect(retentionSql).toContain('o.owner_user_id = $1');
+      expect(retentionSql).toContain('d.expires_retention_at IS NULL');
+      expect(retention[1]).toEqual(['u-deact-1']);
     });
   });
 
