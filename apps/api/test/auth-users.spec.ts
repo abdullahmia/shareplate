@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ExecutionContext,
   ForbiddenException,
@@ -11,6 +12,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { RolesGuard } from '../src/common/guards/roles.guard';
+import { loadEnvConfig } from '../src/config/env.config';
 import { SupabaseAuthGuard } from '../src/common/guards/supabase-auth.guard';
 import { DatabaseService } from '../src/database/database.service';
 import { AuthController } from '../src/modules/auth/auth.controller';
@@ -178,6 +180,120 @@ describe('Spec 02: User Management & Authentication Tests', () => {
 
       expect(verified.verified).toBe(true);
       expect(verified.user.status).toBe('active');
+    });
+  });
+
+  describe('Development OTP (AUTH_DEV_OTP_CODE)', () => {
+    function withDevOtp<T>(code: string | undefined, fn: () => T): T {
+      const previous = process.env.AUTH_DEV_OTP_CODE;
+      if (code === undefined) delete process.env.AUTH_DEV_OTP_CODE;
+      else process.env.AUTH_DEV_OTP_CODE = code;
+      try {
+        return fn();
+      } finally {
+        if (previous === undefined) delete process.env.AUTH_DEV_OTP_CODE;
+        else process.env.AUTH_DEV_OTP_CODE = previous;
+      }
+    }
+
+    function devSetup(storedUser: Record<string, unknown> | null) {
+      const query = vi.fn(async (sql: string) => {
+        if (sql.includes("status = 'pending_verification'") && sql.startsWith('SELECT')) {
+          return { rows: storedUser ? [storedUser] : [] };
+        }
+        if (sql.includes('UPDATE public.users')) {
+          return { rows: storedUser ? [{ ...storedUser, status: 'active' }] : [] };
+        }
+        return { rows: [] };
+      });
+      const updateUserById = vi.fn().mockResolvedValue({ data: {}, error: null });
+      const userAuth = { verifyOtp: vi.fn(), signInWithOtp: vi.fn() };
+      const db = {
+        query,
+        supabaseAdmin: { auth: { admin: { updateUserById } } },
+        createUserAuthClient: () => userAuth,
+      } as unknown as DatabaseService;
+      return { db, query, updateUserById, userAuth };
+    }
+
+    const pendingRecipient = {
+      id: 'u-pending',
+      name: 'Asha Shelter',
+      email: 'asha@shareplate.org',
+      phone: null,
+      role: 'recipient',
+      status: 'pending_verification',
+      language: 'en',
+    };
+
+    it('rejects AUTH_DEV_OTP_CODE in production and accepts it elsewhere', () => {
+      expect(() => loadEnvConfig({ NODE_ENV: 'production', AUTH_DEV_OTP_CODE: '123456' })).toThrow(
+        /must not be set in production/,
+      );
+      expect(loadEnvConfig({ NODE_ENV: 'development', AUTH_DEV_OTP_CODE: '123456' })).toMatchObject(
+        { AUTH_DEV_OTP_CODE: '123456' },
+      );
+      expect(
+        loadEnvConfig({ NODE_ENV: 'production', AUTH_DEV_OTP_CODE: '' }).AUTH_DEV_OTP_CODE,
+      ).toBe(undefined);
+      expect(() => loadEnvConfig({ AUTH_DEV_OTP_CODE: '12345' })).toThrow(/6-digit/);
+    });
+
+    it('activates a pending account with the dev code, confirms its email and starts no session', async () => {
+      const { db, query, updateUserById, userAuth } = devSetup(pendingRecipient);
+      const service = withDevOtp('123456', () => new AuthService(db));
+
+      const result = await service.verifyOtp({ identifier: 'asha@shareplate.org', code: '123456' });
+
+      expect(result).toMatchObject({
+        verified: true,
+        accessToken: null,
+        refreshToken: null,
+        user: { id: 'u-pending', role: 'recipient', status: 'active' },
+      });
+      expect(updateUserById).toHaveBeenCalledWith('u-pending', { email_confirm: true });
+      expect(userAuth.verifyOtp).not.toHaveBeenCalled();
+      const statements = query.mock.calls.map((c) => String(c[0]));
+      expect(statements.some((sql) => sql.includes("SET status = 'active'"))).toBe(true);
+    });
+
+    it('refuses the dev code for accounts that are not awaiting verification', async () => {
+      const { db, updateUserById } = devSetup(null);
+      const service = withDevOtp('123456', () => new AuthService(db));
+
+      await expect(
+        service.verifyOtp({ identifier: 'active@shareplate.org', code: '123456' }),
+      ).rejects.toMatchObject({
+        status: 400,
+        response: { message: 'Invalid or expired OTP code' },
+      });
+      expect(updateUserById).not.toHaveBeenCalled();
+    });
+
+    it('checks other codes with Supabase, and ignores 123456 when the dev code is unset', async () => {
+      const { db, userAuth } = devSetup(pendingRecipient);
+      userAuth.verifyOtp.mockResolvedValue({ data: { user: null }, error: new Error('invalid') });
+
+      const devService = withDevOtp('123456', () => new AuthService(db));
+      await expect(
+        devService.verifyOtp({ identifier: 'asha@shareplate.org', code: '654321' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      const realService = withDevOtp(undefined, () => new AuthService(db));
+      await expect(
+        realService.verifyOtp({ identifier: 'asha@shareplate.org', code: '123456' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      expect(userAuth.verifyOtp).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not send OTP emails while the dev code is set', async () => {
+      const { db, userAuth } = devSetup(pendingRecipient);
+      const service = withDevOtp('123456', () => new AuthService(db));
+
+      await service.resendOtp({ identifier: 'asha@shareplate.org' });
+
+      expect(userAuth.signInWithOtp).not.toHaveBeenCalled();
     });
   });
 
