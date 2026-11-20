@@ -84,7 +84,7 @@ export function ListingTimingStep({ defaultValues, onBack, onSubmit }: ListingTi
   );
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-6">
+    <form method="post" onSubmit={submit} noValidate className="space-y-6">
       <FormSection title="Food timing" description="Recipients only see food that has not expired (FR-15, FR-19).">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FormTextField

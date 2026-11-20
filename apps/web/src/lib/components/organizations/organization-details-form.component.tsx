@@ -54,7 +54,7 @@ export function OrganizationDetailsForm({
   });
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
+    <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
       <FormSection
         title={isRecipient ? 'Organization Details' : 'Business Details'}
         description={

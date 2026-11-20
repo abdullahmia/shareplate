@@ -72,7 +72,7 @@ export function MyProfileForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
+    <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
       <FormAlert variant="error" message={errorMsg} />
       <FormAlert variant="success" message={successMsg} />
 

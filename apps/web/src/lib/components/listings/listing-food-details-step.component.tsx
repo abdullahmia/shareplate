@@ -53,7 +53,7 @@ export function ListingFoodDetailsStep({
   });
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
+    <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
       {templatePicker}
       <FormSection title="What are you sharing?" description="Short and clear details help recipients decide quickly.">
         <FormTextField

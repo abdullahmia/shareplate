@@ -62,6 +62,7 @@ export function ForgotPasswordForm() {
 
       {step === 'request' ? (
         <form
+          method="post"
           onSubmit={requestForm.handleSubmit(onRequestSubmit)}
           noValidate
           className="space-y-4"
@@ -79,6 +80,7 @@ export function ForgotPasswordForm() {
         </form>
       ) : (
         <form
+          method="post"
           onSubmit={confirmForm.handleSubmit(onConfirmSubmit)}
           noValidate
           className="space-y-4"
