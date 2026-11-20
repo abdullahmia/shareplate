@@ -1,7 +1,7 @@
 # Spec 07: Notifications and Messaging
 
 **SRS Reference:** Section 3.6 (FR-37 to FR-42), Section 4.3 (Realtime, Email, SMS, Web Push), Section 6.1 (Notification, Message), Section 6.3 (90-day Message Retention), NFR-03  
-**Status:** Not Started  
+**Status:** Completed  
 **Dependencies:** [02-user-management-and-auth.md](./02-user-management-and-auth.md), [05-discovery-and-claiming.md](./05-discovery-and-claiming.md), [06-pickup-and-handover.md](./06-pickup-and-handover.md)
 
 ---
@@ -110,7 +110,8 @@ CREATE INDEX idx_messages_claim_sent ON public.messages(claim_id, sent_at ASC);
 | `POST` | `/api/v1/notifications/read-all` | Authenticated | Mark all unread notifications for the user as read (`FR-37`). |
 | `GET` | `/api/v1/notifications/preferences` | Authenticated | Get per-event channel matrix (`in_app`, `email`, `sms`, `web_push`) (`FR-42`). |
 | `PUT` | `/api/v1/notifications/preferences` | Authenticated | Update per-event channel preferences (`FR-42`). |
-| `GET` | `/api/v1/claims/:id/messages` | Matched Donor or Recipient | Fetch message history for an accepted/closed claim (`FR-41`). |
+| `POST` | `/api/v1/claims/:id/messages/read` | Matched Donor or Recipient | Mark the other party's messages (and their `new_message` notifications) as read (`FR-41`). |
+| `GET` | `/api/v1/claims/:id/messages` | Matched Donor or Recipient (Admin read-only) | Fetch message history for an accepted/closed claim (`FR-41`). |
 | `POST` | `/api/v1/claims/:id/messages` | Matched Donor or Recipient | Send a message on a claim. Allowed only when `claim.status = 'accepted'` OR (`claim.status IN ('collected', 'closed')` AND `NOW() <= claim.closed_at + INTERVAL '24 hours'`) (`FR-41`). |
 
 ---
@@ -122,7 +123,7 @@ CREATE INDEX idx_messages_claim_sent ON public.messages(claim_id, sent_at ASC);
   - Dropdown list showing recent notifications in the user's selected language (`en` or `bn`), clicking navigates to the linked listing/claim and marks as read.
 - `/notifications` — Full notification center with filter tabs (`All`, `Unread`) and "Mark all as read".
 - `/settings/notifications` — Matrix toggle table allowing users to enable/disable Email, SMS, and Web Push per event type (`FR-42`).
-- `<ClaimChatBox claimId={id} />` — Embedded real-time chat drawer inside `/donor/claims/[id]` and `/recipient/claims/[id]`:
+- `<ClaimChatBox claimId={id} />` — Embedded real-time chat inside the role-aware `/claims/[id]` page (Spec 06):
   - Subscribes to `public.messages` filtered by `claim_id=eq.${id}`.
   - Shows a countdown banner when claim is `closed` ("Chat closes in X hours") and becomes read-only once `closed_at + 24h` passes (`FR-41`).
 
@@ -131,39 +132,44 @@ CREATE INDEX idx_messages_claim_sent ON public.messages(claim_id, sent_at ASC);
 ## 6. Implementation Todo Checklist
 
 ### Database
-- [ ] Write migration `0006_notifications_and_messages.sql` creating `notifications`, `notification_preferences`, and `messages`.
-- [ ] Configure RLS policies and add `notifications` and `messages` to `supabase_realtime` publication.
+- [x] Write migration `0007_notifications_and_messages.sql` creating `messages` (`notifications` and `notification_preferences` already existed from 0002/0003), a delivery outbox column and a one-reminder-per-claim index.
+- [x] Configure RLS policies and add `notifications` and `messages` to `supabase_realtime` publication.
 
 ### Backend (`apps/api`)
-- [ ] Create `NotificationsModule` with a unified `NotificationDispatcherService`:
+- [x] Create `NotificationsModule` with a unified `NotificationDispatcherService` (`NotificationDeliveryService`, an outbox worker run every 10 s, so a rolled-back transaction never sends anything):
   - Looks up user's `notification_preferences` (`FR-42`) and language (`en` / `bn`).
   - Always writes in-app notification row (`FR-37`).
   - Dispatches Email via provider adapter (Resend/SendGrid/SMTP) (`FR-38`).
   - Dispatches SMS via local SMS gateway adapter for `claim_accepted` and `pickup_reminder_1h` (`FR-39`).
-- [ ] Implement 1-hour pickup reminder cron job (`@Cron('*/5 * * * *')`): finds `accepted` claims where `listing.pickup_window_start` is between `55` and `60` minutes from `NOW()` and no `pickup_reminder_1h` notification has been sent yet, then notifies both Donor and Recipient (`FR-40`).
-- [ ] Implement `MessagesController` & `MessagesService` enforcing the `FR-41` rule:
+  - _Email: `EMAIL_DRIVER=log` (development) or `resend`. SMS: only the `log` driver until a Bangladeshi gateway is chosen._
+- [x] Implement 1-hour pickup reminder cron job (`@Cron('*/5 * * * *')`): finds `accepted` claims where `listing.pickup_window_start` is between `55` and `60` minutes from `NOW()` and no `pickup_reminder_1h` notification has been sent yet, then notifies both Donor and Recipient (`FR-40`). _Implemented as "opens within the next 60 minutes" with a unique index, so a claim accepted less than an hour ahead is still reminded once._
+- [x] Implement `MessagesController` & `MessagesService` enforcing the `FR-41` rule:
   - Reject messages if `claim.status === 'claimed'`, `'declined'`, or `'cancelled'`.
   - Reject messages if `claim.closed_at IS NOT NULL` and `NOW() > claim.closed_at + INTERVAL '24 hours'` with `403 Forbidden` (`CHAT_WINDOW_EXPIRED`).
-- [ ] Implement daily retention cleanup cron job that deletes rows from `public.messages` where the parent claim's `closed_at < NOW() - INTERVAL '90 days'` (`Sec 6.3`).
+- [x] Implement daily retention cleanup cron job that deletes rows from `public.messages` where the parent claim's `closed_at < NOW() - INTERVAL '90 days'` (`Sec 6.3`). _Cancelled claims count from `cancelled_at`._
+
+### Deferred
+- [ ] Web Push delivery (`FR-42` lists it as a channel): the preference column exists, but no service worker or VAPID keys yet, so the settings page offers only Email and SMS.
+- [ ] Production SMS gateway adapter (`FR-39`, v1.1): plug a provider into `SMS_CHANNEL`.
 
 ### Frontend (`apps/web`)
-- [ ] Build `useRealtimeNotifications` hook using Supabase Realtime channel + TanStack Query cache invalidation + polling fallback (`NFR-03`, `Sec 4.4`).
-- [ ] Build `<NotificationBell />` and `/notifications` page (`FR-37`).
-- [ ] Build `/settings/notifications` preference grid (`FR-42`).
-- [ ] Build `<ClaimChatBox />` with real-time message streaming and read-only state after 24 hours post-closure (`FR-41`).
+- [x] Build `useRealtimeNotifications` hook using Supabase Realtime channel + TanStack Query cache invalidation + polling fallback (`NFR-03`, `Sec 4.4`).
+- [x] Build `<NotificationBell />` and `/notifications` page (`FR-37`).
+- [x] Build `/settings/notifications` preference grid (`FR-42`).
+- [x] Build `<ClaimChatBox />` with real-time message streaming and read-only state after 24 hours post-closure (`FR-41`).
 
 ---
 
 ## 7. Testing & Acceptance Criteria
 
 ### Unit & Integration Tests
-- [ ] **In-App & Email Dispatch (`FR-37`, `FR-38`):** Accepting a claim creates a `notifications` row for the Recipient and invokes the Email and SMS provider adapters according to user preferences.
-- [ ] **1-Hour Pickup Reminder (`FR-40`):** A claim with `pickup_window_start = NOW() + 58 minutes` triggers exactly one `pickup_reminder_1h` notification to both Donor and Recipient (idempotent on subsequent cron runs).
-- [ ] **Chat Window Rules (`FR-41`):**
+- [x] **In-App & Email Dispatch (`FR-37`, `FR-38`):** Accepting a claim creates a `notifications` row for the Recipient and invokes the Email and SMS provider adapters according to user preferences.
+- [x] **1-Hour Pickup Reminder (`FR-40`):** A claim with `pickup_window_start = NOW() + 58 minutes` triggers exactly one `pickup_reminder_1h` notification to both Donor and Recipient (idempotent on subsequent cron runs).
+- [x] **Chat Window Rules (`FR-41`):**
   - Sending a message while `claim.status = 'claimed'` (not yet accepted) returns `403 Forbidden`.
   - Sending a message while `claim.status = 'accepted'` or `12 hours` after `closed_at` returns `201 Created`.
   - Sending a message `25 hours` after `closed_at` returns `403 Forbidden` (`CHAT_WINDOW_EXPIRED`).
-- [ ] **90-Day Message Retention (`Sec 6.3`):** Running the retention job deletes messages for claims closed `91 days` ago while keeping messages for claims closed `30 days` ago.
+- [x] **90-Day Message Retention (`Sec 6.3`):** Running the retention job deletes messages for claims closed `91 days` ago while keeping messages for claims closed `30 days` ago.
 
 ### E2E Tests (Playwright)
-- [ ] Donor accepts a claim -> Recipient's `<NotificationBell />` badge increments within `< 5s` (`NFR-03`) -> Recipient opens claim chat and sends "Our driver Rahim is on the way" -> Donor receives message live without page reload.
+- [x] Donor accepts a claim -> Recipient's `<NotificationBell />` badge increments within `< 5s` (`NFR-03`) -> Recipient opens claim chat and sends "Our driver Rahim is on the way" -> Donor receives message live without page reload.

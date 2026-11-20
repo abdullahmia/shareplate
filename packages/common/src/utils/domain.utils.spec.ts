@@ -7,6 +7,7 @@ import {
 import {
   calculateImpactMetrics,
   computeApproxLocation,
+  defaultNotificationChannels,
   detectMimeTypeFromMagicBytes,
   validateUploadedFile,
 } from './domain.utils';
@@ -112,5 +113,14 @@ describe('calculateImpactMetrics (FR-50)', () => {
   it('calculates estimated meals and kg accurately', () => {
     const metrics = calculateImpactMetrics(10, 2.5, 1.0);
     expect(metrics).toEqual({ estimatedMeals: 25, estimatedKg: 10 });
+  });
+});
+
+describe('defaultNotificationChannels (FR-38, FR-39, FR-42)', () => {
+  it('emails key events and texts only time-critical ones', () => {
+    expect(defaultNotificationChannels('claim_accepted')).toEqual({ email: true, sms: true });
+    expect(defaultNotificationChannels('claim_received')).toEqual({ email: true, sms: false });
+    expect(defaultNotificationChannels('pickup_reminder_1h')).toEqual({ email: false, sms: true });
+    expect(defaultNotificationChannels('listing_expired')).toEqual({ email: false, sms: false });
   });
 });

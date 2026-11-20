@@ -1,10 +1,13 @@
 import {
   ALLOWED_DOCUMENT_MIME_TYPES,
   ALLOWED_IMAGE_MIME_TYPES,
+  DEFAULT_EMAIL_EVENTS,
   ERROR_CODES,
   MAX_DOCUMENT_SIZE_BYTES,
   MAX_IMAGE_SIZE_BYTES,
+  SMS_ELIGIBLE_EVENTS,
 } from '../constants/platform.constants';
+import type { NotificationEventType } from '../enums/domain.enums';
 
 export interface FileValidationResult {
   valid: boolean;
@@ -109,5 +112,19 @@ export function calculateImpactMetrics(
   return {
     estimatedMeals: Number((quantity * mealsPerUnit).toFixed(2)),
     estimatedKg: Number((quantity * kgPerUnit).toFixed(2)),
+  };
+}
+
+/**
+ * Channels an event uses when the user has not saved a preference for it (FR-38, FR-39,
+ * FR-42). SMS is never offered for events outside `SMS_ELIGIBLE_EVENTS`.
+ */
+export function defaultNotificationChannels(eventType: NotificationEventType): {
+  email: boolean;
+  sms: boolean;
+} {
+  return {
+    email: DEFAULT_EMAIL_EVENTS.includes(eventType),
+    sms: SMS_ELIGIBLE_EVENTS.includes(eventType),
   };
 }

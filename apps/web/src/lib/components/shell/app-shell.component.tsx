@@ -3,13 +3,15 @@
 import * as React from 'react';
 import { SessionGate } from '@/lib/components/auth/session-gate.component';
 import { useRealtimeClaims } from '@/lib/hooks/use-realtime-claims.hook';
+import { useRealtimeNotifications } from '@/lib/hooks/use-realtime-notifications.hook';
 import { MobileNav } from './mobile-nav.component';
 import { Sidebar } from './sidebar.component';
 import { Topbar } from './topbar.component';
 
-/** Keeps claim and listing data live while signed in (UC-04). */
+/** Keeps claims, listings and notifications live while signed in (UC-04, NFR-03). */
 function RealtimeSync() {
   useRealtimeClaims();
+  useRealtimeNotifications();
   return null;
 }
 

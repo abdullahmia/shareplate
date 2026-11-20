@@ -13,6 +13,11 @@ import { HandoverConfirmDialog } from './handover-confirm-dialog.component';
 import { PickupArrangementForm } from './pickup-arrangement-form.component';
 import { RatingPrompt } from './rating-prompt.component';
 
+vi.mock('@/lib/config/supabase.config', () => {
+  const channel = { on: () => channel, subscribe: () => channel };
+  return { supabaseBrowserClient: { channel: () => channel, removeChannel: async () => undefined } };
+});
+
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => '/',
@@ -229,7 +234,17 @@ describe('Spec 06 Frontend Handover Tests', () => {
 
   describe('Claim detail page (UC-05)', () => {
     const routeFetch = (detail: Claim, handover: HandoverDetails) =>
-      vi.fn(async (url: string) => (String(url).endsWith('/handover-details') ? jsonResponse(handover) : jsonResponse(detail)));
+      vi.fn(async (url: string) =>
+        String(url).endsWith('/handover-details')
+          ? jsonResponse(handover)
+          : String(url).endsWith('/messages')
+            ? jsonResponse({
+                items: [],
+                chat: { canSend: true, closesAt: null },
+                participants: { recipient: { id: 'recipient-1', name: 'Asha Shelter' }, donor: { id: 'donor-1', name: 'Kacchi Bhai' } },
+              })
+            : jsonResponse(detail),
+      );
 
     it('shows the recipient the code, unlocked address and directions', async () => {
       signInAs('recipient-1', 'recipient');

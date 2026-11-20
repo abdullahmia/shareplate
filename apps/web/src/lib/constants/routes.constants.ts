@@ -16,6 +16,7 @@ export const ROUTES = {
   VERIFICATION: '/verification',
   IMPACT: '/impact',
   NOTIFICATIONS: '/notifications',
+  NOTIFICATION_SETTINGS: '/settings/notifications',
   PROFILE: '/profile',
   ADMIN: {
     VERIFICATIONS: '/admin/verifications',

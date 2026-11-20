@@ -28,6 +28,17 @@ export const envSchema = z.object({
       .regex(/^\d{6}$/, 'AUTH_DEV_OTP_CODE must be a 6-digit code')
       .optional(),
   ),
+  /** Base URL of the web app, for links in emails (FR-38). */
+  WEB_APP_URL: z.string().url().default('http://localhost:3300'),
+  /**
+   * Email delivery (FR-38): `log` writes emails to the API log (development), `resend` sends
+   * them through Resend with `RESEND_API_KEY` from `EMAIL_FROM`.
+   */
+  EMAIL_DRIVER: z.enum(['log', 'resend']).default('log'),
+  RESEND_API_KEY: z.string().optional().default(''),
+  EMAIL_FROM: z.string().min(3).default('Shareplate <no-reply@shareplate.local>'),
+  /** SMS delivery (FR-39): only `log` until a Bangladeshi SMS gateway is chosen. */
+  SMS_DRIVER: z.enum(['log']).default('log'),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;
@@ -37,6 +48,9 @@ export function loadEnvConfig(rawEnv: Record<string, string | undefined> = proce
   if (!parsed.success) {
     const formatted = JSON.stringify(parsed.error.flatten().fieldErrors, null, 2);
     throw new Error(`Invalid environment configuration:\n${formatted}`);
+  }
+  if (parsed.data.EMAIL_DRIVER === 'resend' && !parsed.data.RESEND_API_KEY) {
+    throw new Error('Invalid environment configuration: EMAIL_DRIVER=resend needs RESEND_API_KEY');
   }
   if (parsed.data.NODE_ENV === 'production' && parsed.data.AUTH_DEV_OTP_CODE) {
     throw new Error(

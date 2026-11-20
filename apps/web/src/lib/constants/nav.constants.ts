@@ -68,6 +68,16 @@ export const NAV_ITEMS: NavItem[] = [
     roles: ['admin'],
   },
   {
+    key: 'notifications',
+    href: ROUTES.NOTIFICATIONS,
+    roles: ['donor', 'recipient', 'admin'],
+  },
+  {
+    key: 'notificationSettings',
+    href: ROUTES.NOTIFICATION_SETTINGS,
+    roles: ['donor', 'recipient', 'admin'],
+  },
+  {
     key: 'profile',
     href: ROUTES.PROFILE,
     roles: ['donor', 'recipient', 'admin'],

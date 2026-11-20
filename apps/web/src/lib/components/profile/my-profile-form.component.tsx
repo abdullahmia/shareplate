@@ -2,11 +2,13 @@
 
 import { DONOR_TYPES } from '@shareplate/common';
 import { updateProfileSchema, type UpdateProfileInput } from '@shareplate/validations';
+import Link from 'next/link';
 import * as React from 'react';
 import { FormAlert } from '@/lib/components/common/form-alert.component';
 import { FormSection } from '@/lib/components/common/form-section.component';
 import { FormSelectField } from '@/lib/components/common/form-select-field.component';
 import { FormTextField } from '@/lib/components/common/form-text-field.component';
+import { ROUTES } from '@/lib/constants/routes.constants';
 import { useZodForm } from '@/lib/hooks/use-zod-form.hook';
 import { useUpdateMyProfile } from '@/lib/services/profile/use-update-my-profile.service';
 import { useSessionStore } from '@/lib/stores/session.store';
@@ -22,12 +24,6 @@ export function MyProfileForm() {
 
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
-  const [prefs, setPrefs] = React.useState([
-    { eventType: 'claim_received', label: 'Claim Received', inApp: true, email: true, sms: false, webPush: false },
-    { eventType: 'claim_accepted', label: 'Claim Accepted', inApp: true, email: true, sms: true, webPush: false },
-    { eventType: 'pickup_reminder_1h', label: '1-Hour Pickup Reminder', inApp: true, email: true, sms: true, webPush: false },
-    { eventType: 'handover_completed', label: 'Handover Completed', inApp: true, email: true, sms: false, webPush: false },
-  ]);
 
   const {
     register,
@@ -42,12 +38,6 @@ export function MyProfileForm() {
     },
   });
 
-  const togglePref = (index: number, channel: 'email' | 'sms' | 'webPush') => {
-    setPrefs((prev) =>
-      prev.map((item, idx) => (idx === index ? { ...item, [channel]: !item[channel] } : item)),
-    );
-  };
-
   const onSubmit = async (values: UpdateProfileInput) => {
     setErrorMsg(null);
     setSuccessMsg(null);
@@ -55,17 +45,8 @@ export function MyProfileForm() {
       if (values.language) {
         setLocale(values.language);
       }
-      await updateProfileMutation.mutateAsync({
-        ...values,
-        notificationPreferences: prefs.map(({ eventType, inApp, email, sms, webPush }) => ({
-          eventType,
-          inApp,
-          email,
-          sms,
-          webPush,
-        })),
-      });
-      setSuccessMsg('Profile and notification preferences updated.');
+      await updateProfileMutation.mutateAsync(values);
+      setSuccessMsg('Profile updated.');
     } catch (err) {
       setErrorMsg(extractFormErrorMessage(err, 'Failed to update profile'));
     }
@@ -144,39 +125,11 @@ export function MyProfileForm() {
 
       <FormSection
         title="Notification Preferences"
-        description="Choose how you want to be notified for each event (FR-05, FR-42)."
+        description="Choose email and SMS for each event (FR-42)."
       >
-        <div className="divide-y divide-slate-200 text-sm">
-          {prefs.map((pref, idx) => (
-            <div key={pref.eventType} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
-              <span className="font-medium text-slate-800">{pref.label}</span>
-              <div className="flex items-center gap-4 text-xs text-slate-700">
-                <label className="inline-flex items-center gap-1.5">
-                  <input type="checkbox" checked disabled className="h-4 w-4 rounded" />
-                  <span>In-App</span>
-                </label>
-                <label className="inline-flex items-center gap-1.5">
-                  <input
-                    type="checkbox"
-                    checked={pref.email}
-                    onChange={() => togglePref(idx, 'email')}
-                    className="h-4 w-4 rounded"
-                  />
-                  <span>Email</span>
-                </label>
-                <label className="inline-flex items-center gap-1.5">
-                  <input
-                    type="checkbox"
-                    checked={pref.sms}
-                    onChange={() => togglePref(idx, 'sms')}
-                    className="h-4 w-4 rounded"
-                  />
-                  <span>SMS</span>
-                </label>
-              </div>
-            </div>
-          ))}
-        </div>
+        <Link href={ROUTES.NOTIFICATION_SETTINGS} className="text-sm font-medium text-emerald-700 underline">
+          Manage notification settings
+        </Link>
       </FormSection>
 
       <div className="flex justify-end">
