@@ -1,11 +1,11 @@
 import * as React from 'react';
-import { DashboardPlaceholder } from '@/lib/components/dashboard/dashboard-placeholder.component';
+import { LoadingSkeleton } from '@/lib/components/common/loading-skeleton.component';
+import { NewListingPage } from '@/lib/components/listings/new-listing-page.component';
 
-export default function NewListingPage() {
+export default function NewListingRoute() {
   return (
-    <DashboardPlaceholder
-      title="Post Surplus Food"
-      subtitle="Create a food listing in 3 quick steps."
-    />
+    <React.Suspense fallback={<LoadingSkeleton rows={5} />}>
+      <NewListingPage />
+    </React.Suspense>
   );
 }

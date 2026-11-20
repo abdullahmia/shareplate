@@ -33,6 +33,7 @@ export const DEV_OTP_CODE = env.AUTH_DEV_OTP_CODE?.trim() || null;
 const EMAIL_DOMAIN = env.E2E_EMAIL_DOMAIN ?? 'example.com';
 
 const VERIFICATION_BUCKET = 'verification-docs';
+const LISTING_PHOTOS_BUCKET = 'listing-photos';
 
 // Never signs in, so every call runs with the service key
 export const supabaseAdmin = createClient(
@@ -146,8 +147,49 @@ export async function deleteTestUser(email: string): Promise<void> {
     }
   }
 
+  const { data: photos } = await supabaseAdmin.storage.from(LISTING_PHOTOS_BUCKET).list(userId);
+  const photoPaths = (photos ?? []).map((file) => `${userId}/${file.name}`);
+  if (photoPaths.length > 0) {
+    await supabaseAdmin.storage.from(LISTING_PHOTOS_BUCKET).remove(photoPaths);
+  }
+
   const { error } = await supabaseAdmin.auth.admin.deleteUser(userId);
   if (error) throw new Error(`Deleting test user ${email} failed: ${error.message}`);
+}
+
+/**
+ * Creates an already verified, active account, for flows that do not test registration
+ * itself (UC-01 covers sign-up and OTP).
+ */
+export async function createActiveUser(
+  role: 'donor' | 'recipient',
+  name: string,
+): Promise<{ id: string; email: string; password: string }> {
+  const email = uniqueEmail(`e2e-${role}`);
+  const password = randomPassword();
+  const { data, error } = await supabaseAdmin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { name, role },
+  });
+  if (error || !data.user) {
+    throw new Error(`Creating the E2E ${role} failed: ${error?.message ?? 'no user returned'}`);
+  }
+  const { error: activateError } = await supabaseAdmin
+    .from('users')
+    .update({ status: 'active' })
+    .eq('id', data.user.id);
+  if (activateError) throw new Error(`Activating the E2E ${role} failed: ${activateError.message}`);
+  return { id: data.user.id, email, password };
+}
+
+/** A valid 1x1 PNG, so listing photo thumbnails render. */
+export function samplePng(): Buffer {
+  return Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+    'base64',
+  );
 }
 
 /** A small, valid one-page PDF, so the admin document preview has something to render. */

@@ -76,6 +76,25 @@ export const LISTING_STATUSES = [
 ] as const;
 export type ListingStatus = (typeof LISTING_STATUSES)[number];
 
+/** Statuses in which a Donor may still edit, pause or cancel a listing (FR-18). */
+export const LISTING_EDITABLE_STATUSES = ['listed', 'paused', 'fully_claimed'] as const;
+
+/** Donor "My Listings" tabs (UI-2, FR-18); `all` feeds the "Repeat from past listing" picker. */
+export const MY_LISTING_TABS = ['active', 'paused', 'completed', 'inactive', 'all'] as const;
+export type MyListingTab = (typeof MY_LISTING_TABS)[number];
+
+export const MY_LISTING_TAB_STATUSES: Record<MyListingTab, readonly ListingStatus[]> = {
+  active: ['listed', 'fully_claimed'],
+  paused: ['paused'],
+  completed: ['closed'],
+  inactive: ['expired', 'cancelled'],
+  all: LISTING_STATUSES,
+};
+
+/** Dietary tags a Donor can attach to a listing (FR-16). Allergens are reference data. */
+export const DIETARY_TAGS = ['halal', 'vegetarian', 'vegan', 'dairy-free'] as const;
+export type DietaryTag = (typeof DIETARY_TAGS)[number];
+
 export const CLAIM_STATUSES = [
   'claimed',
   'accepted',

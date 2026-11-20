@@ -1,6 +1,6 @@
 import * as React from 'react';
-import { DashboardPlaceholder } from '@/lib/components/dashboard/dashboard-placeholder.component';
+import { MyListingsPage } from '@/lib/components/listings/my-listings-page.component';
 
 export default function ListingsPage() {
-  return <DashboardPlaceholder title="My Listings" subtitle="Manage your posted food offers." />;
+  return <MyListingsPage />;
 }

@@ -82,13 +82,29 @@ describe('validateUploadedFile (NFR-10)', () => {
   });
 });
 
-describe('computeApproxLocation (FR-17)', () => {
-  it('offsets exact coordinates so exact location is not exposed publicly', () => {
+describe('computeApproxLocation (FR-17, Sec 8.3)', () => {
+  const distanceMeters = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
+    const toRad = (deg: number) => (deg * Math.PI) / 180;
+    const dLat = toRad(b.lat - a.lat);
+    const dLng = toRad(b.lng - a.lng);
+    const h =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+    return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
+  };
+
+  it('moves the public point away from the exact address but stays within ~350 m', () => {
     const exact = { lat: 23.780887, lng: 90.416105 };
-    const approx = computeApproxLocation(exact.lat, exact.lng, 250);
-    expect(approx.lat).not.toBe(exact.lat);
-    expect(approx.lng).not.toBe(exact.lng);
-    expect(Math.abs(approx.lat - exact.lat)).toBeLessThan(0.01);
+    const approx = computeApproxLocation(exact.lat, exact.lng);
+    expect(approx).not.toEqual(exact);
+    expect(distanceMeters(exact, approx)).toBeLessThan(360);
+  });
+
+  it('maps nearby addresses in the same cell to one point, so repeats cannot be averaged', () => {
+    const a = computeApproxLocation(23.7801, 90.4161);
+    const b = computeApproxLocation(23.78015, 90.41612);
+    expect(a).toEqual(b);
+    expect(computeApproxLocation(23.7801, 90.4161)).toEqual(a);
   });
 });
 

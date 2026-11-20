@@ -1,7 +1,7 @@
 # Spec 04: Food Listing (Donor)
 
 **SRS Reference:** Section 3.3 (FR-14 to FR-21), Section 6.1 (Listing), Section 6.2 (Data Rules), Section 8.3 (Address separation), UI-3, NFR-15, NFR-22, UC-02  
-**Status:** Not Started  
+**Status:** Completed  
 **Dependencies:** [01-foundation-and-architecture.md](./01-foundation-and-architecture.md), [02-user-management-and-auth.md](./02-user-management-and-auth.md)
 
 ---
@@ -147,34 +147,34 @@ Designed to be completed in under 3 minutes on mobile:
 ## 6. Implementation Todo Checklist
 
 ### Database
-- [ ] Write migration `0004_listings_and_locations.sql` creating `listings`, `listing_private_locations`, and `recurring_listing_schedules` with PostGIS indexes and check constraints.
-- [ ] Write and verify RLS policies ensuring `listing_private_locations` cannot be read by general users or unaccepted claimants.
+- [x] Write migration `0004_listings_and_locations.sql` creating `listings`, `listing_private_locations`, and `recurring_listing_schedules` with PostGIS indexes and check constraints.
+- [x] Write and verify RLS policies ensuring `listing_private_locations` cannot be read by general users or unaccepted claimants.
 
 ### Backend (`apps/api`)
-- [ ] Create `ListingsModule` with DTO validation:
+- [x] Create `ListingsModule` with DTO validation:
   - `expires_at > NOW()` and `expires_at > prepared_at`.
   - `pickup_window_end <= expires_at`.
   - `safety_confirmed === true` (`NFR-22`).
   - `photos.length <= 5` (`FR-14`).
-- [ ] Implement coordinate jittering helper (`computeApproxLocation`) that offsets exact coordinates by ~250m or snaps to area centroid for `listings.approx_location` while saving exact coordinates in `listing_private_locations` (`FR-17`).
-- [ ] Implement `PATCH /api/v1/listings/:id`, `POST /api/v1/listings/:id/pause`, and `POST /api/v1/listings/:id/cancel` (`FR-18`), rejecting edits/cancellations if a claim is already `collected` or `closed`.
-- [ ] Implement scheduled cron job (`@Cron('*/1 * * * *')` every minute) to mark listings `expired` where `status IN ('listed', 'paused') AND expires_at <= NOW()`, cancel any uncollected `claimed` requests on those listings, and notify the Donor (`FR-19`).
-- [ ] Implement template prefill endpoint (`FR-20`) and recurring schedule generator cron job (`FR-21`).
+- [x] Implement coordinate jittering helper (`computeApproxLocation`) that offsets exact coordinates by ~250m or snaps to area centroid for `listings.approx_location` while saving exact coordinates in `listing_private_locations` (`FR-17`).
+- [x] Implement `PATCH /api/v1/listings/:id`, `POST /api/v1/listings/:id/pause`, and `POST /api/v1/listings/:id/cancel` (`FR-18`), rejecting edits/cancellations if a claim is already `collected` or `closed`.
+- [x] Implement scheduled cron job (`@Cron('*/1 * * * *')` every minute) to mark listings `expired` where `status IN ('listed', 'paused') AND expires_at <= NOW()`, cancel any uncollected `claimed` requests on those listings, and notify the Donor (`FR-19`).
+- [x] Implement template prefill endpoint (`FR-20`) and recurring schedule generator cron job (`FR-21`).
 
 ### Frontend (`apps/web`)
-- [ ] Build 3-step `/donor/listings/new` wizard with mobile camera upload support and manual address fallback (`UI-3`, `Sec 4.2`).
-- [ ] Build Food Safety Guidelines modal/checklist inside Step 2 (`NFR-22`).
-- [ ] Build Donor Dashboard & `/donor/listings` management view with Edit, Pause, Cancel (`UI-6`), and Repeat Template (`FR-20`) actions.
+- [x] Build 3-step `/donor/listings/new` wizard with mobile camera upload support and manual address fallback (`UI-3`, `Sec 4.2`).
+- [x] Build Food Safety Guidelines modal/checklist inside Step 2 (`NFR-22`).
+- [x] Build Donor Dashboard & `/donor/listings` management view with Edit, Pause, Cancel (`UI-6`), and Repeat Template (`FR-20`) actions.
 
 ---
 
 ## 7. Testing & Acceptance Criteria
 
 ### Unit & Integration Tests
-- [ ] **Safety & Timing Validation (`FR-15`, `NFR-22`):** Creating a listing with `safety_confirmed: false`, `expires_at` in the past, or `pickup_window_end > expires_at` returns `400 Bad Request`.
-- [ ] **Location Privacy (`FR-17`, `Sec 8.3`):** Calling `GET /api/v1/listings/:id` as an un-matched Recipient returns `approx_location` and `area_name`, and `exact_address` is `null` / omitted. Direct Supabase query by Recipient on `listing_private_locations` returns 0 rows.
-- [ ] **Edit & Cancel Rules (`FR-18`, `Sec 6.2`):** Donor can edit/pause/cancel a listing while uncollected. Attempting to cancel a listing that already has a `collected` claim returns `409 Conflict`.
-- [ ] **Auto-Expiry Job (`FR-19`):** When `expires_at <= NOW()`, running the expiry processor transitions `status` to `'expired'` and removes the listing from `GET /api/v1/listings/discover`.
+- [x] **Safety & Timing Validation (`FR-15`, `NFR-22`):** Creating a listing with `safety_confirmed: false`, `expires_at` in the past, or `pickup_window_end > expires_at` returns `400 Bad Request`.
+- [x] **Location Privacy (`FR-17`, `Sec 8.3`):** Calling `GET /api/v1/listings/:id` as an un-matched Recipient returns `approx_location` and `area_name`, and `exact_address` is `null` / omitted. Direct Supabase query by Recipient on `listing_private_locations` returns 0 rows.
+- [x] **Edit & Cancel Rules (`FR-18`, `Sec 6.2`):** Donor can edit/pause/cancel a listing while uncollected. Attempting to cancel a listing that already has a `collected` claim returns `409 Conflict`.
+- [x] **Auto-Expiry Job (`FR-19`):** When `expires_at <= NOW()`, running the expiry processor transitions `status` to `'expired'` and removes the listing from `GET /api/v1/listings/discover`.
 
 ### E2E Tests (Playwright)
-- [ ] **UC-02 Full Flow:** Donor completes the 3-step wizard -> uploads 2 photos -> confirms food safety -> submits -> listing appears in Donor's "Active Listings" -> Donor pauses and resumes the listing -> Donor repeats the listing as a template.
+- [x] **UC-02 Full Flow:** Donor completes the 3-step wizard -> uploads 2 photos -> confirms food safety -> submits -> listing appears in Donor's "Active Listings" -> Donor pauses and resumes the listing -> Donor repeats the listing as a template.
