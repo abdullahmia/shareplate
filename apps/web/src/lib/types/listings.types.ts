@@ -1,4 +1,10 @@
-import type { DietaryTag, ListingStatus, MyListingTab, PaginationMeta } from '@shareplate/common';
+import type {
+  ClaimStatus,
+  DietaryTag,
+  ListingStatus,
+  MyListingTab,
+  PaginationMeta,
+} from '@shareplate/common';
 
 export interface LocalizedRef {
   id: string;
@@ -38,6 +44,11 @@ export interface ListingSummary extends ListingBase {
   distanceKm: number | null;
 }
 
+export interface DiscoverListingsResponse {
+  items: ListingSummary[];
+  meta: PaginationMeta;
+}
+
 export interface ListingPrivateLocation {
   exactAddress: string;
   lat: number;
@@ -57,6 +68,8 @@ export interface ListingDetail extends ListingBase {
     acceptedQuantity: number;
   } | null;
   viewer: { isOwner: boolean; canManage: boolean };
+  /** The viewing Recipient's latest claim on this listing, if any (FR-24). */
+  viewerClaim: { id: string; status: ClaimStatus; quantity: number } | null;
 }
 
 export interface MyListingItem extends ListingBase {

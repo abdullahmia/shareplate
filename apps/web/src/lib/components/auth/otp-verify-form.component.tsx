@@ -84,7 +84,7 @@ export function OtpVerifyForm({ defaultIdentifier = '', onVerified }: OtpVerifyF
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+    <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
       <FormAlert variant="error" message={serverError} />
       <FormAlert variant="success" message={infoMessage} />
 

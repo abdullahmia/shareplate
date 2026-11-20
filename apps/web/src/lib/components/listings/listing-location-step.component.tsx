@@ -104,7 +104,7 @@ export function ListingLocationStep({
   const pinError = errors.lat?.message || errors.lng?.message;
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
+    <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
       <FormSection title="Pickup location" description="Pre-filled from your profile — check it is where the food will be collected.">
         <FormSelectField
           id="listing-area"

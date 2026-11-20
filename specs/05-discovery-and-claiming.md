@@ -1,7 +1,7 @@
 # Spec 05: Discovery and Claiming (Recipient)
 
 **SRS Reference:** Section 3.4 (FR-22 to FR-28), Section 6.1 (Claim), Section 6.2 (Data Rules), Section 8.3 (Claim transaction), NFR-02, UC-03, UC-04  
-**Status:** Not Started  
+**Status:** Completed  
 **Dependencies:** [03-organization-verification.md](./03-organization-verification.md), [04-food-listing.md](./04-food-listing.md)
 
 ---
@@ -136,35 +136,35 @@ COMMIT;
 ## 6. Implementation Todo Checklist
 
 ### Database
-- [ ] Write migration `0005_claims_and_search_alerts.sql` creating `claims`, `claim_handover_secrets`, and `saved_search_alerts`.
-- [ ] Create PostGIS RPC or indexed SQL query using `ST_DWithin` and `ST_Distance` on `listings.approx_location` for `< 500ms` discovery searches (`NFR-02`).
-- [ ] Configure RLS policies for `claims`, `claim_handover_secrets`, and `saved_search_alerts`.
+- [x] Write migration `0005_claims_and_search_alerts.sql` creating `claims`, `claim_handover_secrets`, and `saved_search_alerts`.
+- [x] Create PostGIS RPC or indexed SQL query using `ST_DWithin` and `ST_Distance` on `listings.approx_location` for `< 500ms` discovery searches (`NFR-02`).
+- [x] Configure RLS policies for `claims`, `claim_handover_secrets`, and `saved_search_alerts`.
 
 ### Backend (`apps/api`)
-- [ ] Implement `GET /api/v1/listings/discover` with PostGIS distance calculation, filters, and pagination (`FR-22`, `FR-23`).
-- [ ] Implement `POST /api/v1/claims` guarded by `VerifiedRecipientGuard` (`FR-11`, `FR-24`).
-- [ ] Implement `acceptClaim` service method using a database transaction (`SELECT ... FOR UPDATE` on `listings`) (`FR-25`, `FR-26`, `Sec 8.3`).
-- [ ] Support `auto_accept_first_claim` inside `POST /api/v1/claims` by invoking `acceptClaim` immediately within the same transaction (`FR-25`).
-- [ ] Implement `POST /api/v1/claims/:id/decline` and `POST /api/v1/claims/:id/cancel` with atomic quantity restoration when an `accepted` claim is cancelled before pickup (`FR-27`, `Sec 6.2`).
-- [ ] Implement saved search matching worker (`FR-28`): when a new listing is published, match against active `saved_search_alerts` (category, dietary tags, `ST_DWithin`) and dispatch notifications.
+- [x] Implement `GET /api/v1/listings/discover` with PostGIS distance calculation, filters, and pagination (`FR-22`, `FR-23`).
+- [x] Implement `POST /api/v1/claims` guarded by `VerifiedRecipientGuard` (`FR-11`, `FR-24`).
+- [x] Implement `acceptClaim` service method using a database transaction (`SELECT ... FOR UPDATE` on `listings`) (`FR-25`, `FR-26`, `Sec 8.3`).
+- [x] Support `auto_accept_first_claim` inside `POST /api/v1/claims` by invoking `acceptClaim` immediately within the same transaction (`FR-25`).
+- [x] Implement `POST /api/v1/claims/:id/decline` and `POST /api/v1/claims/:id/cancel` with atomic quantity restoration when an `accepted` claim is cancelled before pickup (`FR-27`, `Sec 6.2`).
+- [x] Implement saved search matching worker (`FR-28`): when a new listing is published, match against active `saved_search_alerts` (category, dietary tags, `ST_DWithin`) and dispatch notifications.
 
 ### Frontend (`apps/web`)
-- [ ] Build `/recipient/discover` page with List/Map toggle, filter drawer, and distance/expiry sorting (`FR-22`, `FR-23`).
-- [ ] Build Claim Submission modal supporting partial or full quantity selection (`FR-24`).
-- [ ] Build Donor Claim Management panel on `/donor/listings/[id]` with Accept/Decline actions (`FR-25`).
-- [ ] Build Recipient My Claims page (`/recipient/claims`) with Cancel Claim button and confirmation dialog (`FR-27`, `UI-6`).
-- [ ] Build Saved Search Alerts management modal (`FR-28`).
+- [x] Build `/recipient/discover` page with List/Map toggle, filter drawer, and distance/expiry sorting (`FR-22`, `FR-23`).
+- [x] Build Claim Submission modal supporting partial or full quantity selection (`FR-24`).
+- [x] Build Donor Claim Management panel on `/donor/listings/[id]` with Accept/Decline actions (`FR-25`).
+- [x] Build Recipient My Claims page (`/recipient/claims`) with Cancel Claim button and confirmation dialog (`FR-27`, `UI-6`).
+- [x] Build Saved Search Alerts management modal (`FR-28`).
 
 ---
 
 ## 7. Testing & Acceptance Criteria
 
 ### Unit & Integration Tests
-- [ ] **Discovery & Filtering (`FR-22`, `FR-23`, `NFR-02`):** Querying `/api/v1/listings/discover` with `lat/lng`, `radiusKm=5`, and `dietaryTags=halal` returns only active, non-expired listings matching criteria sorted by distance or expiry in `< 500ms`.
-- [ ] **Partial & Full Claiming (`FR-24`, `FR-26`):** Listing has `quantity = 20`. Recipient A claims `8` -> Donor accepts -> `remaining_quantity` becomes `12` and listing stays `'listed'`. Recipient B claims `12` -> Donor accepts -> `remaining_quantity` becomes `0` and listing transitions to `'fully_claimed'`.
-- [ ] **Concurrency / Race Condition Test (`Sec 8.3`, `Sec 6.2`):** Two Recipients claim `10` each on a listing with `remaining_quantity = 10`. Firing two concurrent `POST /api/v1/claims/:id/accept` requests results in exactly one `200 OK` (`remaining_quantity = 0`) and one `409 Conflict` (`INSUFFICIENT_REMAINING_QUANTITY`). `remaining_quantity` never drops below `0`.
-- [ ] **Auto-Accept (`FR-25`):** Submitting a valid claim on a listing with `auto_accept_first_claim = true` immediately returns claim status `'accepted'` and deducts `remaining_quantity`.
-- [ ] **Cancellation Restores Quantity (`FR-27`):** Cancelling an `'accepted'` claim of `10` units on a `'fully_claimed'` (non-expired) listing restores `remaining_quantity` to `10` and sets listing status back to `'listed'`.
+- [x] **Discovery & Filtering (`FR-22`, `FR-23`, `NFR-02`):** Querying `/api/v1/listings/discover` with `lat/lng`, `radiusKm=5`, and `dietaryTags=halal` returns only active, non-expired listings matching criteria sorted by distance or expiry in `< 500ms`.
+- [x] **Partial & Full Claiming (`FR-24`, `FR-26`):** Listing has `quantity = 20`. Recipient A claims `8` -> Donor accepts -> `remaining_quantity` becomes `12` and listing stays `'listed'`. Recipient B claims `12` -> Donor accepts -> `remaining_quantity` becomes `0` and listing transitions to `'fully_claimed'`.
+- [x] **Concurrency / Race Condition Test (`Sec 8.3`, `Sec 6.2`):** Two Recipients claim `10` each on a listing with `remaining_quantity = 10`. Firing two concurrent `POST /api/v1/claims/:id/accept` requests results in exactly one `200 OK` (`remaining_quantity = 0`) and one `409 Conflict` (`INSUFFICIENT_REMAINING_QUANTITY`). `remaining_quantity` never drops below `0`.
+- [x] **Auto-Accept (`FR-25`):** Submitting a valid claim on a listing with `auto_accept_first_claim = true` immediately returns claim status `'accepted'` and deducts `remaining_quantity`.
+- [x] **Cancellation Restores Quantity (`FR-27`):** Cancelling an `'accepted'` claim of `10` units on a `'fully_claimed'` (non-expired) listing restores `remaining_quantity` to `10` and sets listing status back to `'listed'`.
 
 ### E2E Tests (Playwright)
-- [ ] **UC-03 & UC-04 Full Flow:** Verified Recipient filters map for nearby food -> submits partial claim -> Donor receives real-time update -> Donor accepts claim -> listing remaining quantity updates on both screens.
+- [x] **UC-03 & UC-04 Full Flow:** Verified Recipient filters map for nearby food -> submits partial claim -> Donor receives real-time update -> Donor accepts claim -> listing remaining quantity updates on both screens.

@@ -30,10 +30,18 @@ export const ENDPOINTS = {
     PAUSE: (id: string) => `/listings/${id}/pause`,
     CANCEL: (id: string) => `/listings/${id}/cancel`,
     TEMPLATE: (id: string) => `/listings/${id}/template`,
+    CLAIMS: (id: string) => `/listings/${id}/claims`,
   },
   CLAIMS: {
     BASE: '/claims',
     MY: '/claims/my',
+    ACCEPT: (id: string) => `/claims/${id}/accept`,
+    DECLINE: (id: string) => `/claims/${id}/decline`,
+    CANCEL: (id: string) => `/claims/${id}/cancel`,
+  },
+  SEARCH_ALERTS: {
+    BASE: '/search-alerts',
+    BY_ID: (id: string) => `/search-alerts/${id}`,
   },
   NOTIFICATIONS: {
     BASE: '/notifications',

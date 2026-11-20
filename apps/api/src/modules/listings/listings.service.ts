@@ -28,6 +28,7 @@ import {
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../../database/database.service';
 import { insertNotifications, type InAppNotification } from './listing-notifications';
+import { SearchAlertsService } from '../search-alerts/search-alerts.service';
 import { ListingPhotosService } from './listing-photos.service';
 
 type Timestamp = string | Date;
@@ -150,6 +151,7 @@ export class ListingsService {
   constructor(
     private readonly databaseService: DatabaseService,
     private readonly listingPhotosService: ListingPhotosService,
+    private readonly searchAlertsService: SearchAlertsService,
   ) {}
 
   /**
@@ -226,10 +228,11 @@ export class ListingsService {
         [id, input.exactAddress, input.lng, input.lat, input.pickupInstructions || null, input.contactPhone],
       );
 
-      // Saved-search alerts for new listings (FR-28) are dispatched by Spec 05's matcher.
       return id;
     });
 
+    // After commit, so a slow or failed match never blocks publishing (FR-28)
+    void this.searchAlertsService.notifyMatchingAlerts(listingId);
     return this.getListing(user, listingId);
   }
 
@@ -244,14 +247,22 @@ export class ListingsService {
 
     const isOwner = row.donor_id === user.id;
     const isAdmin = user.role === 'admin';
-    let claimStatuses: ClaimStatus[] = [];
+    let viewerClaims: { id: string; status: ClaimStatus; quantity: number }[] = [];
     if (!isOwner && !isAdmin) {
-      const claims = await this.databaseService.query<{ status: ClaimStatus }>(
-        `SELECT status FROM public.claims WHERE listing_id = $1 AND recipient_id = $2`,
+      const claims = await this.databaseService.query<{
+        id: string;
+        status: ClaimStatus;
+        quantity: number;
+      }>(
+        `SELECT id, status, quantity::float8 AS quantity
+         FROM public.claims
+         WHERE listing_id = $1 AND recipient_id = $2
+         ORDER BY created_at DESC`,
         [listingId, user.id],
       );
-      claimStatuses = claims.rows.map((claim) => claim.status);
+      viewerClaims = claims.rows;
     }
+    const claimStatuses = viewerClaims.map((claim) => claim.status);
 
     if (row.status !== 'listed' && !isOwner && !isAdmin && claimStatuses.length === 0) {
       throw this.listingNotFound();
@@ -280,6 +291,8 @@ export class ListingsService {
           }
         : null,
       viewer: { isOwner, canManage },
+      /** The viewing Recipient's latest claim on this listing (FR-24). */
+      viewerClaim: viewerClaims[0] ?? null,
     };
   }
 
@@ -586,8 +599,10 @@ export class ListingsService {
   }
 
   /**
-   * Available listings: `listed`, not past expiry and with quantity left (FR-22, FR-23).
-   * Distance uses the approximate point only. Extended filters & map view: Spec 05.
+   * Available listings: `listed`, not past expiry or the pickup window and with quantity left,
+   * filtered by category, dietary tags, allergen exclusions, quantity, distance and pickup
+   * time (FR-22, FR-23). Distance uses the approximate point only (FR-17). Served by the
+   * partial `status = 'listed'` indexes from 0005 (NFR-02).
    */
   async discoverListings(query: DiscoverListingsQuery) {
     const hasPoint = query.lat !== undefined && query.lng !== undefined;
@@ -605,10 +620,13 @@ export class ListingsService {
        WHERE l.status = 'listed'
          AND l.expires_at > NOW()
          AND l.remaining_quantity > 0
+         AND l.pickup_window_end > NOW()
          AND ($1::uuid IS NULL OR l.category_id = $1)
          AND ($2::text[] IS NULL OR l.dietary_tags @> $2::text[])
          AND ($3::numeric IS NULL OR l.remaining_quantity >= $3)
          AND ($4::float8 IS NULL OR ST_DWithin(l.approx_location, ${point}, $6::float8 * 1000))
+         AND ($9::uuid[] IS NULL OR NOT (l.allergen_tags && $9::uuid[]))
+         AND ($10::timestamptz IS NULL OR l.pickup_window_start <= $10::timestamptz)
        ORDER BY ${sortByDistance ? 'distance_km ASC,' : ''} l.expires_at ASC
        LIMIT $7 OFFSET $8`,
       [
@@ -620,6 +638,8 @@ export class ListingsService {
         query.radiusKm,
         query.limit,
         (query.page - 1) * query.limit,
+        query.excludeAllergens?.length ? query.excludeAllergens : null,
+        query.pickupBefore ?? null,
       ],
     );
 

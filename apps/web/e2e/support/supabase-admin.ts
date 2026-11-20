@@ -135,6 +135,15 @@ export async function deleteTestUser(email: string): Promise<void> {
   const userId = await findUserIdByEmail(email);
   if (!userId) return;
 
+  // Claims reference listings and organizations with ON DELETE RESTRICT, so they go first:
+  // the user's own claims, and claims on listings the user posted.
+  const { data: listings } = await supabaseAdmin.from('listings').select('id').eq('donor_id', userId);
+  const listingIds = (listings ?? []).map((listing) => listing.id);
+  await supabaseAdmin.from('claims').delete().eq('recipient_id', userId);
+  if (listingIds.length > 0) {
+    await supabaseAdmin.from('claims').delete().in('listing_id', listingIds);
+  }
+
   const { data: orgs } = await supabaseAdmin
     .from('organizations')
     .select('id')
@@ -217,4 +226,94 @@ export function samplePdf(): Buffer {
   }
   pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
   return Buffer.from(pdf);
+}
+
+/** Signs in through the API, for test setup that needs a user's access token. */
+export async function apiLogin(email: string, password: string): Promise<string> {
+  const response = await fetch(`${API_URL}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: email, password }),
+  });
+  const body = (await response.json()) as { accessToken?: string; message?: string };
+  if (!response.ok || !body.accessToken) {
+    throw new Error(`E2E sign-in for ${email} failed: ${body.message ?? response.status}`);
+  }
+  return body.accessToken;
+}
+
+/**
+ * An active Recipient whose organization is already approved, for flows after verification
+ * (UC-01 covers the verification itself).
+ */
+export async function createVerifiedRecipient(
+  orgName: string,
+): Promise<{ id: string; email: string; password: string; organizationId: string }> {
+  const user = await createActiveUser('recipient', orgName);
+  const { data: org, error } = await supabaseAdmin
+    .from('organizations')
+    .insert({
+      owner_user_id: user.id,
+      org_role: 'recipient',
+      name: orgName,
+      org_type: 'shelter',
+      registration_number: `NGO-E2E-${Date.now()}`,
+      contact_person_name: 'Rahima Begum',
+      contact_phone: '+8801711000000',
+      address_line: 'House 12, Road 5, Dhanmondi, Dhaka',
+      verification_status: 'approved',
+      verified_badge: true,
+    })
+    .select('id')
+    .single();
+  if (error || !org) throw new Error(`Creating the E2E organization failed: ${error?.message}`);
+  const { error: memberError } = await supabaseAdmin
+    .from('organization_members')
+    .insert({ organization_id: org.id, user_id: user.id, member_role: 'owner' });
+  if (memberError) throw new Error(`Adding the E2E organization member failed: ${memberError.message}`);
+  return { ...user, organizationId: org.id };
+}
+
+/**
+ * Posts a listing as the given donor through the API, in Dhanmondi, available now for the
+ * next 3 hours (Spec 04).
+ */
+export async function createListingViaApi(
+  donorToken: string,
+  overrides: Record<string, unknown> = {},
+): Promise<{ id: string; title: string }> {
+  const headers = { Authorization: `Bearer ${donorToken}` };
+  const reference = (await (await fetch(`${API_URL}/reference-data`)).json()) as {
+    categories: { id: string; slug: string }[];
+    units: { id: string; code: string }[];
+    areas: { id: string; slug: string; lat: number; lng: number }[];
+  };
+  const area = reference.areas.find((a) => a.slug === 'dhanmondi') ?? reference.areas[0]!;
+  const at = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
+  const response = await fetch(`${API_URL}/listings`, {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: `E2E Biryani ${Date.now()}`,
+      categoryId: (reference.categories.find((c) => c.slug === 'cooked-meals') ?? reference.categories[0]!).id,
+      quantity: 20,
+      unitId: (reference.units.find((u) => u.code === 'portions') ?? reference.units[0]!).id,
+      dietaryTags: ['halal'],
+      storageNotes: 'Kept hot in insulated containers',
+      preparedAt: at(-1),
+      pickupWindowStart: at(0),
+      pickupWindowEnd: at(3),
+      expiresAt: at(4),
+      areaId: area.id,
+      exactAddress: 'House 7, Road 9, Dhanmondi, Dhaka',
+      lat: area.lat,
+      lng: area.lng,
+      contactPhone: '+8801711000000',
+      safetyConfirmed: true,
+      ...overrides,
+    }),
+  });
+  const body = (await response.json()) as { id?: string; title?: string; message?: string };
+  if (!response.ok || !body.id) throw new Error(`Creating the E2E listing failed: ${body.message}`);
+  return { id: body.id, title: body.title! };
 }

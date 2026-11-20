@@ -107,6 +107,13 @@ describe('Spec 02 Frontend Auth & RBAC Tests', () => {
       redirectTo: '/dashboard',
     });
 
+    // Recipients may open a listing to claim it, but not My Listings or the editor (Spec 05)
+    const listingId = '44444444-4444-4444-8444-444444444444';
+    expect(resolveRouteAccess(`/listings/${listingId}`, 'recipient')).toEqual({ allowed: true });
+    expect(resolveRouteAccess('/listings', 'recipient').allowed).toBe(false);
+    expect(resolveRouteAccess(`/listings/${listingId}/edit`, 'recipient').allowed).toBe(false);
+    expect(resolveRouteAccess(`/listings/${listingId}/edit`, 'donor')).toEqual({ allowed: true });
+
     // Donor visiting /discover -> redirected to /dashboard
     expect(resolveRouteAccess('/discover', 'donor')).toEqual({
       allowed: false,

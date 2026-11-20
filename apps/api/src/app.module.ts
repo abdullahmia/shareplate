@@ -18,6 +18,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { OrganizationsModule } from './modules/organizations/organizations.module';
 import { RatingsModule } from './modules/ratings/ratings.module';
 import { ReferenceDataModule } from './modules/reference-data/reference-data.module';
+import { SearchAlertsModule } from './modules/search-alerts/search-alerts.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { UsersModule } from './modules/users/users.module';
 
@@ -38,6 +39,7 @@ import { UsersModule } from './modules/users/users.module';
     OrganizationsModule,
     ListingsModule,
     ClaimsModule,
+    SearchAlertsModule,
     NotificationsModule,
     RatingsModule,
     ReportsModule,
