@@ -1,6 +1,7 @@
 import * as React from 'react';
-import { DashboardPlaceholder } from '@/lib/components/dashboard/dashboard-placeholder.component';
+import { ClaimDetailPage } from '@/lib/components/claims/claim-detail-page.component';
 
-export default function ClaimDetailPage() {
-  return <DashboardPlaceholder title="Claim & Handover Coordination" />;
+export default async function ClaimDetailRoute({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return <ClaimDetailPage claimId={id} />;
 }

@@ -125,6 +125,7 @@ CREATE INDEX idx_reports_status_created ON public.reports(status, created_at DES
 
 ### Database
 - [ ] Write migration `0007_ratings_and_reports.sql` creating `ratings` and `reports` tables, plus an aggregated view or materialized columns for `average_rating` and `completed_handovers_count`.
+  - _`ratings` (with its RLS) and `POST /api/v1/claims/:id/ratings` already exist from Spec 06 (`0006_pickup_and_handover.sql`, `RatingsService.createRating`). This spec still adds `reports`, the profile aggregates (FR-47) and the report evidence bucket._
 - [ ] Configure RLS policies for `ratings`, `reports`, and the `report-evidence` Storage bucket.
 
 ### Backend (`apps/api`)

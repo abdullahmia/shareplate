@@ -35,6 +35,36 @@ export interface Claim {
   };
 }
 
+/** `GET /claims/:id/handover-details` (FR-29, FR-34, FR-35). */
+export interface HandoverDetails {
+  claim: Claim;
+  viewerRole: 'donor' | 'recipient';
+  pickup: {
+    exactAddress: string;
+    lat: number;
+    lng: number;
+    pickupInstructions: string | null;
+    contactPhone: string;
+  } | null;
+  /** Only for the Recipient, and only while the claim is accepted. */
+  handoverCode: string | null;
+  handover: { usedAt: string | null; attemptsRemaining: number; locked: boolean };
+  rating: {
+    canRate: boolean;
+    viewerRating: { score: number; comment: string | null; createdAt: string } | null;
+  };
+}
+
+export interface Rating {
+  id: string;
+  claimId: string;
+  raterId: string;
+  ratedUserId: string;
+  score: number;
+  comment: string | null;
+  createdAt: string;
+}
+
 export interface MyClaimsResponse {
   items: Claim[];
   statusCounts: Record<ClaimStatus, number>;

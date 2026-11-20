@@ -1,13 +1,20 @@
 'use client';
 
-import type { CancelOrDeclineClaimInput } from '@shareplate/validations';
+import type {
+  CancelOrDeclineClaimInput,
+  ConfirmHandoverInput,
+  CreateRatingInput,
+  UpdatePickupArrangementInput,
+} from '@shareplate/validations';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/config/api.config';
 import { ENDPOINTS } from '@/lib/constants/endpoints.constants';
 import { QUERY_KEYS } from '@/lib/constants/query-keys.constants';
-import type { Claim } from '@/lib/types/claims.types';
+import type { Claim, Rating } from '@/lib/types/claims.types';
 
-function useClaimMutation<TVariables>(request: (variables: TVariables) => Promise<Claim>) {
+function useClaimMutation<TVariables, TResult = Claim>(
+  request: (variables: TVariables) => Promise<TResult>,
+) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: request,
@@ -37,5 +44,26 @@ export function useDeclineClaim() {
 export function useCancelClaim() {
   return useClaimMutation(({ id, body }: { id: string; body: CancelOrDeclineClaimInput }) =>
     apiRequest<Claim>(ENDPOINTS.CLAIMS.CANCEL(id), { method: 'POST', body }),
+  );
+}
+
+/** Name the collector and pickup time of an open claim (FR-29). */
+export function useUpdatePickupArrangement() {
+  return useClaimMutation(({ id, body }: { id: string; body: UpdatePickupArrangementInput }) =>
+    apiRequest<Claim>(ENDPOINTS.CLAIMS.PICKUP_ARRANGEMENT(id), { method: 'PATCH', body }),
+  );
+}
+
+/** The Donor enters the collector's handover code to close the claim (FR-34). */
+export function useConfirmHandover() {
+  return useClaimMutation(({ id, body }: { id: string; body: ConfirmHandoverInput }) =>
+    apiRequest<Claim>(ENDPOINTS.CLAIMS.CONFIRM_HANDOVER(id), { method: 'POST', body }),
+  );
+}
+
+/** Rate the other party of a closed handover (FR-43). */
+export function useCreateRating() {
+  return useClaimMutation<{ id: string; body: CreateRatingInput }, Rating>(({ id, body }) =>
+    apiRequest<Rating>(ENDPOINTS.CLAIMS.RATINGS(id), { method: 'POST', body }),
   );
 }

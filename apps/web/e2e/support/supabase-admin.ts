@@ -136,11 +136,14 @@ export async function deleteTestUser(email: string): Promise<void> {
   if (!userId) return;
 
   // Claims reference listings and organizations with ON DELETE RESTRICT, so they go first:
-  // the user's own claims, and claims on listings the user posted.
+  // the user's own claims, and claims on listings the user posted. Handover ledger rows
+  // restrict deleting claims and listings in turn, so they go before the claims.
   const { data: listings } = await supabaseAdmin.from('listings').select('id').eq('donor_id', userId);
   const listingIds = (listings ?? []).map((listing) => listing.id);
+  await supabaseAdmin.from('handover_ledger').delete().eq('recipient_id', userId);
   await supabaseAdmin.from('claims').delete().eq('recipient_id', userId);
   if (listingIds.length > 0) {
+    await supabaseAdmin.from('handover_ledger').delete().in('listing_id', listingIds);
     await supabaseAdmin.from('claims').delete().in('listing_id', listingIds);
   }
 

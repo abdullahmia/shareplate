@@ -12,6 +12,7 @@ export const ROUTES = {
   EDIT_LISTING: (id: string) => `/listings/${id}/edit`,
   DISCOVER: '/discover',
   CLAIMS: '/claims',
+  CLAIM_DETAIL: (id: string) => `/claims/${id}`,
   VERIFICATION: '/verification',
   IMPACT: '/impact',
   NOTIFICATIONS: '/notifications',

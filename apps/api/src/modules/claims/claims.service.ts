@@ -2,6 +2,8 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -12,15 +14,24 @@ import {
   type ClaimStatus,
   ERROR_CODES,
   type ListingStatus,
+  MAX_HANDOVER_CODE_ATTEMPTS,
+  MISSED_PICKUP_GRACE_MINUTES,
 } from '@shareplate/common';
 import type {
   CancelOrDeclineClaimInput,
+  ConfirmHandoverInput,
   CreateClaimInput,
   MyClaimsQuery,
+  UpdatePickupArrangementInput,
 } from '@shareplate/validations';
 import type { PoolClient } from 'pg';
-import { generateHandoverCode, hashHandoverCode } from '../../common/utils/handover-code.util';
+import {
+  generateHandoverCode,
+  hashHandoverCode,
+  verifyHandoverCode,
+} from '../../common/utils/handover-code.util';
 import { DatabaseService } from '../../database/database.service';
+import { ImpactService } from '../impact/impact.service';
 import { insertNotifications, type InAppNotification } from '../listings/listing-notifications';
 
 type Timestamp = string | Date;
@@ -47,7 +58,28 @@ interface LockedClaim {
   status: ClaimStatus;
   decline_or_cancel_reason: string | null;
   organization_name: string;
+  handover_code_hash: string | null;
+  handover_code_used_at: Timestamp | null;
 }
+
+interface HandoverSecretRow {
+  code_plain: string;
+  failed_attempts: number;
+  used_at: Timestamp | null;
+}
+
+interface PickupLocationRow {
+  exact_address: string;
+  lat: number;
+  lng: number;
+  pickup_instructions: string | null;
+  contact_phone: string;
+}
+
+/** The outcome of a code check, decided inside the transaction and reported after commit. */
+type HandoverAttempt =
+  | { outcome: 'closed' }
+  | { outcome: 'invalid'; attemptsRemaining: number };
 
 export interface ClaimRow {
   id: string;
@@ -120,9 +152,18 @@ const CLAIM_ORDER = `
 /** Listing statuses whose remaining quantity can still be given back by a cancellation. */
 const RESTORABLE_LISTING_STATUSES: ListingStatus[] = ['listed', 'paused', 'fully_claimed'];
 
+/** Claim statuses in which the matched Recipient may see the exact pickup point (FR-35). */
+const HANDOVER_VISIBLE_STATUSES: ClaimStatus[] = ['accepted', 'collected', 'closed'];
+
+/** Listings processed per missed-pickup transaction (Sec 7.2). */
+const MISSED_PICKUP_BATCH_SIZE = 100;
+
 @Injectable()
 export class ClaimsService {
-  constructor(private readonly databaseService: DatabaseService) {}
+  constructor(
+    private readonly databaseService: DatabaseService,
+    private readonly impactService: ImpactService,
+  ) {}
 
   /**
    * Submits a claim for part or all of a listing's remaining quantity (FR-24). Callers must
@@ -420,6 +461,376 @@ export class ClaimsService {
     return result.rows.map((row) => this.mapClaim(row));
   }
 
+  /** One claim, for its Recipient, the listing's Donor or an admin (FR-33). */
+  async getClaimForUser(user: AuthenticatedUser, claimId: string) {
+    const claim = await this.getClaim(claimId);
+    if (
+      claim.recipientId !== user.id &&
+      claim.listing.donorId !== user.id &&
+      user.role !== 'admin'
+    ) {
+      throw this.notParty();
+    }
+    return claim;
+  }
+
+  /**
+   * Lets the Recipient name who collects an open claim and when (FR-29). The time must fall
+   * within the listing's pickup window; the Donor is told when an accepted claim changes.
+   */
+  async updatePickupArrangement(
+    user: AuthenticatedUser,
+    claimId: string,
+    input: UpdatePickupArrangementInput,
+  ) {
+    await this.databaseService.withTransaction(async (client) => {
+      const { listing, claim } = await this.lockClaimWithListing(client, claimId);
+      if (claim.recipient_id !== user.id) {
+        throw new ForbiddenException({
+          errorCode: ERROR_CODES.FORBIDDEN,
+          message: 'Only the claiming Recipient can arrange this pickup',
+        });
+      }
+      if (claim.status !== 'claimed' && claim.status !== 'accepted') {
+        throw this.claimStateConflict(claim.status);
+      }
+      this.assertArrivalWithinWindow(input.estimatedArrivalAt, listing);
+
+      await client.query(
+        `UPDATE public.claims
+         SET collector_name = $2, collector_phone = $3, estimated_arrival_at = $4,
+             updated_at = NOW()
+         WHERE id = $1`,
+        [claimId, input.collectorName, input.collectorPhone, input.estimatedArrivalAt],
+      );
+
+      if (claim.status === 'accepted') {
+        await insertNotifications(client, [
+          {
+            userId: listing.donor_id,
+            eventType: 'pickup_updated',
+            titleEn: 'Pickup details updated',
+            titleBn: 'পিকআপের তথ্য হালনাগাদ হয়েছে',
+            bodyEn: `${claim.organization_name} updated the pickup for "${listing.title}": ${input.collectorName} will collect it.`,
+            bodyBn: `${claim.organization_name} "${listing.title}" এর পিকআপ হালনাগাদ করেছে: ${input.collectorName} সংগ্রহ করবেন।`,
+            referenceType: 'claim',
+            referenceId: claimId,
+          },
+        ]);
+      }
+    });
+
+    return this.getClaim(claimId);
+  }
+
+  /**
+   * Pickup coordination details for the two parties of a claim. The exact address, pin and
+   * contact phone are revealed only once the claim is accepted (FR-35); the handover code is
+   * returned only to the Recipient, and only while it can still be used (FR-34).
+   */
+  async getHandoverDetails(user: AuthenticatedUser, claimId: string) {
+    const claim = await this.getClaim(claimId);
+    const isRecipient = claim.recipientId === user.id;
+    const isDonor = claim.listing.donorId === user.id;
+    if (!isRecipient && !isDonor) throw this.notParty();
+    if (!HANDOVER_VISIBLE_STATUSES.includes(claim.status)) {
+      throw new ForbiddenException({
+        errorCode: ERROR_CODES.FORBIDDEN,
+        message: 'Pickup details are shared once the donor accepts the claim',
+      });
+    }
+
+    const [location, secret, rating] = await Promise.all([
+      this.databaseService.query<PickupLocationRow>(
+        `SELECT exact_address, ST_Y(exact_location::geometry) AS lat,
+           ST_X(exact_location::geometry) AS lng, pickup_instructions, contact_phone
+         FROM public.listing_private_locations
+         WHERE listing_id = $1`,
+        [claim.listing.id],
+      ),
+      this.databaseService.query<HandoverSecretRow>(
+        `SELECT code_plain, failed_attempts, used_at
+         FROM public.claim_handover_secrets
+         WHERE claim_id = $1`,
+        [claimId],
+      ),
+      this.databaseService.query<{ score: number; comment: string | null; created_at: Timestamp }>(
+        `SELECT score, comment, created_at FROM public.ratings
+         WHERE claim_id = $1 AND rater_id = $2`,
+        [claimId, user.id],
+      ),
+    ]);
+
+    const pickup = location.rows[0];
+    const code = secret.rows[0];
+    const failedAttempts = code?.failed_attempts ?? 0;
+    const viewerRating = rating.rows[0];
+
+    return {
+      claim,
+      viewerRole: isRecipient ? ('recipient' as const) : ('donor' as const),
+      pickup: pickup
+        ? {
+            exactAddress: pickup.exact_address,
+            lat: pickup.lat,
+            lng: pickup.lng,
+            pickupInstructions: pickup.pickup_instructions,
+            contactPhone: pickup.contact_phone,
+          }
+        : null,
+      handoverCode: isRecipient && claim.status === 'accepted' && code ? code.code_plain : null,
+      handover: {
+        usedAt: code?.used_at ?? null,
+        attemptsRemaining: Math.max(0, MAX_HANDOVER_CODE_ATTEMPTS - failedAttempts),
+        locked: claim.status === 'accepted' && failedAttempts >= MAX_HANDOVER_CODE_ATTEMPTS,
+      },
+      rating: {
+        canRate: claim.status === 'closed' && !viewerRating,
+        viewerRating: viewerRating
+          ? {
+              score: viewerRating.score,
+              comment: viewerRating.comment,
+              createdAt: viewerRating.created_at,
+            }
+          : null,
+      },
+    };
+  }
+
+  /**
+   * The Donor enters the code the collector shows at pickup (FR-34, Sec 6.2). A valid code
+   * closes the claim (`accepted` -> `collected` -> `closed`), records the handover in the
+   * impact ledger (FR-48), closes a fully collected listing and notifies both parties. Wrong
+   * codes are counted, and confirmation locks after `MAX_HANDOVER_CODE_ATTEMPTS`.
+   */
+  async confirmHandover(user: AuthenticatedUser, claimId: string, input: ConfirmHandoverInput) {
+    const attempt = await this.databaseService.withTransaction<HandoverAttempt>(async (client) => {
+      const { listing, claim } = await this.lockClaimWithListing(client, claimId);
+      if (listing.donor_id !== user.id) {
+        throw new ForbiddenException({
+          errorCode: ERROR_CODES.FORBIDDEN,
+          message: 'Only the listing donor can confirm this handover',
+        });
+      }
+      if (claim.handover_code_used_at) {
+        throw new ConflictException({
+          errorCode: ERROR_CODES.HANDOVER_CODE_ALREADY_USED,
+          message: 'This handover code has already been used',
+        });
+      }
+      if (claim.status !== 'accepted') throw this.claimStateConflict(claim.status);
+
+      const secret = await client.query<HandoverSecretRow>(
+        `SELECT code_plain, failed_attempts, used_at
+         FROM public.claim_handover_secrets
+         WHERE claim_id = $1
+         FOR UPDATE`,
+        [claimId],
+      );
+      const failedAttempts = secret.rows[0]?.failed_attempts ?? 0;
+      if (failedAttempts >= MAX_HANDOVER_CODE_ATTEMPTS) throw this.handoverLocked();
+      if (!claim.handover_code_hash || !secret.rows[0]) {
+        throw new ConflictException({
+          errorCode: ERROR_CODES.CONFLICT,
+          message: 'This claim has no handover code',
+        });
+      }
+
+      if (!(await verifyHandoverCode(input.handoverCode, claim.handover_code_hash))) {
+        // Committed before the error is raised, so wrong guesses always count
+        await client.query(
+          `UPDATE public.claim_handover_secrets
+           SET failed_attempts = failed_attempts + 1
+           WHERE claim_id = $1`,
+          [claimId],
+        );
+        return {
+          outcome: 'invalid',
+          attemptsRemaining: MAX_HANDOVER_CODE_ATTEMPTS - failedAttempts - 1,
+        };
+      }
+
+      await client.query(
+        `UPDATE public.claims
+         SET status = 'closed', collected_at = NOW(), closed_at = NOW(),
+             handover_code_used_at = NOW(), updated_at = NOW()
+         WHERE id = $1`,
+        [claimId],
+      );
+      await client.query(
+        `UPDATE public.claim_handover_secrets SET used_at = NOW() WHERE claim_id = $1`,
+        [claimId],
+      );
+      const impact = await this.impactService.recordCompletedHandover(client, claimId);
+
+      // Everything is collected once nothing is left and no claim is still open
+      await client.query(
+        `UPDATE public.listings l
+         SET status = 'closed', updated_at = NOW()
+         WHERE l.id = $1
+           AND l.status = 'fully_claimed'
+           AND l.remaining_quantity = 0
+           AND NOT EXISTS (
+             SELECT 1 FROM public.claims c
+             WHERE c.listing_id = l.id AND c.status IN ('claimed', 'accepted')
+           )`,
+        [listing.id],
+      );
+
+      const meals = impact.estimatedMeals;
+      await insertNotifications(client, [
+        {
+          userId: claim.recipient_id,
+          eventType: 'handover_completed',
+          titleEn: 'Handover complete',
+          titleBn: 'হস্তান্তর সম্পন্ন',
+          bodyEn: `You collected ${claim.quantity} ${listing.unit_code} of "${listing.title}". Thank you! Rate the donor to help others.`,
+          bodyBn: `আপনি "${listing.title}" থেকে ${claim.quantity} ${listing.unit_code} সংগ্রহ করেছেন। ধন্যবাদ! অন্যদের সাহায্যে দাতাকে রেটিং দিন।`,
+          referenceType: 'claim',
+          referenceId: claimId,
+        },
+        {
+          userId: listing.donor_id,
+          eventType: 'handover_completed',
+          titleEn: 'Handover complete',
+          titleBn: 'হস্তান্তর সম্পন্ন',
+          bodyEn: `${claim.organization_name} collected ${claim.quantity} ${listing.unit_code} of "${listing.title}" (about ${meals} meals).`,
+          bodyBn: `${claim.organization_name} "${listing.title}" থেকে ${claim.quantity} ${listing.unit_code} সংগ্রহ করেছে (প্রায় ${meals} বেলার খাবার)।`,
+          referenceType: 'claim',
+          referenceId: claimId,
+        },
+      ]);
+      return { outcome: 'closed' };
+    });
+
+    if (attempt.outcome === 'invalid') {
+      if (attempt.attemptsRemaining <= 0) throw this.handoverLocked();
+      const message = `Incorrect handover code. ${attempt.attemptsRemaining} attempt${attempt.attemptsRemaining === 1 ? '' : 's'} left.`;
+      throw new BadRequestException({
+        errorCode: ERROR_CODES.INVALID_HANDOVER_CODE,
+        message,
+        details: {
+          handoverCode: [message],
+          attemptsRemaining: [String(attempt.attemptsRemaining)],
+        },
+      });
+    }
+
+    return this.getClaim(claimId);
+  }
+
+  /**
+   * Cancels accepted claims whose pickup window closed more than the grace period ago without
+   * a handover (Sec 7.2), gives their quantity back to listings that have not expired, and
+   * notifies both parties. Listings locked by a concurrent handover are retried next run.
+   * Returns the number of claims cancelled.
+   */
+  async processMissedPickups(): Promise<number> {
+    let total = 0;
+
+    for (;;) {
+      const { listings, cancelled } = await this.databaseService.withTransaction(async (client) => {
+        const due = await client.query<{
+          id: string;
+          donor_id: string;
+          title: string;
+          unit_code: string;
+          expires_at: Timestamp;
+        }>(
+          `SELECT l.id, l.donor_id, l.title, mu.code AS unit_code, l.expires_at
+           FROM public.listings l
+           JOIN public.measurement_units mu ON mu.id = l.unit_id
+           WHERE l.pickup_window_end + make_interval(mins => $1) < NOW()
+             AND EXISTS (
+               SELECT 1 FROM public.claims c
+               WHERE c.listing_id = l.id AND c.status = 'accepted'
+             )
+           ORDER BY l.pickup_window_end
+           LIMIT $2
+           FOR UPDATE OF l SKIP LOCKED`,
+          [MISSED_PICKUP_GRACE_MINUTES, MISSED_PICKUP_BATCH_SIZE],
+        );
+        if (due.rows.length === 0) return { listings: 0, cancelled: 0 };
+
+        const claims = await client.query<{
+          id: string;
+          listing_id: string;
+          recipient_id: string;
+          quantity: number;
+          organization_name: string;
+        }>(
+          `UPDATE public.claims c
+           SET status = 'cancelled', decline_or_cancel_reason = 'missed_pickup_window',
+               cancelled_at = NOW(), updated_at = NOW()
+           FROM public.organizations o
+           WHERE o.id = c.organization_id
+             AND c.listing_id = ANY($1::uuid[])
+             AND c.status = 'accepted'
+           RETURNING c.id, c.listing_id, c.recipient_id, c.quantity::float8 AS quantity,
+             o.name AS organization_name`,
+          [due.rows.map((row) => row.id)],
+        );
+
+        const released = new Map<string, number>();
+        for (const claim of claims.rows) {
+          released.set(claim.listing_id, round2((released.get(claim.listing_id) ?? 0) + claim.quantity));
+        }
+        const restored = await client.query<{ id: string }>(
+          `UPDATE public.listings l
+           SET remaining_quantity = LEAST(l.quantity, l.remaining_quantity + r.quantity),
+               status = CASE WHEN l.status = 'fully_claimed'
+                 THEN 'listed'::public.listing_status ELSE l.status END,
+               updated_at = NOW()
+           FROM unnest($1::uuid[], $2::numeric[]) AS r(listing_id, quantity)
+           WHERE l.id = r.listing_id
+             AND l.status IN ('listed', 'paused', 'fully_claimed')
+             AND l.expires_at > NOW()
+           RETURNING l.id`,
+          [[...released.keys()], [...released.values()]],
+        );
+        const restoredIds = new Set(restored.rows.map((row) => row.id));
+
+        const listingById = new Map(due.rows.map((row) => [row.id, row]));
+        await insertNotifications(
+          client,
+          claims.rows.flatMap<InAppNotification>((claim) => {
+            const listing = listingById.get(claim.listing_id)!;
+            const returned = restoredIds.has(listing.id);
+            return [
+              {
+                userId: claim.recipient_id,
+                eventType: 'claim_cancelled',
+                titleEn: 'Pickup window missed',
+                titleBn: 'পিকআপের সময় পার হয়ে গেছে',
+                bodyEn: `"${listing.title}" was not collected within its pickup window, so your claim was cancelled.`,
+                bodyBn: `পিকআপের সময়ের মধ্যে "${listing.title}" সংগ্রহ করা হয়নি, তাই আপনার দাবি বাতিল হয়েছে।`,
+                referenceType: 'claim',
+                referenceId: claim.id,
+              },
+              {
+                userId: listing.donor_id,
+                eventType: 'claim_cancelled',
+                titleEn: 'Pickup missed',
+                titleBn: 'পিকআপ হয়নি',
+                bodyEn: `${claim.organization_name} did not collect ${claim.quantity} ${listing.unit_code} of "${listing.title}". The claim was cancelled${returned ? ' and the quantity returned to your listing' : ''}.`,
+                bodyBn: `${claim.organization_name} "${listing.title}" থেকে ${claim.quantity} ${listing.unit_code} সংগ্রহ করেনি। দাবিটি বাতিল হয়েছে${returned ? ' এবং পরিমাণ আপনার তালিকায় ফেরত গেছে' : ''}।`,
+                referenceType: 'claim',
+                referenceId: claim.id,
+              },
+            ];
+          }),
+        );
+
+        return { listings: due.rows.length, cancelled: claims.rows.length };
+      });
+
+      total += cancelled;
+      if (listings < MISSED_PICKUP_BATCH_SIZE) break;
+    }
+
+    return total;
+  }
+
   /**
    * Accepts `claim` on the locked `listing`: deducts the quantity, marks a listing with
    * nothing left `fully_claimed` and declines its other pending claims, and issues the
@@ -524,7 +935,8 @@ export class ClaimsService {
   private async lockClaim(client: PoolClient, claimId: string): Promise<LockedClaim | null> {
     const result = await client.query<LockedClaim>(
       `SELECT c.id, c.listing_id, c.recipient_id, c.quantity::float8 AS quantity, c.status,
-         c.decline_or_cancel_reason, o.name AS organization_name
+         c.decline_or_cancel_reason, o.name AS organization_name, c.handover_code_hash,
+         c.handover_code_used_at
        FROM public.claims c
        JOIN public.organizations o ON o.id = c.organization_id
        WHERE c.id = $1
@@ -614,6 +1026,23 @@ export class ClaimsService {
       errorCode: ERROR_CODES.CONFLICT,
       message: `This claim is already ${status}`,
     });
+  }
+
+  private notParty() {
+    return new ForbiddenException({
+      errorCode: ERROR_CODES.FORBIDDEN,
+      message: 'Only the claiming Recipient or the listing Donor can view this claim',
+    });
+  }
+
+  private handoverLocked() {
+    return new HttpException(
+      {
+        errorCode: ERROR_CODES.RATE_LIMIT_EXCEEDED,
+        message: `Handover confirmation is locked after ${MAX_HANDOVER_CODE_ATTEMPTS} incorrect codes. Contact support to complete this pickup.`,
+      },
+      HttpStatus.TOO_MANY_REQUESTS,
+    );
   }
 
   private notFound(message: string) {

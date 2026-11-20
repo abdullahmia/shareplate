@@ -16,6 +16,7 @@ import {
 } from '../src/common/utils/handover-code.util';
 import { DatabaseService } from '../src/database/database.service';
 import { ClaimsService } from '../src/modules/claims/claims.service';
+import { ImpactService } from '../src/modules/impact/impact.service';
 import { SearchAlertsService } from '../src/modules/search-alerts/search-alerts.service';
 
 const LISTING_ID = '55555555-5555-4555-8555-555555555555';
@@ -160,7 +161,7 @@ describe('Spec 05: Discovery & Claiming Tests', () => {
   describe('Claim submission (FR-11, FR-24, Sec 6.2)', () => {
     it('creates a pending claim and notifies the donor', async () => {
       const { db, statements } = createDb({ listing: fakeListing(), claim: fakeClaim() });
-      const result = await new ClaimsService(db).createClaim(recipient, claimInput());
+      const result = await new ClaimsService(db, new ImpactService(db)).createClaim(recipient, claimInput());
 
       expect(result.status).toBe('claimed');
       const notify = statements().find((s) => s.sql.includes('INSERT INTO public.notifications'))!;
@@ -175,34 +176,34 @@ describe('Spec 05: Discovery & Claiming Tests', () => {
       ['expired by time', { expires_at: inHours(-0.1), pickup_window_end: inHours(-0.2), pickup_window_start: inHours(-1) }],
     ])('rejects claims on a %s listing with 409 LISTING_NOT_AVAILABLE', async (_label, overrides) => {
       const { db } = createDb({ listing: fakeListing(overrides), claim: fakeClaim() });
-      const error = await new ClaimsService(db).createClaim(recipient, claimInput()).catch((e) => e);
+      const error = await new ClaimsService(db, new ImpactService(db)).createClaim(recipient, claimInput()).catch((e) => e);
       expect(error).toBeInstanceOf(ConflictException);
       expect(errorCode(error)).toBe('LISTING_NOT_AVAILABLE');
     });
 
     it('rejects a claim above the remaining quantity', async () => {
       const { db } = createDb({ listing: fakeListing({ remaining_quantity: 5 }), claim: fakeClaim() });
-      const error = await new ClaimsService(db).createClaim(recipient, claimInput()).catch((e) => e);
+      const error = await new ClaimsService(db, new ImpactService(db)).createClaim(recipient, claimInput()).catch((e) => e);
       expect(errorCode(error)).toBe('INSUFFICIENT_REMAINING_QUANTITY');
     });
 
     it('rejects a pickup time outside the pickup window', async () => {
       const { db } = createDb({ listing: fakeListing(), claim: fakeClaim() });
       await expect(
-        new ClaimsService(db).createClaim(recipient, claimInput({ estimatedArrivalAt: inHours(3.5) })),
+        new ClaimsService(db, new ImpactService(db)).createClaim(recipient, claimInput({ estimatedArrivalAt: inHours(3.5) })),
       ).rejects.toThrow(BadRequestException);
     });
 
     it('maps a second open claim by the same recipient to 409', async () => {
       const { db } = createDb({ listing: fakeListing(), claim: fakeClaim(), insertError: { code: '23505' } });
-      await expect(new ClaimsService(db).createClaim(recipient, claimInput())).rejects.toThrow(
+      await expect(new ClaimsService(db, new ImpactService(db)).createClaim(recipient, claimInput())).rejects.toThrow(
         ConflictException,
       );
     });
 
     it('refuses callers without a verified organization', async () => {
       const { db } = createDb({ listing: fakeListing(), claim: fakeClaim() });
-      const error = await new ClaimsService(db)
+      const error = await new ClaimsService(db, new ImpactService(db))
         .createClaim({ ...recipient, organizationId: null }, claimInput())
         .catch((e) => e);
       expect(error).toBeInstanceOf(ForbiddenException);
@@ -216,7 +217,7 @@ describe('Spec 05: Discovery & Claiming Tests', () => {
         listing: fakeListing({ auto_accept_first_claim: true }),
         claim: fakeClaim(),
       });
-      await new ClaimsService(db).createClaim(recipient, claimInput());
+      await new ClaimsService(db, new ImpactService(db)).createClaim(recipient, claimInput());
 
       const deduct = statements().find((s) => s.sql.includes('SET remaining_quantity = $2'))!;
       expect(deduct.params).toEqual([LISTING_ID, 12]);
@@ -229,7 +230,7 @@ describe('Spec 05: Discovery & Claiming Tests', () => {
         claim: fakeClaim(),
         hasAcceptedClaim: true,
       });
-      await new ClaimsService(db).createClaim(recipient, claimInput());
+      await new ClaimsService(db, new ImpactService(db)).createClaim(recipient, claimInput());
       expect(statements().some((s) => s.sql.includes("SET status = 'accepted'"))).toBe(false);
     });
   });
@@ -237,7 +238,7 @@ describe('Spec 05: Discovery & Claiming Tests', () => {
   describe('Acceptance transaction (FR-25, FR-26, Sec 8.3)', () => {
     it('locks the listing, deducts quantity and issues a hashed one-time handover code', async () => {
       const { db, statements } = createDb({ listing: fakeListing(), claim: fakeClaim() });
-      await new ClaimsService(db).acceptClaim(donor, CLAIM_ID);
+      await new ClaimsService(db, new ImpactService(db)).acceptClaim(donor, CLAIM_ID);
 
       const sqls = statements().map((s) => s.sql);
       const lockIdx = sqls.findIndex((s) => s.includes('FOR UPDATE OF l'));
@@ -261,7 +262,7 @@ describe('Spec 05: Discovery & Claiming Tests', () => {
         claim: fakeClaim(),
         otherPendingClaims: [{ id: 'claim-b', recipient_id: 'recipient-2' }],
       });
-      await new ClaimsService(db).acceptClaim(donor, CLAIM_ID);
+      await new ClaimsService(db, new ImpactService(db)).acceptClaim(donor, CLAIM_ID);
 
       expect(statements().find((s) => s.sql.includes('SET remaining_quantity = $2'))!.params).toEqual([
         LISTING_ID,
@@ -278,7 +279,7 @@ describe('Spec 05: Discovery & Claiming Tests', () => {
         listing: fakeListing({ status: 'fully_claimed', remaining_quantity: 0 }),
         claim: fakeClaim({ status: 'declined', decline_or_cancel_reason: 'fully_claimed' }),
       });
-      const error = await new ClaimsService(db).acceptClaim(donor, CLAIM_ID).catch((e) => e);
+      const error = await new ClaimsService(db, new ImpactService(db)).acceptClaim(donor, CLAIM_ID).catch((e) => e);
       expect(error).toBeInstanceOf(ConflictException);
       expect(errorCode(error)).toBe('INSUFFICIENT_REMAINING_QUANTITY');
     });
@@ -286,13 +287,13 @@ describe('Spec 05: Discovery & Claiming Tests', () => {
     it('only lets the listing donor accept', async () => {
       const { db } = createDb({ listing: fakeListing(), claim: fakeClaim() });
       await expect(
-        new ClaimsService(db).acceptClaim({ ...donor, id: 'donor-2' }, CLAIM_ID),
+        new ClaimsService(db, new ImpactService(db)).acceptClaim({ ...donor, id: 'donor-2' }, CLAIM_ID),
       ).rejects.toThrow(ForbiddenException);
     });
 
     it('cannot accept a claim twice', async () => {
       const { db } = createDb({ listing: fakeListing(), claim: fakeClaim({ status: 'accepted' }) });
-      await expect(new ClaimsService(db).acceptClaim(donor, CLAIM_ID)).rejects.toThrow(
+      await expect(new ClaimsService(db, new ImpactService(db)).acceptClaim(donor, CLAIM_ID)).rejects.toThrow(
         ConflictException,
       );
     });
@@ -304,7 +305,7 @@ describe('Spec 05: Discovery & Claiming Tests', () => {
         listing: fakeListing({ status: 'fully_claimed', remaining_quantity: 0, quantity: 10 }),
         claim: fakeClaim({ status: 'accepted', quantity: 10 }),
       });
-      await new ClaimsService(db).cancelClaim(recipient, CLAIM_ID, {});
+      await new ClaimsService(db, new ImpactService(db)).cancelClaim(recipient, CLAIM_ID, {});
 
       const restore = statements().find((s) => s.sql.includes('SET remaining_quantity = $2,\n'))!;
       expect(restore.params).toEqual([LISTING_ID, 10, true]);
@@ -314,7 +315,7 @@ describe('Spec 05: Discovery & Claiming Tests', () => {
 
     it('does not touch the listing when a pending claim is cancelled', async () => {
       const { db, statements } = createDb({ listing: fakeListing(), claim: fakeClaim() });
-      await new ClaimsService(db).cancelClaim(recipient, CLAIM_ID, { reason: 'No vehicle' });
+      await new ClaimsService(db, new ImpactService(db)).cancelClaim(recipient, CLAIM_ID, { reason: 'No vehicle' });
       expect(statements().some((s) => s.sql.includes('UPDATE public.listings'))).toBe(false);
     });
 
@@ -332,7 +333,7 @@ describe('Spec 05: Discovery & Claiming Tests', () => {
 
     it('declines a pending claim with the reason and rejects declining twice', async () => {
       const { db, statements } = createDb({ listing: fakeListing(), claim: fakeClaim() });
-      await new ClaimsService(db).declineClaim(donor, CLAIM_ID, { reason: 'Reserved' });
+      await new ClaimsService(db, new ImpactService(db)).declineClaim(donor, CLAIM_ID, { reason: 'Reserved' });
       expect(statements().find((s) => s.sql.includes("SET status = 'declined'"))!.params).toEqual([
         CLAIM_ID,
         'Reserved',

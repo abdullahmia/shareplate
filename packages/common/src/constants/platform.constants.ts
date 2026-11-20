@@ -77,5 +77,9 @@ export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
 export const HANDOVER_CODE_LENGTH = 6;
 /** Grace before the pickup window opens in which a collector may already be expected. */
 export const CLAIM_ARRIVAL_EARLY_GRACE_MINUTES = 15;
+/** Wrong handover codes allowed per claim before confirmation is locked (Spec 06 §7). */
+export const MAX_HANDOVER_CODE_ATTEMPTS = 5;
+/** How long after the pickup window closes an accepted claim is cancelled as missed (Sec 7.2). */
+export const MISSED_PICKUP_GRACE_MINUTES = 30;
 /** Most saved search alerts a Recipient may keep active (FR-28). */
 export const MAX_SEARCH_ALERTS_PER_RECIPIENT = 10;

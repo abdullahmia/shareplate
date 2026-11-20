@@ -6,19 +6,25 @@ import {
   HttpStatus,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import type { AuthenticatedUser } from '@shareplate/common';
 import {
   type CancelOrDeclineClaimInput,
   cancelOrDeclineClaimSchema,
+  type ConfirmHandoverInput,
+  confirmHandoverSchema,
   type CreateClaimInput,
   createClaimSchema,
   type MyClaimsQuery,
   myClaimsQuerySchema,
+  type UpdatePickupArrangementInput,
+  updatePickupArrangementSchema,
 } from '@shareplate/validations';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -57,6 +63,57 @@ export class ClaimsController {
     @Query(new ZodValidationPipe(myClaimsQuerySchema)) query: MyClaimsQuery,
   ) {
     return this.claimsService.listMyClaims(user, query);
+  }
+
+  @Get(':id')
+  @Roles('recipient', 'donor', 'admin')
+  @ApiOperation({ summary: 'One claim, for its Recipient, the listing Donor or an admin (FR-33)' })
+  async findOne(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) claimId: string,
+  ) {
+    return this.claimsService.getClaimForUser(user, claimId);
+  }
+
+  @Patch(':id/pickup-arrangement')
+  @Roles('recipient')
+  @ApiOperation({
+    summary: 'Set the collector and pickup time within the pickup window (FR-29)',
+  })
+  async updatePickupArrangement(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) claimId: string,
+    @Body(new ZodValidationPipe(updatePickupArrangementSchema)) body: UpdatePickupArrangementInput,
+  ) {
+    return this.claimsService.updatePickupArrangement(user, claimId, body);
+  }
+
+  @Get(':id/handover-details')
+  @Roles('recipient', 'donor')
+  @ApiOperation({
+    summary:
+      'Exact pickup address once accepted (FR-35); the handover code only for the Recipient (FR-34)',
+  })
+  async handoverDetails(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) claimId: string,
+  ) {
+    return this.claimsService.getHandoverDetails(user, claimId);
+  }
+
+  @Post(':id/confirm-handover')
+  @HttpCode(HttpStatus.OK)
+  @Roles('donor')
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
+  @ApiOperation({
+    summary: 'Donor enters the handover code to close the claim (FR-33, FR-34, FR-48)',
+  })
+  async confirmHandover(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', new ParseUUIDPipe()) claimId: string,
+    @Body(new ZodValidationPipe(confirmHandoverSchema)) body: ConfirmHandoverInput,
+  ) {
+    return this.claimsService.confirmHandover(user, claimId, body);
   }
 
   @Post(':id/accept')

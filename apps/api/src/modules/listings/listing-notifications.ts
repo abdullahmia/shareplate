@@ -8,6 +8,8 @@ export interface InAppNotification {
     | 'claim_accepted'
     | 'claim_declined'
     | 'claim_cancelled'
+    | 'pickup_updated'
+    | 'handover_completed'
     | 'search_alert_match';
   titleEn: string;
   titleBn: string;

@@ -1,11 +1,13 @@
 'use client';
 
+import Link from 'next/link';
 import * as React from 'react';
 import { EmptyState } from '@/lib/components/common/empty-state.component';
 import { ErrorState } from '@/lib/components/common/error-state.component';
 import { FormAlert } from '@/lib/components/common/form-alert.component';
 import { LoadingSkeleton } from '@/lib/components/common/loading-skeleton.component';
 import { VerifiedBadge } from '@/lib/components/organizations/verified-badge.component';
+import { ROUTES } from '@/lib/constants/routes.constants';
 import { useAcceptClaim, useDeclineClaim } from '@/lib/services/claims/use-claim-actions.service';
 import { useGetListingClaims } from '@/lib/services/claims/use-get-claims.service';
 import { useUiStore } from '@/lib/stores/ui.store';
@@ -16,12 +18,14 @@ import { extractFormErrorMessage } from '@/lib/utils/form-errors.utils';
 import { localizedName } from '@/lib/utils/localized-name.utils';
 import { ClaimReasonDialog } from './claim-reason-dialog.component';
 import { ClaimStatusBadge } from './claim-status-badge.component';
+import { HandoverConfirmDialog } from './handover-confirm-dialog.component';
 
 function ClaimRow({ claim, canRespond }: { claim: Claim; canRespond: boolean }) {
   const locale = useUiStore((s) => s.locale);
   const accept = useAcceptClaim();
   const decline = useDeclineClaim();
   const [declineOpen, setDeclineOpen] = React.useState(false);
+  const [handoverOpen, setHandoverOpen] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const unit = localizedName(claim.listing.unit, locale);
 
@@ -65,15 +69,32 @@ function ClaimRow({ claim, canRespond }: { claim: Claim; canRespond: boolean }) 
         <p className="text-xs text-slate-500">Reason: {claim.reason.replaceAll('_', ' ')}</p>
       )}
       <FormAlert variant="error" message={errorMsg} />
-      {claim.status === 'claimed' && canRespond && (
-        <div className="flex gap-2">
-          <Button size="sm" disabled={accept.isPending} onClick={() => void handleAccept()}>
-            {accept.isPending ? 'Accepting...' : 'Accept'}
+      <div className="flex flex-wrap items-center gap-2">
+        {claim.status === 'claimed' && canRespond && (
+          <>
+            <Button size="sm" disabled={accept.isPending} onClick={() => void handleAccept()}>
+              {accept.isPending ? 'Accepting...' : 'Accept'}
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setDeclineOpen(true)}>
+              Decline
+            </Button>
+          </>
+        )}
+        {claim.status === 'accepted' && canRespond && (
+          <Button size="sm" onClick={() => setHandoverOpen(true)}>
+            Enter Handover Code
           </Button>
-          <Button size="sm" variant="outline" onClick={() => setDeclineOpen(true)}>
-            Decline
-          </Button>
-        </div>
+        )}
+        <Link
+          href={ROUTES.CLAIM_DETAIL(claim.id)}
+          className="text-xs font-medium text-emerald-700 underline"
+          aria-label={`View claim by ${claim.organization.name}`}
+        >
+          View claim
+        </Link>
+      </div>
+      {canRespond && claim.status === 'accepted' && (
+        <HandoverConfirmDialog claim={claim} open={handoverOpen} onOpenChange={setHandoverOpen} />
       )}
       <ClaimReasonDialog
         open={declineOpen}
