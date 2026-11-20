@@ -17,6 +17,8 @@ export const ROUTES = {
   IMPACT: '/impact',
   NOTIFICATIONS: '/notifications',
   NOTIFICATION_SETTINGS: '/settings/notifications',
+  USER_PROFILE: (id: string) => `/users/${id}`,
+  MY_REPORTS: '/reports',
   PROFILE: '/profile',
   ADMIN: {
     VERIFICATIONS: '/admin/verifications',
@@ -24,6 +26,7 @@ export const ROUTES = {
     USERS: '/admin/users',
     LISTINGS: '/admin/listings',
     REPORTS: '/admin/reports',
+    REPORT_DETAIL: (id: string) => `/admin/reports/${id}`,
     REFERENCE_DATA: '/admin/reference-data',
     AUDIT_LOGS: '/admin/audit-logs',
   },

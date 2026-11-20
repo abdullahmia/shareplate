@@ -12,6 +12,7 @@ export const ENDPOINTS = {
   },
   USERS: {
     ME: '/users/me',
+    PUBLIC_PROFILE: (id: string) => `/users/${id}/public-profile`,
     DEACTIVATE: '/users/me/deactivate',
   },
   ORGANIZATIONS: {
@@ -58,6 +59,8 @@ export const ENDPOINTS = {
   },
   REPORTS: {
     BASE: '/reports',
+    EVIDENCE: '/reports/evidence',
+    MY: '/reports/my',
   },
   IMPACT: {
     PUBLIC: '/impact/public',
@@ -71,6 +74,9 @@ export const ENDPOINTS = {
     USERS: '/admin/users',
     LISTINGS: '/admin/listings',
     REPORTS: '/admin/reports',
+    REPORT_DETAIL: (id: string) => `/admin/reports/${id}`,
+    REPORT_REVIEW: (id: string) => `/admin/reports/${id}/review`,
+    REPORT_RESOLVE: (id: string) => `/admin/reports/${id}/resolve`,
     AUDIT_LOGS: '/admin/audit-logs',
   },
 } as const;

@@ -118,6 +118,9 @@ export interface ClaimRow {
   area_id: string;
   area_name_en: string;
   area_name_bn: string;
+  recipient_rating_average: number | null;
+  recipient_rating_count: number;
+  recipient_completed_handovers: number;
 }
 
 const CLAIM_COLUMNS = `
@@ -135,7 +138,10 @@ const CLAIM_COLUMNS = `
   l.expires_at AS listing_expires_at,
   l.donor_id, du.name AS donor_name,
   mu.id AS unit_id, mu.code AS unit_code, mu.name_en AS unit_name_en, mu.name_bn AS unit_name_bn,
-  a.id AS area_id, a.name_en AS area_name_en, a.name_bn AS area_name_bn`;
+  a.id AS area_id, a.name_en AS area_name_en, a.name_bn AS area_name_bn,
+  rs.average_rating::float8 AS recipient_rating_average,
+  rs.rating_count AS recipient_rating_count,
+  rs.completed_handovers AS recipient_completed_handovers`;
 
 const CLAIM_FROM = `
   FROM public.claims c
@@ -143,7 +149,8 @@ const CLAIM_FROM = `
   JOIN public.organizations o ON o.id = c.organization_id
   JOIN public.users du ON du.id = l.donor_id
   JOIN public.measurement_units mu ON mu.id = l.unit_id
-  JOIN public.areas a ON a.id = l.area_id`;
+  JOIN public.areas a ON a.id = l.area_id
+  CROSS JOIN LATERAL public.get_public_profile_stats(c.recipient_id) rs`;
 
 /** Pending claims first, then accepted, then finished ones. */
 const CLAIM_ORDER = `
@@ -1070,6 +1077,12 @@ export class ClaimsService {
         id: row.organization_id,
         name: row.organization_name,
         verified: row.organization_verified,
+        /** The claiming organization's track record, for the Donor (FR-47). */
+        stats: {
+          averageRating: row.recipient_rating_average ?? null,
+          ratingCount: row.recipient_rating_count ?? 0,
+          completedHandovers: row.recipient_completed_handovers ?? 0,
+        },
       },
       listing: {
         id: row.listing_id,

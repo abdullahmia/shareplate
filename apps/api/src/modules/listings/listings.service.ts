@@ -68,6 +68,9 @@ export interface ListingRow {
   recurring_schedule_id: string | null;
   donor_name: string;
   donor_verified: boolean;
+  donor_rating_average: number | null;
+  donor_rating_count: number;
+  donor_completed_handovers: number;
   created_at: Timestamp;
   updated_at: Timestamp;
 }
@@ -135,6 +138,9 @@ const LISTING_COLUMNS = `
   l.recurring_schedule_id,
   u.name AS donor_name,
   COALESCE(o.verified_badge, FALSE) AS donor_verified,
+  ds.average_rating::float8 AS donor_rating_average,
+  ds.rating_count AS donor_rating_count,
+  ds.completed_handovers AS donor_completed_handovers,
   l.created_at,
   l.updated_at`;
 
@@ -144,7 +150,8 @@ const LISTING_FROM = `
   JOIN public.measurement_units mu ON mu.id = l.unit_id
   JOIN public.areas a ON a.id = l.area_id
   JOIN public.users u ON u.id = l.donor_id
-  LEFT JOIN public.organizations o ON o.id = l.organization_id`;
+  LEFT JOIN public.organizations o ON o.id = l.organization_id
+  CROSS JOIN LATERAL public.get_public_profile_stats(l.donor_id) ds`;
 
 @Injectable()
 export class ListingsService {
@@ -942,6 +949,12 @@ export class ListingsService {
       donorId: row.donor_id,
       donorName: row.donor_name,
       donorVerified: row.donor_verified,
+      /** Shown on listing cards and details (FR-47). */
+      donorStats: {
+        averageRating: row.donor_rating_average ?? null,
+        ratingCount: row.donor_rating_count ?? 0,
+        completedHandovers: row.donor_completed_handovers ?? 0,
+      },
       title: row.title,
       description: row.description,
       category: { id: row.category_id, nameEn: row.category_name_en, nameBn: row.category_name_bn },

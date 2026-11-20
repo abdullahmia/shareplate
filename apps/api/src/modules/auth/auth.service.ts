@@ -320,8 +320,8 @@ export class AuthService {
 
     if (user.status === 'deactivated' || user.status === 'suspended' || user.status === 'banned') {
       throw new ForbiddenException({
-        errorCode: ERROR_CODES.FORBIDDEN,
-        message: `Account is currently ${user.status}`,
+        errorCode: ERROR_CODES.ACCOUNT_RESTRICTED,
+        message: `Your account is ${user.status}. Contact support if you think this is a mistake.`,
       });
     }
 
@@ -500,8 +500,11 @@ export class AuthService {
     const userRow = upsertRes.rows[0]!;
     if (userRow.status !== 'active') {
       throw new ForbiddenException({
-        errorCode: ERROR_CODES.FORBIDDEN,
-        message: `Account is currently ${userRow.status}`,
+        errorCode:
+          userRow.status === 'pending_verification'
+            ? ERROR_CODES.FORBIDDEN
+            : ERROR_CODES.ACCOUNT_RESTRICTED,
+        message: `Your account is ${userRow.status}. Contact support if you think this is a mistake.`,
       });
     }
 

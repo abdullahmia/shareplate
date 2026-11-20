@@ -12,10 +12,18 @@ export interface LocalizedRef {
   nameBn: string;
 }
 
+/** A user's track record on public profiles, cards and claims (FR-47). */
+export interface ProfileStats {
+  averageRating: number | null;
+  ratingCount: number;
+  completedHandovers: number;
+}
+
 export interface ListingBase {
   id: string;
   donorName: string;
   donorVerified: boolean;
+  donorStats?: ProfileStats;
   title: string;
   description: string | null;
   category: LocalizedRef;

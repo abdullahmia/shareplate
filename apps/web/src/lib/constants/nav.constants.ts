@@ -68,6 +68,11 @@ export const NAV_ITEMS: NavItem[] = [
     roles: ['admin'],
   },
   {
+    key: 'myReports',
+    href: ROUTES.MY_REPORTS,
+    roles: ['donor', 'recipient'],
+  },
+  {
     key: 'notifications',
     href: ROUTES.NOTIFICATIONS,
     roles: ['donor', 'recipient', 'admin'],

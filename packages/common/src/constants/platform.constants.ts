@@ -68,6 +68,8 @@ export const ERROR_CODES = {
   NOT_FOUND: 'NOT_FOUND',
   CONFLICT: 'CONFLICT',
   RATE_LIMIT_EXCEEDED: 'RATE_LIMIT_EXCEEDED',
+  /** The account is suspended, banned or deactivated; clients should sign the user out. */
+  ACCOUNT_RESTRICTED: 'ACCOUNT_RESTRICTED',
   INTERNAL_SERVER_ERROR: 'INTERNAL_SERVER_ERROR',
 } as const;
 
@@ -95,6 +97,7 @@ export const DEFAULT_EMAIL_EVENTS: readonly NotificationEventType[] = [
   'claim_received',
   'claim_accepted',
   'handover_completed',
+  'moderation_warning',
 ];
 /** SMS is only sent for time-critical events (FR-39), and on by default for them. */
 export const SMS_ELIGIBLE_EVENTS: readonly NotificationEventType[] = [
@@ -109,3 +112,11 @@ export const CHAT_WINDOW_HOURS_AFTER_CLOSE = 24;
 export const MESSAGE_RETENTION_DAYS = 90;
 /** Longest chat message (FR-41). */
 export const MAX_MESSAGE_LENGTH = 2000;
+
+/**
+ * Ratings, Reports & Moderation (FR-43 to FR-47)
+ */
+/** How long an admin's signed link to report evidence stays valid. */
+export const REPORT_EVIDENCE_SIGNED_URL_TTL_SECONDS = 600;
+/** Reports a user may file per hour, against spam (FR-45). */
+export const MAX_REPORTS_PER_HOUR = 10;

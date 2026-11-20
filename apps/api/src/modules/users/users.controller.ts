@@ -1,4 +1,14 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { AuthenticatedUser } from '@shareplate/common';
 import {
@@ -40,5 +50,11 @@ export class UsersController {
     @Body(new ZodValidationPipe(deactivateAccountSchema)) body: DeactivateAccountInput,
   ) {
     return this.usersService.deactivateMe(user, body);
+  }
+
+  @Get(':id/public-profile')
+  @ApiOperation({ summary: 'Public profile with rating average and completed handovers (FR-47)' })
+  async publicProfile(@Param('id', new ParseUUIDPipe()) userId: string) {
+    return this.usersService.getPublicProfile(userId);
   }
 }

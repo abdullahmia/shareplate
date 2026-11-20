@@ -26,4 +26,9 @@ export const QUERY_KEYS = {
   ADMIN_USERS: ['admin', 'users'] as const,
   ADMIN_AUDIT_LOGS: ['admin', 'audit-logs'] as const,
   REFERENCE_DATA: ['reference-data'] as const,
+  PUBLIC_PROFILE: (id: string) => ['public-profile', id] as const,
+  REPORTS: ['reports'] as const,
+  MY_REPORTS: (params: Record<string, unknown>) => ['reports', 'my', params] as const,
+  ADMIN_REPORTS: (params: Record<string, unknown>) => ['reports', 'admin', params] as const,
+  ADMIN_REPORT_DETAIL: (id: string) => ['reports', 'admin', 'detail', id] as const,
 } as const;

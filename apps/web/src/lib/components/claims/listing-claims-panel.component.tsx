@@ -7,6 +7,7 @@ import { ErrorState } from '@/lib/components/common/error-state.component';
 import { FormAlert } from '@/lib/components/common/form-alert.component';
 import { LoadingSkeleton } from '@/lib/components/common/loading-skeleton.component';
 import { VerifiedBadge } from '@/lib/components/organizations/verified-badge.component';
+import { RatingSummary } from '@/lib/components/profile/rating-summary.component';
 import { ROUTES } from '@/lib/constants/routes.constants';
 import { useAcceptClaim, useDeclineClaim } from '@/lib/services/claims/use-claim-actions.service';
 import { useGetListingClaims } from '@/lib/services/claims/use-get-claims.service';
@@ -42,7 +43,9 @@ function ClaimRow({ claim, canRespond }: { claim: Claim; canRespond: boolean }) 
     <li className="space-y-2 rounded-lg border border-slate-200 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold text-slate-900">{claim.organization.name}</span>
+          <Link href={ROUTES.USER_PROFILE(claim.recipientId)} className="font-semibold text-slate-900 hover:underline">
+            {claim.organization.name}
+          </Link>
           {claim.organization.verified && <VerifiedBadge orgRole="recipient" />}
           <ClaimStatusBadge status={claim.status} />
         </div>
@@ -50,6 +53,7 @@ function ClaimRow({ claim, canRespond }: { claim: Claim; canRespond: boolean }) 
           {claim.quantity} {unit}
         </span>
       </div>
+      <RatingSummary stats={claim.organization.stats} />
       <dl className="grid grid-cols-1 gap-1 text-xs text-slate-600 sm:grid-cols-2">
         <div>
           <dt className="inline">Pickup: </dt>

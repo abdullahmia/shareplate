@@ -7,6 +7,7 @@ import * as React from 'react';
 import { FormAlert } from '@/lib/components/common/form-alert.component';
 import { FormTextField } from '@/lib/components/common/form-text-field.component';
 import { ApiClientError } from '@/lib/config/api-error.config';
+import { RESTRICTED_PARAM } from '@/lib/config/api.config';
 import { supabaseBrowserClient } from '@/lib/config/supabase.config';
 import { ROUTES } from '@/lib/constants/routes.constants';
 import { useZodForm } from '@/lib/hooks/use-zod-form.hook';
@@ -25,9 +26,12 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
   const [serverError, setServerError] = React.useState<string | null>(null);
   const [lockedMinutes, setLockedMinutes] = React.useState<number | null>(null);
   const [justVerified, setJustVerified] = React.useState(false);
+  const [restricted, setRestricted] = React.useState(false);
 
   React.useEffect(() => {
-    setJustVerified(new URLSearchParams(window.location.search).has(VERIFIED_PARAM));
+    const params = new URLSearchParams(window.location.search);
+    setJustVerified(params.has(VERIFIED_PARAM));
+    setRestricted(params.has(RESTRICTED_PARAM));
   }, []);
 
   const {
@@ -82,6 +86,12 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
       )}
 
       <FormAlert variant="error" message={serverError} />
+      {restricted && !serverError && (
+        <FormAlert
+          variant="error"
+          message="Your account has been restricted by Shareplate moderation. You were signed out. Contact support if you think this is a mistake."
+        />
+      )}
       {justVerified && !serverError && (
         <FormAlert variant="success" message="Account verified. Sign in to continue." />
       )}
