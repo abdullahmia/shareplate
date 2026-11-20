@@ -5,6 +5,8 @@ import * as React from 'react';
 import { PageHeader } from '@/lib/components/common/page-header.component';
 import { VerificationStatusBanner } from '@/lib/components/organizations/verification-status-banner.component';
 import { ROUTES } from '@/lib/constants/routes.constants';
+import { useGetMyClaims } from '@/lib/services/claims/use-get-claims.service';
+import { useDiscoverListings } from '@/lib/services/listings/use-discover-listings.service';
 import { useGetMyOrganization } from '@/lib/services/organizations/use-get-my-organization.service';
 import { useUiStore } from '@/lib/stores/ui.store';
 import { Button } from '@/lib/ui/button.ui';
@@ -16,6 +18,14 @@ export function RecipientDashboard() {
   const dictionary = useUiStore((s) => s.dictionary);
   const { data: organization, isLoading } = useGetMyOrganization();
   const isVerified = organization?.verificationStatus === 'approved';
+  const available = useDiscoverListings({
+    radiusKm: 10,
+    dietaryTags: [],
+    excludeAllergens: [],
+    sortBy: 'expires_at',
+    limit: 1,
+  });
+  const openClaims = useGetMyClaims({ statuses: ['claimed', 'accepted'], limit: 1 });
 
   return (
     <div className="space-y-6">
@@ -54,15 +64,23 @@ export function RecipientDashboard() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardTitle>Nearby Available Listings</CardTitle>
+            <CardTitle>Available Listings</CardTitle>
           </CardHeader>
-          <CardContent className="text-2xl font-bold text-slate-900">0</CardContent>
+          <CardContent className="text-2xl font-bold text-slate-900">
+            <Link href={ROUTES.DISCOVER} className="hover:underline">
+              {available.data?.meta.totalItems ?? '–'}
+            </Link>
+          </CardContent>
         </Card>
         <Card>
           <CardHeader>
             <CardTitle>Active Claims</CardTitle>
           </CardHeader>
-          <CardContent className="text-2xl font-bold text-slate-900">0</CardContent>
+          <CardContent className="text-2xl font-bold text-slate-900">
+            <Link href={ROUTES.CLAIMS} className="hover:underline">
+              {openClaims.data?.meta.totalItems ?? '–'}
+            </Link>
+          </CardContent>
         </Card>
         <Card>
           <CardHeader>

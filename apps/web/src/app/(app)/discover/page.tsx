@@ -1,11 +1,6 @@
 import * as React from 'react';
-import { DashboardPlaceholder } from '@/lib/components/dashboard/dashboard-placeholder.component';
+import { DiscoverPage } from '@/lib/components/discover/discover-page.component';
 
-export default function DiscoverPage() {
-  return (
-    <DashboardPlaceholder
-      title="Discover Surplus Food"
-      subtitle="Browse available listings in list and map views."
-    />
-  );
+export default function DiscoverRoute() {
+  return <DiscoverPage />;
 }

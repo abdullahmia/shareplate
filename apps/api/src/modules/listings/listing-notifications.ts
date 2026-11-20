@@ -2,7 +2,13 @@ import type { PoolClient } from 'pg';
 
 export interface InAppNotification {
   userId: string;
-  eventType: 'listing_expired' | 'claim_cancelled';
+  eventType:
+    | 'listing_expired'
+    | 'claim_received'
+    | 'claim_accepted'
+    | 'claim_declined'
+    | 'claim_cancelled'
+    | 'search_alert_match';
   titleEn: string;
   titleBn: string;
   bodyEn: string;

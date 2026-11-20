@@ -14,6 +14,11 @@ import { stripImageMetadata } from '../src/common/utils/image-metadata.util';
 import { DatabaseService } from '../src/database/database.service';
 import { ListingPhotosService } from '../src/modules/listings/listing-photos.service';
 import { ListingsService } from '../src/modules/listings/listings.service';
+import { SearchAlertsService } from '../src/modules/search-alerts/search-alerts.service';
+
+function alertsMock() {
+  return { notifyMatchingAlerts: vi.fn().mockResolvedValue(0) } as unknown as SearchAlertsService;
+}
 
 const LISTING_ID = '44444444-4444-4444-8444-444444444444';
 const PUBLIC_PREFIX = 'https://proj.supabase.co/storage/v1/object/public/listing-photos/';
@@ -112,8 +117,10 @@ function createDb(setup: DbSetup = {}) {
     if (sql.includes('FROM public.listings') && sql.includes('FOR UPDATE') && !sql.includes('SKIP LOCKED')) {
       return { rows: listing ? [listing] : [] };
     }
-    if (sql.includes('SELECT status FROM public.claims')) {
-      return { rows: (setup.claimStatuses ?? []).map((status) => ({ status })) };
+    if (sql.includes('WHERE listing_id = $1 AND recipient_id = $2')) {
+      return {
+        rows: (setup.claimStatuses ?? []).map((status, idx) => ({ id: `claim-${idx}`, status, quantity: 5 })),
+      };
     }
     if (sql.includes('accepted_quantity')) {
       return {
@@ -155,7 +162,7 @@ function createDb(setup: DbSetup = {}) {
 
 function createService(setup: DbSetup = {}) {
   const ctx = createDb(setup);
-  const service = new ListingsService(ctx.db, new ListingPhotosService(ctx.db));
+  const service = new ListingsService(ctx.db, new ListingPhotosService(ctx.db), alertsMock());
   return { service, ...ctx };
 }
 
@@ -391,7 +398,7 @@ describe('Spec 04: Food Listing Tests', () => {
         withTransaction: vi.fn(async (fn: (client: unknown) => unknown) => fn({ query: handler })),
       } as unknown as DatabaseService;
 
-      const count = await new ListingsService(db, new ListingPhotosService(db)).processExpiredListings();
+      const count = await new ListingsService(db, new ListingPhotosService(db), alertsMock()).processExpiredListings();
 
       expect(count).toBe(1);
       const sqls = handler.mock.calls.map((c) => String(c[0]));
@@ -404,7 +411,7 @@ describe('Spec 04: Food Listing Tests', () => {
 
     it('only returns listed, unexpired listings with quantity left from discover', async () => {
       const { db, statements } = createDb({ listing: null });
-      await new ListingsService(db, new ListingPhotosService(db)).discoverListings({
+      await new ListingsService(db, new ListingPhotosService(db), alertsMock()).discoverListings({
         radiusKm: 10,
         sortBy: 'expires_at',
         page: 1,

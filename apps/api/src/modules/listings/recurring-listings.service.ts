@@ -5,6 +5,7 @@ import type {
   UpdateRecurringScheduleInput,
 } from '@shareplate/validations';
 import { DatabaseService } from '../../database/database.service';
+import { SearchAlertsService } from '../search-alerts/search-alerts.service';
 
 interface ScheduleRow {
   id: string;
@@ -35,7 +36,10 @@ const MAX_GENERATIONS_PER_RUN = 200;
 export class RecurringListingsService {
   private readonly logger = new Logger(RecurringListingsService.name);
 
-  constructor(private readonly databaseService: DatabaseService) {}
+  constructor(
+    private readonly databaseService: DatabaseService,
+    private readonly searchAlertsService: SearchAlertsService,
+  ) {}
 
   async createSchedule(user: AuthenticatedUser, input: CreateRecurringScheduleInput) {
     const template = await this.databaseService.query<{ donor_id: string }>(
@@ -105,7 +109,7 @@ export class RecurringListingsService {
    * Safe across instances: due schedules are claimed with SKIP LOCKED. Returns the count.
    */
   async generateDueListings(): Promise<number> {
-    let generated = 0;
+    const generatedIds: string[] = [];
 
     for (let i = 0; i < MAX_GENERATIONS_PER_RUN; i += 1) {
       const done = await this.databaseService.withTransaction(async (client) => {
@@ -162,7 +166,7 @@ export class RecurringListingsService {
              WHERE listing_id = $2`,
             [listingId, schedule.template_listing_id],
           );
-          generated += 1;
+          generatedIds.push(listingId);
         } else {
           this.logger.warn(`Recurring schedule ${schedule.id} has an unusable template; skipped`);
         }
@@ -178,7 +182,10 @@ export class RecurringListingsService {
       if (done) break;
     }
 
-    return generated;
+    for (const listingId of generatedIds) {
+      await this.searchAlertsService.notifyMatchingAlerts(listingId);
+    }
+    return generatedIds.length;
   }
 
   private async getSchedule(user: AuthenticatedUser, scheduleId: string) {

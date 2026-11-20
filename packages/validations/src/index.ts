@@ -3,6 +3,7 @@ export * from './user.schema';
 export * from './organization.schema';
 export * from './listing.schema';
 export * from './claim.schema';
+export * from './search-alert.schema';
 export * from './notification.schema';
 export * from './rating.schema';
 export * from './report.schema';

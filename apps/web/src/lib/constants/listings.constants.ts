@@ -1,4 +1,4 @@
-import type { DietaryTag, ListingStatus, MyListingTab } from '@shareplate/common';
+import type { ClaimStatus, DietaryTag, ListingStatus, MyListingTab } from '@shareplate/common';
 
 export const DIETARY_TAG_OPTIONS: { value: DietaryTag; labelEn: string; labelBn: string }[] = [
   { value: 'halal', labelEn: 'Halal', labelBn: 'হালাল' },
@@ -39,3 +39,24 @@ export const FOOD_SAFETY_GUIDELINES = [
 ];
 
 export const LISTING_WIZARD_STEPS = ['Food Details', 'Safety & Timing', 'Pickup & Publish'] as const;
+
+export const CLAIM_STATUS_LABELS: Record<
+  ClaimStatus,
+  { label: string; variant: 'default' | 'success' | 'warning' | 'danger' | 'neutral' }
+> = {
+  claimed: { label: 'Awaiting donor', variant: 'warning' },
+  accepted: { label: 'Accepted', variant: 'success' },
+  declined: { label: 'Declined', variant: 'danger' },
+  collected: { label: 'Collected', variant: 'default' },
+  closed: { label: 'Completed', variant: 'neutral' },
+  cancelled: { label: 'Cancelled', variant: 'neutral' },
+  expired: { label: 'Expired', variant: 'neutral' },
+};
+
+export const MY_CLAIM_TABS: { value: string; label: string; statuses: ClaimStatus[] }[] = [
+  { value: 'open', label: 'Open', statuses: ['claimed', 'accepted'] },
+  { value: 'completed', label: 'Completed', statuses: ['collected', 'closed'] },
+  { value: 'ended', label: 'Declined / Cancelled', statuses: ['declined', 'cancelled', 'expired'] },
+];
+
+export const DISCOVERY_RADIUS_OPTIONS_KM = [1, 2, 5, 10, 15, 25] as const;

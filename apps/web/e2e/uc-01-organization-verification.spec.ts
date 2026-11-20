@@ -1,7 +1,9 @@
 import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
-import { randomUUID } from 'node:crypto';
 import {
   API_URL,
+  apiLogin,
+  createActiveUser,
+  createListingViaApi,
   DEV_OTP_CODE,
   deleteTestUser,
   ensureAdminUser,
@@ -26,8 +28,18 @@ const recipient = {
 };
 const CERTIFICATE = 'registration-certificate.pdf';
 
+// A real listing to claim once the organization is approved (claims are validated, Spec 05)
+let donor: { email: string; password: string };
+let listingId: string;
+
+test.beforeAll(async () => {
+  donor = await createActiveUser('donor', 'E2E Kacchi House');
+  listingId = (await createListingViaApi(await apiLogin(donor.email, donor.password))).id;
+});
+
 test.afterAll(async () => {
   await deleteTestUser(recipient.email);
+  if (donor) await deleteTestUser(donor.email);
 });
 
 async function accessToken(page: Page): Promise<string> {
@@ -40,7 +52,7 @@ function submitClaim(request: APIRequestContext, token: string) {
   return request.post(`${API_URL}/claims`, {
     headers: { Authorization: `Bearer ${token}` },
     data: {
-      listingId: randomUUID(),
+      listingId,
       quantity: 10,
       collectorName: 'Rahima Begum',
       collectorPhone: '+8801711000000',

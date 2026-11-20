@@ -262,7 +262,11 @@ export const discoverListingsQuerySchema = z.object({
   radiusKm: z.coerce.number().min(0.5).max(100).default(10),
   categoryId: z.string().uuid().optional(),
   dietaryTags: stringArrayParam,
+  /** Hide listings containing any of these allergen tag ids (FR-23). */
+  excludeAllergens: stringArrayParam.pipe(z.array(z.string().uuid()).optional()),
   minQuantity: z.coerce.number().positive().optional(),
+  /** Only listings whose pickup window opens at or before this time (FR-23). */
+  pickupBefore: z.string().datetime({ offset: true }).optional(),
   sortBy: z.enum(['distance', 'expires_at']).default('expires_at'),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),

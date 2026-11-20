@@ -70,3 +70,12 @@ export const ERROR_CODES = {
 } as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
+
+/**
+ * Claims & Handover (FR-24 to FR-27, FR-34)
+ */
+export const HANDOVER_CODE_LENGTH = 6;
+/** Grace before the pickup window opens in which a collector may already be expected. */
+export const CLAIM_ARRIVAL_EARLY_GRACE_MINUTES = 15;
+/** Most saved search alerts a Recipient may keep active (FR-28). */
+export const MAX_SEARCH_ALERTS_PER_RECIPIENT = 10;
