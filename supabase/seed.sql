@@ -30,7 +30,8 @@ VALUES
   ('portions', 'Portions / Plates', 'প্লেট / পরিবেশন', 1.0000, 0.4000),
   ('kg', 'Kilograms (kg)', 'কিলোগ্রাম (কেজি)', 2.5000, 1.0000),
   ('trays', 'Catering Trays', 'ক্যাটারিং ট্রে', 10.0000, 4.0000),
-  ('boxes', 'Meal Boxes / Packets', 'খাবারের বক্স / প্যাকেট', 1.0000, 0.4500),
+  ('boxes', 'Meal Boxes', 'খাবারের বক্স', 1.0000, 0.4500),
+  ('packets', 'Food Packets', 'খাবারের প্যাকেট', 0.5000, 0.2000),
   ('loaves', 'Loaves', 'পাউরুটি', 4.0000, 0.5000),
   ('liters', 'Liters (L)', 'লিটার', 2.0000, 1.0000)
 ON CONFLICT (code) DO NOTHING;

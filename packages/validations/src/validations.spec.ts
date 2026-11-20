@@ -7,6 +7,8 @@ import {
   createOrganizationSchema,
   createRecurringScheduleSchema,
   getListingTimingIssues,
+  impactQuerySchema,
+  impactReceiptQuerySchema,
   listNotificationsQuerySchema,
   sendClaimMessageSchema,
   updateNotificationPreferencesSchema,
@@ -276,6 +278,23 @@ describe('@shareplate/validations schemas', () => {
       expect(updatePickupArrangementSchema.safeParse({ ...valid, collectorPhone: 'call me' }).success).toBe(false);
       expect(updatePickupArrangementSchema.safeParse({ ...valid, collectorName: 'K' }).success).toBe(false);
       expect(updatePickupArrangementSchema.safeParse({ ...valid, estimatedArrivalAt: '' }).success).toBe(false);
+    });
+  });
+
+  describe('Impact query schemas (FR-49, FR-51)', () => {
+    it('defaults pagination and accepts an optional inclusive range', () => {
+      expect(impactQuerySchema.parse({})).toEqual({ page: 1, limit: 10 });
+      expect(impactQuerySchema.safeParse({ from: '2026-01-01', to: '2026-01-01' }).success).toBe(true);
+      expect(impactQuerySchema.safeParse({ from: '2026-02-01', to: '2026-01-31' }).success).toBe(false);
+      expect(impactQuerySchema.safeParse({ from: '2026-02-30' }).success).toBe(false);
+      expect(impactQuerySchema.safeParse({ to: '01/02/2026' }).success).toBe(false);
+    });
+
+    it('requires both receipt dates and caps the period at 366 days', () => {
+      expect(impactReceiptQuerySchema.safeParse({ from: '2026-01-01', to: '2026-12-31' }).success).toBe(true);
+      expect(impactReceiptQuerySchema.safeParse({ from: '2024-01-01', to: '2024-12-31' }).success).toBe(true);
+      expect(impactReceiptQuerySchema.safeParse({ from: '2026-01-01', to: '2027-01-02' }).success).toBe(false);
+      expect(impactReceiptQuerySchema.safeParse({ from: '2026-01-01' }).success).toBe(false);
     });
   });
 });

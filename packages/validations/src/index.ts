@@ -8,3 +8,4 @@ export * from './notification.schema';
 export * from './rating.schema';
 export * from './report.schema';
 export * from './admin.schema';
+export * from './impact.schema';

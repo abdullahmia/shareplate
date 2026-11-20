@@ -142,8 +142,25 @@ function createDb(state: FakeState) {
       };
     }
     if (sql.includes('FROM public.ratings')) return { rows: state.viewerRating ? [state.viewerRating] : [] };
-    if (sql.includes('INSERT INTO public.handover_ledger')) {
-      return { rows: [{ estimated_meals: 8, estimated_kg: 3.2 }] };
+    if (sql.includes('mu.meals_per_unit::text AS meals_per_unit')) {
+      return {
+        rows: [
+          {
+            claim_id: CLAIM_ID,
+            listing_id: LISTING_ID,
+            donor_id: donor.id,
+            donor_org_id: null,
+            recipient_id: recipient.id,
+            recipient_org_id: ORG_ID,
+            category_id: 'category-1',
+            area_id: 'area-1',
+            quantity: '8.00',
+            unit_id: 'unit-1',
+            meals_per_unit: '1.0000',
+            kg_per_unit: '0.4000',
+          },
+        ],
+      };
     }
     if (sql.includes("decline_or_cancel_reason = 'missed_pickup_window'")) {
       return { rows: state.missed?.claims ?? [] };
@@ -292,11 +309,14 @@ describe('Spec 06: Pickup & Handover Tests', () => {
       expect(close).toContain('closed_at = NOW()');
       expect(close).toContain('handover_code_used_at = NOW()');
       expect(sql.some((s) => s.includes('claim_handover_secrets SET used_at = NOW()'))).toBe(true);
-      expect(sql.some((s) => s.includes('INSERT INTO public.handover_ledger'))).toBe(true);
+      const ledger = statements().find((s) => s.sql.includes('INSERT INTO public.handover_ledger'))!;
+      // 8 portions at 1 meal / 0.4 kg each (FR-48, FR-50)
+      expect(ledger.params.slice(-2)).toEqual([8, 3.2]);
       expect(sql.some((s) => s.includes("l.status = 'fully_claimed'") && s.includes("SET status = 'closed'"))).toBe(true);
 
       const notify = statements().find((s) => s.sql.includes('INSERT INTO public.notifications'))!;
       expect(notify.params[0]).toEqual([recipient.id, donor.id]);
+      expect((notify.params[4] as string[])[1]).toContain('about 8 meals');
       expect(notify.params[1]).toEqual(['handover_completed', 'handover_completed']);
     });
 

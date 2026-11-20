@@ -114,6 +114,21 @@ describe('calculateImpactMetrics (FR-50)', () => {
     const metrics = calculateImpactMetrics(10, 2.5, 1.0);
     expect(metrics).toEqual({ estimatedMeals: 25, estimatedKg: 10 });
   });
+
+  it('rounds half-up to 2 decimals without float drift, like Postgres ROUND', () => {
+    // 1.15 * 3 is 3.4499999999999997 in binary floats
+    expect(calculateImpactMetrics(1.15, 3, 0.4)).toEqual({ estimatedMeals: 3.45, estimatedKg: 0.46 });
+    expect(calculateImpactMetrics(3, 0.3355, 0.0001)).toEqual({ estimatedMeals: 1.01, estimatedKg: 0 });
+    expect(calculateImpactMetrics('12.50', '10.0000', '4.0000')).toEqual({
+      estimatedMeals: 125,
+      estimatedKg: 50,
+    });
+  });
+
+  it('returns zero for a non-positive quantity or an invalid rate', () => {
+    expect(calculateImpactMetrics(0, 2.5, 1)).toEqual({ estimatedMeals: 0, estimatedKg: 0 });
+    expect(calculateImpactMetrics(5, 0, 1)).toEqual({ estimatedMeals: 0, estimatedKg: 0 });
+  });
 });
 
 describe('defaultNotificationChannels (FR-38, FR-39, FR-42)', () => {

@@ -99,20 +99,31 @@ export function computeApproxLocation(
 }
 
 /**
+ * `quantity × rate` rounded half-up to 2 decimals, matching Postgres `ROUND(numeric, 2)`.
+ * Quantities carry 2 decimals and rates 4 (`NUMERIC(10,2)` / `NUMERIC(10,4)`), so the product
+ * is computed on scaled integers instead of binary floats (e.g. `1.15 × 3` is exactly 3.45).
+ */
+function multiplyRounded(quantity: number, rate: number): number {
+  const scaled = BigInt(Math.round(quantity * 100)) * BigInt(Math.round(rate * 10_000));
+  return Number((scaled + 5_000n) / 10_000n) / 100;
+}
+
+/**
  * Estimates meals served and kilograms saved using configurable unit conversion rates (FR-50).
+ * Accepts the `NUMERIC` strings `pg` returns as well as numbers.
  */
 export function calculateImpactMetrics(
-  quantity: number,
-  mealsPerUnit: number,
-  kgPerUnit: number,
+  quantity: number | string,
+  mealsPerUnit: number | string,
+  kgPerUnit: number | string,
 ): { estimatedMeals: number; estimatedKg: number } {
-  if (quantity <= 0 || mealsPerUnit <= 0 || kgPerUnit < 0) {
+  const q = Number(quantity);
+  const meals = Number(mealsPerUnit);
+  const kg = Number(kgPerUnit);
+  if (!(q > 0) || !(meals > 0) || !(kg >= 0)) {
     return { estimatedMeals: 0, estimatedKg: 0 };
   }
-  return {
-    estimatedMeals: Number((quantity * mealsPerUnit).toFixed(2)),
-    estimatedKg: Number((quantity * kgPerUnit).toFixed(2)),
-  };
+  return { estimatedMeals: multiplyRounded(q, meals), estimatedKg: multiplyRounded(q, kg) };
 }
 
 /**

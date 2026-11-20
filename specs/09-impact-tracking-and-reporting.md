@@ -1,7 +1,7 @@
 # Spec 09: Impact Tracking and Reporting
 
 **SRS Reference:** Section 3.8 (FR-48 to FR-52), Section 6.1 (Reference data: meal conversion rates), Section 6.2 & 6.3 (Retention)  
-**Status:** Not Started  
+**Status:** Completed  
 **Dependencies:** [06-pickup-and-handover.md](./06-pickup-and-handover.md), [10-administration.md](./10-administration.md)
 
 ---
@@ -103,34 +103,37 @@ CREATE INDEX idx_handover_ledger_completed_at ON public.handover_ledger(complete
 ## 6. Implementation Todo Checklist
 
 ### Database
-- [ ] Write migration `0008_impact_ledger.sql` creating `handover_ledger` and `get_public_impact_stats()` RPC.
+- [x] Write migration `0008_impact_ledger.sql` creating `handover_ledger` and `get_public_impact_stats()` RPC.
   - _`handover_ledger` (with its RLS) already exists from Spec 06's `0006_pickup_and_handover.sql`, and `ImpactService.recordCompletedHandover` writes it on every confirmed handover. This migration only needs the RPC._
-- [ ] Seed `measurement_units` with default conversion rates (`kg`, `portions`, `trays`, `boxes`, `packets`, `liters`).
+  - _Shipped as `0009_impact_tracking.sql` (`0008` is the Spec 08 reports migration). `get_public_impact_stats()` is security definer and granted to `anon`; "verified organizations" counts approved recipient organizations. A trigger keeps recorded ledger values immutable; only a party reference may become `NULL` (`ON DELETE SET NULL`, Sec 6.2)._
+- [x] Seed `measurement_units` with default conversion rates (`kg`, `portions`, `trays`, `boxes`, `packets`, `liters`). _Adds `packets` (Food Packets, 0.5 meals / 0.2 kg) and renames `boxes` to "Meal Boxes"; existing rates are never overwritten (`loaves` stays)._
 
 ### Backend (`apps/api`)
-- [ ] Create `ImpactModule` and `ImpactService`.
-- [ ] Hook `ImpactService.recordHandover(claim)` into `ClaimsService.confirmHandover` (`Spec 06`) so every confirmed handover atomically computes:
+- [x] Create `ImpactModule` and `ImpactService`.
+- [x] Hook `ImpactService.recordHandover(claim)` into `ClaimsService.confirmHandover` (`Spec 06`) so every confirmed handover atomically computes:
   - `estimated_meals = ROUND(claim.quantity * unit.meals_per_unit, 2)`
   - `estimated_kg = ROUND(claim.quantity * unit.kg_per_unit, 2)`
   - Inserts row into `handover_ledger` (`FR-48`, `FR-50`).
-- [ ] Implement `GET /api/v1/impact/public` with 5-minute in-memory/Redis caching (`FR-52`).
-- [ ] Implement `GET /api/v1/impact/me` with date range filters and pagination (`FR-49`).
-- [ ] Implement `GET /api/v1/impact/me/receipt.pdf` using `pdfkit` or `@react-pdf/renderer` to generate a clean, branded Shareplat Donation Summary PDF (`FR-51`).
+  - _The rates are read inside the transaction and the estimates computed with `calculateImpactMetrics` on scaled integers, matching Postgres `ROUND(numeric, 2)` exactly._
+- [x] Implement `GET /api/v1/impact/public` with 5-minute in-memory/Redis caching (`FR-52`). _In-memory, plus `Cache-Control: public, max-age=300`._
+- [x] Implement `GET /api/v1/impact/me` with date range filters and pagination (`FR-49`). _`?from&to` are inclusive Dhaka-time dates (all time by default) and apply to the totals, chart and history. The monthly chart covers the range, or the last 12 months, capped at 36. Donors see the Recipient organization and its registration number; Recipients see the Donor's business or name._
+- [x] Implement `GET /api/v1/impact/me/receipt.pdf` using `pdfkit` or `@react-pdf/renderer` to generate a clean, branded Shareplat Donation Summary PDF (`FR-51`). _`pdfkit`; Donors only; up to 366 days per summary; throttled to 10 per minute. The built-in PDF fonts are Latin-only, so non-Latin text (e.g. a Bangla organization name) prints as `?`. Embedding a Bangla font is a follow-up._
 
 ### Frontend (`apps/web`)
-- [ ] Build `<PublicImpactBanner />` on the landing page (`FR-52`).
-- [ ] Build `/donor/impact` and `/recipient/impact` dashboard pages with KPI cards, monthly chart, and handover ledger table (`FR-49`).
-- [ ] Build PDF receipt date-range selector and download button for Donors (`FR-51`).
+- [x] Build `<PublicImpactBanner />` on the landing page (`FR-52`).
+- [x] Build `/donor/impact` and `/recipient/impact` dashboard pages with KPI cards, monthly chart, and handover ledger table (`FR-49`). _One role-aware `/impact` page, matching the app's existing role-neutral routes (`/listings`, `/claims`) and the existing nav item. The chart has keyboard-reachable months with tooltips and a table view. The donor and recipient dashboards now link their impact cards to it with real totals._
+- [x] Build PDF receipt date-range selector and download button for Donors (`FR-51`).
 
 ---
 
 ## 7. Testing & Acceptance Criteria
 
 ### Unit & Integration Tests
-- [ ] **Meal Conversion Calculation (`FR-48`, `FR-50`):** Confirming a handover of `10 kg` where `kg.meals_per_unit = 2.5` and `kg.kg_per_unit = 1.0` creates a `handover_ledger` row with `estimated_meals = 25.00` and `estimated_kg = 10.00`.
-- [ ] **Configurable Conversion Rates (`FR-50`, `NFR-19`):** When an Admin updates `meals_per_unit` for `trays` from `10` to `12`, subsequent handovers use `12` without code changes, while historical ledger rows retain their recorded values.
-- [ ] **User Dashboard & Public Totals (`FR-49`, `FR-52`):** `GET /api/v1/impact/me` returns accurate sums for the user's completed handovers, and `GET /api/v1/impact/public` reflects the updated platform-wide totals.
-- [ ] **PDF Receipt Generation (`FR-51`):** `GET /api/v1/impact/me/receipt.pdf?from=2026-01-01&to=2026-12-31` returns `200 OK` with `Content-Type: application/pdf` and non-empty PDF buffer.
+- [x] **Meal Conversion Calculation (`FR-48`, `FR-50`):** Confirming a handover of `10 kg` where `kg.meals_per_unit = 2.5` and `kg.kg_per_unit = 1.0` creates a `handover_ledger` row with `estimated_meals = 25.00` and `estimated_kg = 10.00`.
+- [x] **Configurable Conversion Rates (`FR-50`, `NFR-19`):** When an Admin updates `meals_per_unit` for `trays` from `10` to `12`, subsequent handovers use `12` without code changes, while historical ledger rows retain their recorded values.
+- [x] **User Dashboard & Public Totals (`FR-49`, `FR-52`):** `GET /api/v1/impact/me` returns accurate sums for the user's completed handovers, and `GET /api/v1/impact/public` reflects the updated platform-wide totals.
+- [x] **PDF Receipt Generation (`FR-51`):** `GET /api/v1/impact/me/receipt.pdf?from=2026-01-01&to=2026-12-31` returns `200 OK` with `Content-Type: application/pdf` and non-empty PDF buffer.
 
 ### E2E Tests (Playwright)
-- [ ] Complete a handover -> navigate to `/donor/impact` -> verify total handovers incremented by 1 and estimated meals match the conversion table -> click "Download PDF Summary" and verify file download succeeds.
+- [x] Complete a handover -> navigate to `/donor/impact` -> verify total handovers incremented by 1 and estimated meals match the conversion table -> click "Download PDF Summary" and verify file download succeeds.
+  - _`e2e/uc-09-impact-tracking.spec.ts` (on `/impact`), plus a check that the home page shows the live totals._
