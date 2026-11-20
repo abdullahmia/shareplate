@@ -11,6 +11,7 @@ export const QUERY_KEYS = {
   SEARCH_ALERTS: ['search-alerts'] as const,
   CLAIMS: ['claims'] as const,
   CLAIM_DETAIL: (id: string) => ['claims', id] as const,
+  CLAIM_HANDOVER: (id: string) => ['claims', id, 'handover'] as const,
   NOTIFICATIONS: ['notifications'] as const,
   PUBLIC_IMPACT: ['impact', 'public'] as const,
   MY_IMPACT: ['impact', 'me'] as const,

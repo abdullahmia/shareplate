@@ -104,6 +104,7 @@ CREATE INDEX idx_handover_ledger_completed_at ON public.handover_ledger(complete
 
 ### Database
 - [ ] Write migration `0008_impact_ledger.sql` creating `handover_ledger` and `get_public_impact_stats()` RPC.
+  - _`handover_ledger` (with its RLS) already exists from Spec 06's `0006_pickup_and_handover.sql`, and `ImpactService.recordCompletedHandover` writes it on every confirmed handover. This migration only needs the RPC._
 - [ ] Seed `measurement_units` with default conversion rates (`kg`, `portions`, `trays`, `boxes`, `packets`, `liters`).
 
 ### Backend (`apps/api`)

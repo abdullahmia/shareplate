@@ -6,6 +6,7 @@ import { GlobalExceptionFilter } from './common/filters/global-exception.filter'
 import { RolesGuard } from './common/guards/roles.guard';
 import { SupabaseAuthGuard } from './common/guards/supabase-auth.guard';
 import { DatabaseModule } from './database/database.module';
+import { ClaimLifecycleJob } from './jobs/claim-lifecycle.job';
 import { ListingLifecycleJob } from './jobs/listing-lifecycle.job';
 import { RetentionJob } from './jobs/retention.job';
 import { AdminModule } from './modules/admin/admin.module';
@@ -49,6 +50,7 @@ import { UsersModule } from './modules/users/users.module';
   providers: [
     RetentionJob,
     ListingLifecycleJob,
+    ClaimLifecycleJob,
     {
       provide: APP_FILTER,
       useClass: GlobalExceptionFilter,

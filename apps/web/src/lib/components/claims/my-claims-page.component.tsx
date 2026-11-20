@@ -44,7 +44,7 @@ function ClaimCard({ claim, viewer }: { claim: Claim; viewer: 'donor' | 'recipie
     <li className="space-y-2 rounded-xl border border-slate-200 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
-          href={ROUTES.LISTING_DETAIL(claim.listing.id)}
+          href={ROUTES.CLAIM_DETAIL(claim.id)}
           className="text-base font-semibold text-slate-900 hover:underline"
         >
           {claim.listing.title}
@@ -79,6 +79,14 @@ function ClaimCard({ claim, viewer }: { claim: Claim; viewer: 'donor' | 'recipie
       <FormAlert variant="error" message={errorMsg} />
       {open && (
         <div className="flex flex-wrap gap-2">
+          {claim.status === 'accepted' && (
+            <Link
+              href={ROUTES.CLAIM_DETAIL(claim.id)}
+              className="inline-flex h-8 items-center rounded-lg bg-emerald-600 px-3 text-xs font-medium text-white hover:bg-emerald-700"
+            >
+              {viewer === 'donor' ? 'Confirm Handover' : 'Pickup & Handover Code'}
+            </Link>
+          )}
           {viewer === 'donor' && claim.status === 'claimed' && (
             <Button size="sm" disabled={accept.isPending} onClick={() => void handleAccept()}>
               Accept

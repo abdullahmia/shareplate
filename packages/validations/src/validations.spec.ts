@@ -11,6 +11,7 @@ import {
   createRatingSchema,
   registerSchema,
   updateOrganizationSchema,
+  updatePickupArrangementSchema,
   uploadOrganizationDocumentSchema,
 } from './index';
 
@@ -230,6 +231,24 @@ describe('@shareplate/validations schemas', () => {
         true,
       );
       expect(createRatingSchema.safeParse({ score: 6 }).success).toBe(false);
+    });
+  });
+
+  describe('updatePickupArrangementSchema (FR-29)', () => {
+    const valid = {
+      collectorName: 'Karim Mia',
+      collectorPhone: '+880 1722-222222',
+      estimatedArrivalAt: '2026-11-21T14:30:00+06:00',
+    };
+
+    it('accepts a collector, phone and an offset timestamp', () => {
+      expect(updatePickupArrangementSchema.safeParse(valid).success).toBe(true);
+    });
+
+    it('rejects a malformed phone, a short name or a missing time', () => {
+      expect(updatePickupArrangementSchema.safeParse({ ...valid, collectorPhone: 'call me' }).success).toBe(false);
+      expect(updatePickupArrangementSchema.safeParse({ ...valid, collectorName: 'K' }).success).toBe(false);
+      expect(updatePickupArrangementSchema.safeParse({ ...valid, estimatedArrivalAt: '' }).success).toBe(false);
     });
   });
 });

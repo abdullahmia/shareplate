@@ -42,14 +42,19 @@ export const myClaimsQuerySchema = z.object({
 
 export type MyClaimsQuery = z.infer<typeof myClaimsQuerySchema>;
 
+/**
+ * `PATCH /claims/:id/pickup-arrangement`: who collects an open claim and when (FR-29). The
+ * time is checked against the listing's pickup window by the API.
+ */
 export const updatePickupArrangementSchema = z.object({
-  collectorName: z.string().trim().min(2).max(120),
-  collectorPhone: z.string().trim().min(7).max(20),
-  estimatedArrivalAt: z.string().datetime(),
+  collectorName: z.string().trim().min(2, 'Collector name is required').max(120),
+  collectorPhone: phone('Collector phone is required'),
+  estimatedArrivalAt: z.string().datetime({ offset: true, message: 'Choose a pickup time' }),
 });
 
 export type UpdatePickupArrangementInput = z.infer<typeof updatePickupArrangementSchema>;
 
+/** `POST /claims/:id/confirm-handover`: the code the collector shows the Donor (FR-34). */
 export const confirmHandoverSchema = z.object({
   handoverCode: z
     .string()

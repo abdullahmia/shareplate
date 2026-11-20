@@ -38,6 +38,11 @@ export const ENDPOINTS = {
     ACCEPT: (id: string) => `/claims/${id}/accept`,
     DECLINE: (id: string) => `/claims/${id}/decline`,
     CANCEL: (id: string) => `/claims/${id}/cancel`,
+    BY_ID: (id: string) => `/claims/${id}`,
+    PICKUP_ARRANGEMENT: (id: string) => `/claims/${id}/pickup-arrangement`,
+    HANDOVER_DETAILS: (id: string) => `/claims/${id}/handover-details`,
+    CONFIRM_HANDOVER: (id: string) => `/claims/${id}/confirm-handover`,
+    RATINGS: (id: string) => `/claims/${id}/ratings`,
   },
   SEARCH_ALERTS: {
     BASE: '/search-alerts',
@@ -46,9 +51,6 @@ export const ENDPOINTS = {
   NOTIFICATIONS: {
     BASE: '/notifications',
     PREFERENCES: '/notifications/preferences',
-  },
-  RATINGS: {
-    BASE: '/ratings',
   },
   REPORTS: {
     BASE: '/reports',

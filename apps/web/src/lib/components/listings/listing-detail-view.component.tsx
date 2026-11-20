@@ -47,8 +47,8 @@ function RecipientClaimSection({ listing }: { listing: ListingDetail }) {
           {claim.status === 'accepted'
             ? 'The donor accepted your claim. The exact pickup address is shown below.'
             : 'The donor has been notified. You will be told as soon as they respond.'}{' '}
-          <Link href={ROUTES.CLAIMS} className="font-medium text-emerald-700 underline">
-            View my claims
+          <Link href={ROUTES.CLAIM_DETAIL(claim.id)} className="font-medium text-emerald-700 underline">
+            {claim.status === 'accepted' ? 'Pickup details & handover code' : 'View claim'}
           </Link>
         </p>
       </div>
