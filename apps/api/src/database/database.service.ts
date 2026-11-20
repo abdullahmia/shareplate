@@ -1,10 +1,11 @@
-import { Injectable, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg';
 import { loadEnvConfig } from '../config/env.config';
 
 @Injectable()
 export class DatabaseService implements OnModuleDestroy {
+  private readonly logger = new Logger(DatabaseService.name);
   private readonly pool: Pool;
   public readonly supabaseAdmin: SupabaseClient;
   private readonly supabaseUrl: string;
@@ -18,6 +19,12 @@ export class DatabaseService implements OnModuleDestroy {
       connectionString: env.DATABASE_URL,
       max: 20,
       idleTimeoutMillis: 30000,
+    });
+    // An idle client can lose its connection (e.g. the pooler drops it). pg emits that on the
+    // pool, and an unhandled 'error' event would crash the process; the pool already discards
+    // the broken client and opens a new one on the next query, so logging is enough.
+    this.pool.on('error', (error) => {
+      this.logger.warn(`Idle database connection error: ${error.message}`);
     });
 
     this.supabaseAdmin = createClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
