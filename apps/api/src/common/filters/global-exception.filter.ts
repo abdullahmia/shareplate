@@ -24,7 +24,10 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       statusCode = exception.getStatus();
       const response = exception.getResponse();
 
-      if (statusCode === HttpStatus.TOO_MANY_REQUESTS) {
+      const ownMessage =
+        typeof response === 'object' && response !== null && 'errorCode' in response;
+      // The throttler's own 429 gets a friendly message; app-raised 429s keep theirs
+      if (statusCode === HttpStatus.TOO_MANY_REQUESTS && !ownMessage) {
         errorCode = ERROR_CODES.RATE_LIMIT_EXCEEDED;
         message = 'Too many requests, please try again later';
       } else if (typeof response === 'string') {

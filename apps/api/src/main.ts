@@ -7,6 +7,7 @@ import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { MAX_DOCUMENT_SIZE_BYTES } from '@shareplate/common';
 import { AppModule } from './app.module';
+import { buildCorsOptions } from './config/cors.config';
 import { loadEnvConfig } from './config/env.config';
 
 async function bootstrap() {
@@ -22,10 +23,7 @@ async function bootstrap() {
     contentSecurityPolicy: false,
   });
 
-  await app.register(fastifyCors, {
-    origin: env.CORS_ORIGIN.split(','),
-    credentials: true,
-  });
+  await app.register(fastifyCors, buildCorsOptions(env.CORS_ORIGIN));
 
   // Upper bound for any multipart upload; routes tighten limits per file kind (NFR-10)
   await app.register(fastifyMultipart, {
