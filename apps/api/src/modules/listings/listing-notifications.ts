@@ -1,27 +1,20 @@
+import type { NotificationEventType } from '@shareplate/common';
 import type { PoolClient } from 'pg';
 
 export interface InAppNotification {
   userId: string;
-  eventType:
-    | 'listing_expired'
-    | 'claim_received'
-    | 'claim_accepted'
-    | 'claim_declined'
-    | 'claim_cancelled'
-    | 'pickup_updated'
-    | 'handover_completed'
-    | 'search_alert_match';
+  eventType: NotificationEventType;
   titleEn: string;
   titleBn: string;
   bodyEn: string;
   bodyBn: string;
-  referenceType: 'listing' | 'claim';
+  referenceType: 'listing' | 'claim' | 'organization';
   referenceId: string;
 }
 
 /**
- * Inserts in-app notifications in one statement (FR-37). Email/SMS delivery (FR-38, FR-39)
- * is dispatched by the notifications pipeline from Spec 07.
+ * Inserts in-app notifications in one statement (FR-37), inside the caller's transaction.
+ * Email and SMS follow after commit through `NotificationDeliveryService` (FR-38, FR-39).
  */
 export async function insertNotifications(
   client: Pick<PoolClient, 'query'>,

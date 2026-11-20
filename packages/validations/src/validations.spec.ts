@@ -7,6 +7,9 @@ import {
   createOrganizationSchema,
   createRecurringScheduleSchema,
   getListingTimingIssues,
+  listNotificationsQuerySchema,
+  sendClaimMessageSchema,
+  updateNotificationPreferencesSchema,
   updateListingSchema,
   createRatingSchema,
   registerSchema,
@@ -231,6 +234,30 @@ describe('@shareplate/validations schemas', () => {
         true,
       );
       expect(createRatingSchema.safeParse({ score: 6 }).success).toBe(false);
+    });
+  });
+
+  describe('Notification & message schemas (FR-37, FR-41, FR-42)', () => {
+    it('reads unreadOnly from the query string', () => {
+      expect(listNotificationsQuerySchema.parse({ unreadOnly: 'true' })).toEqual({ unreadOnly: true, page: 1, limit: 20 });
+      expect(listNotificationsQuerySchema.parse({}).unreadOnly).toBe(false);
+      expect(listNotificationsQuerySchema.safeParse({ limit: '500' }).success).toBe(false);
+    });
+
+    it('accepts known events once each, with in-app defaulting on', () => {
+      const parsed = updateNotificationPreferencesSchema.parse({
+        preferences: [{ eventType: 'claim_accepted', email: false, sms: true }],
+      });
+      expect(parsed.preferences[0]).toEqual({ eventType: 'claim_accepted', inApp: true, email: false, sms: true, webPush: false });
+      expect(updateNotificationPreferencesSchema.safeParse({ preferences: [{ eventType: 'made_up', email: true, sms: true }] }).success).toBe(false);
+      const twice = { eventType: 'claim_received', email: true, sms: false };
+      expect(updateNotificationPreferencesSchema.safeParse({ preferences: [twice, twice] }).success).toBe(false);
+    });
+
+    it('trims chat messages and rejects empty or oversized ones', () => {
+      expect(sendClaimMessageSchema.parse({ text: '  On the way  ' })).toEqual({ text: 'On the way' });
+      expect(sendClaimMessageSchema.safeParse({ text: '   ' }).success).toBe(false);
+      expect(sendClaimMessageSchema.safeParse({ text: 'x'.repeat(2001) }).success).toBe(false);
     });
   });
 

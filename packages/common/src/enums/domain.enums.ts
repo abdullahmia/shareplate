@@ -106,6 +106,27 @@ export const CLAIM_STATUSES = [
 ] as const;
 export type ClaimStatus = (typeof CLAIM_STATUSES)[number];
 
+/** Every in-app notification event (FR-37); mirrors `notifications_event_type_check`. */
+export const NOTIFICATION_EVENT_TYPES = [
+  'verification_decision',
+  'claim_received',
+  'claim_accepted',
+  'claim_declined',
+  'claim_cancelled',
+  'listing_expired',
+  'pickup_reminder_1h',
+  'pickup_updated',
+  'handover_completed',
+  'new_message',
+  'search_alert_match',
+  'moderation_warning',
+] as const;
+export type NotificationEventType = (typeof NOTIFICATION_EVENT_TYPES)[number];
+
+/** Delivery channels a user can choose per event (FR-42). In-app is always on (FR-37). */
+export const NOTIFICATION_CHANNELS = ['in_app', 'email', 'sms', 'web_push'] as const;
+export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
+
 export const SUPPORTED_LOCALES = ['en', 'bn'] as const;
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 

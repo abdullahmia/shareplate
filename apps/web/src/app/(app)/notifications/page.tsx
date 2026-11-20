@@ -1,6 +1,6 @@
 import * as React from 'react';
-import { DashboardPlaceholder } from '@/lib/components/dashboard/dashboard-placeholder.component';
+import { NotificationCenter } from '@/lib/components/notifications/notification-center.component';
 
 export default function NotificationsPage() {
-  return <DashboardPlaceholder title="Notifications" />;
+  return <NotificationCenter />;
 }

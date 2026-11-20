@@ -1,3 +1,5 @@
+import type { NotificationEventType } from '../enums/domain.enums';
+
 /**
  * File Upload Constraints (NFR-10)
  */
@@ -83,3 +85,27 @@ export const MAX_HANDOVER_CODE_ATTEMPTS = 5;
 export const MISSED_PICKUP_GRACE_MINUTES = 30;
 /** Most saved search alerts a Recipient may keep active (FR-28). */
 export const MAX_SEARCH_ALERTS_PER_RECIPIENT = 10;
+
+/**
+ * Notifications & Messaging (FR-37 to FR-42)
+ */
+/** Email is on by default for the key events of FR-38; users can change it (FR-42). */
+export const DEFAULT_EMAIL_EVENTS: readonly NotificationEventType[] = [
+  'verification_decision',
+  'claim_received',
+  'claim_accepted',
+  'handover_completed',
+];
+/** SMS is only sent for time-critical events (FR-39), and on by default for them. */
+export const SMS_ELIGIBLE_EVENTS: readonly NotificationEventType[] = [
+  'claim_accepted',
+  'pickup_reminder_1h',
+];
+/** Remind both parties this long before the pickup window opens (FR-40). */
+export const PICKUP_REMINDER_LEAD_MINUTES = 60;
+/** Claim chat stays open this long after the handover closes (FR-41). */
+export const CHAT_WINDOW_HOURS_AFTER_CLOSE = 24;
+/** Claim messages are deleted this long after the claim ends (Sec 6.3). */
+export const MESSAGE_RETENTION_DAYS = 90;
+/** Longest chat message (FR-41). */
+export const MAX_MESSAGE_LENGTH = 2000;

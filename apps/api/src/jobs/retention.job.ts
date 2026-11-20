@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { MessagesService } from '../modules/messages/messages.service';
 import { OrganizationsService } from '../modules/organizations/organizations.service';
 import { UsersService } from '../modules/users/users.service';
 
@@ -10,6 +11,7 @@ export class RetentionJob {
   constructor(
     private readonly usersService: UsersService,
     private readonly organizationsService: OrganizationsService,
+    private readonly messagesService: MessagesService,
   ) {}
 
   /**
@@ -29,6 +31,11 @@ export class RetentionJob {
     const purgedDocsCount = await this.organizationsService.purgeExpiredVerificationDocuments();
     if (purgedDocsCount > 0) {
       this.logger.log(`Purged ${purgedDocsCount} expired verification document(s).`);
+    }
+
+    const purgedMessages = await this.messagesService.purgeExpiredMessages();
+    if (purgedMessages > 0) {
+      this.logger.log(`Deleted ${purgedMessages} claim message(s) past retention (Sec 6.3).`);
     }
   }
 }

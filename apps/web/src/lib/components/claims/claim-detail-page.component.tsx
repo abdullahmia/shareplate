@@ -19,6 +19,7 @@ import { Button } from '@/lib/ui/button.ui';
 import { formatLocalDateTime } from '@/lib/utils/date.utils';
 import { extractFormErrorMessage } from '@/lib/utils/form-errors.utils';
 import { localizedName } from '@/lib/utils/localized-name.utils';
+import { ClaimChatBox } from './claim-chat-box.component';
 import { ClaimReasonDialog } from './claim-reason-dialog.component';
 import { ClaimStatusBadge } from './claim-status-badge.component';
 import { ClaimStatusStepper } from './claim-status-stepper.component';
@@ -247,6 +248,10 @@ export function ClaimDetailPage({ claimId }: { claimId: string }) {
 
       {viewer === 'donor' && claim.status === 'claimed' && <PendingClaimActions claim={claim} />}
       {viewer === 'donor' && claim.status === 'accepted' && <ExpectedCollector claim={claim} details={details} />}
+
+      {HANDOVER_STATUSES.includes(claim.status) && (
+        <ClaimChatBox claimId={claim.id} readOnly={viewer === 'admin'} />
+      )}
 
       {viewer === 'recipient' && open && <PickupArrangementForm claim={claim} />}
 

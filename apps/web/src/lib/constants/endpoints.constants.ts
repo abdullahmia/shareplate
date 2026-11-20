@@ -43,6 +43,8 @@ export const ENDPOINTS = {
     HANDOVER_DETAILS: (id: string) => `/claims/${id}/handover-details`,
     CONFIRM_HANDOVER: (id: string) => `/claims/${id}/confirm-handover`,
     RATINGS: (id: string) => `/claims/${id}/ratings`,
+    MESSAGES: (id: string) => `/claims/${id}/messages`,
+    MESSAGES_READ: (id: string) => `/claims/${id}/messages/read`,
   },
   SEARCH_ALERTS: {
     BASE: '/search-alerts',
@@ -51,6 +53,8 @@ export const ENDPOINTS = {
   NOTIFICATIONS: {
     BASE: '/notifications',
     PREFERENCES: '/notifications/preferences',
+    READ: (id: string) => `/notifications/${id}/read`,
+    READ_ALL: '/notifications/read-all',
   },
   REPORTS: {
     BASE: '/reports',
