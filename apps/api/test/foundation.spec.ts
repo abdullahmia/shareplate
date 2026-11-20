@@ -159,9 +159,33 @@ describe('Spec 01 Backend Foundation Tests', () => {
         { ...donorAccount, status: 'suspended' },
       ]);
 
-      await expect(
-        guard.canActivate(createMockContext({ headers: { authorization: 'Bearer valid-jwt' } })),
-      ).rejects.toThrow(ForbiddenException);
+      const error = await guard
+        .canActivate(createMockContext({ headers: { authorization: 'Bearer valid-jwt' } }))
+        .catch((e) => e);
+      expect(error).toBeInstanceOf(ForbiddenException);
+      // A distinct code lets the web app sign a suspended user out immediately (FR-46)
+      expect(error.getResponse()).toMatchObject({ errorCode: 'ACCOUNT_RESTRICTED' });
+    });
+
+    it('answers a token Supabase refuses as banned with the account restriction', async () => {
+      const db = {
+        query: vi.fn().mockResolvedValue({ rows: [{ status: 'suspended' }] }),
+        supabaseAdmin: {
+          auth: {
+            getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: { code: 'user_banned', status: 403 } }),
+            getClaims: vi.fn().mockResolvedValue({ data: { claims: { sub: 'user-123' } }, error: null }),
+          },
+        },
+      } as unknown as DatabaseService;
+      const reflector = { getAllAndOverride: vi.fn().mockReturnValue(false) } as unknown as Reflector;
+      const error = await new SupabaseAuthGuard(reflector, db)
+        .canActivate(createMockContext({ headers: { authorization: 'Bearer banned-jwt' } }))
+        .catch((e) => e);
+      expect(error).toBeInstanceOf(ForbiddenException);
+      expect(error.getResponse()).toMatchObject({
+        errorCode: 'ACCOUNT_RESTRICTED',
+        message: 'Your account is suspended. Contact support if you think this is a mistake.',
+      });
     });
 
     it('rejects a valid token that has no public.users account', async () => {

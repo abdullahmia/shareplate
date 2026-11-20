@@ -6,8 +6,9 @@ import * as React from 'react';
 import { ErrorState } from '@/lib/components/common/error-state.component';
 import { LoadingSkeleton } from '@/lib/components/common/loading-skeleton.component';
 import { ApiClientError } from '@/lib/config/api-error.config';
-import { apiRequest } from '@/lib/config/api.config';
+import { apiRequest, RESTRICTED_PARAM, wasSignedOutAsRestricted } from '@/lib/config/api.config';
 import { ENDPOINTS } from '@/lib/constants/endpoints.constants';
+import { ROUTES } from '@/lib/constants/routes.constants';
 import { STORAGE_KEYS } from '@/lib/constants/storage-keys.constants';
 import { localStorageService } from '@/lib/storages/local.storage';
 import { useSessionStore } from '@/lib/stores/session.store';
@@ -32,7 +33,9 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
 
     const signOut = () => {
       clearSession();
-      router.replace(getLoginRoute(pathname));
+      router.replace(
+        wasSignedOutAsRestricted() ? `${ROUTES.LOGIN}?${RESTRICTED_PARAM}=1` : getLoginRoute(pathname),
+      );
     };
 
     if (!localStorageService.getItem<string>(STORAGE_KEYS.ACCESS_TOKEN)) {
@@ -48,7 +51,8 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
       })
       .catch((error: unknown) => {
         if (cancelled) return;
-        // An expired or revoked token, or an account that may no longer sign in
+        // An expired or revoked token, or an account that may no longer sign in; a suspended
+        // or banned account is told why (FR-46)
         if (error instanceof ApiClientError && [401, 403].includes(error.statusCode)) {
           signOut();
         } else {

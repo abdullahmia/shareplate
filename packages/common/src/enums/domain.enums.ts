@@ -120,6 +120,7 @@ export const NOTIFICATION_EVENT_TYPES = [
   'new_message',
   'search_alert_match',
   'moderation_warning',
+  'report_resolved',
 ] as const;
 export type NotificationEventType = (typeof NOTIFICATION_EVENT_TYPES)[number];
 
@@ -151,3 +152,19 @@ export const RESOLUTION_ACTIONS = [
   'user_banned',
 ] as const;
 export type ResolutionAction = (typeof RESOLUTION_ACTIONS)[number];
+
+export const REPORT_TARGET_TYPES = ['user', 'listing', 'claim'] as const;
+export type ReportTargetType = (typeof REPORT_TARGET_TYPES)[number];
+
+/**
+ * What each report category may be filed against (FR-44, FR-45): a food problem concerns a
+ * listing or a claim, an inappropriate listing a listing, a fake organization a user.
+ */
+export const REPORT_CATEGORY_TARGETS: Record<ReportCategory, readonly ReportTargetType[]> = {
+  food_safety_or_quality: ['listing', 'claim'],
+  no_show: ['claim', 'user'],
+  misconduct: ['user', 'listing', 'claim'],
+  inappropriate_listing: ['listing'],
+  fake_organization: ['user'],
+  other: ['user', 'listing', 'claim'],
+};

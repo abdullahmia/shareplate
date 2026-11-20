@@ -17,4 +17,5 @@ export const NOTIFICATION_EVENT_LABELS: Record<
   search_alert_match: { en: 'Search alert match', bn: 'সার্চ অ্যালার্টের মিল', description: 'New food matches a saved search.' },
   verification_decision: { en: 'Verification decision', bn: 'যাচাইয়ের সিদ্ধান্ত', description: 'Your organization is approved or needs changes.' },
   moderation_warning: { en: 'Moderation notice', bn: 'মডারেশন নোটিশ', description: 'An administrator contacts you about a report.' },
+  report_resolved: { en: 'Report reviewed', bn: 'অভিযোগ পর্যালোচিত', description: 'A report you filed has been reviewed.' },
 };

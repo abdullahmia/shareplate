@@ -8,7 +8,7 @@ export interface InAppNotification {
   titleBn: string;
   bodyEn: string;
   bodyBn: string;
-  referenceType: 'listing' | 'claim' | 'organization';
+  referenceType: 'listing' | 'claim' | 'organization' | 'report';
   referenceId: string;
 }
 

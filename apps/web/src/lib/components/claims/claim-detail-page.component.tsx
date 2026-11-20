@@ -19,6 +19,8 @@ import { Button } from '@/lib/ui/button.ui';
 import { formatLocalDateTime } from '@/lib/utils/date.utils';
 import { extractFormErrorMessage } from '@/lib/utils/form-errors.utils';
 import { localizedName } from '@/lib/utils/localized-name.utils';
+import { RatingSummary } from '@/lib/components/profile/rating-summary.component';
+import { ReportButton } from '@/lib/components/reports/report-issue-dialog.component';
 import { ClaimChatBox } from './claim-chat-box.component';
 import { ClaimReasonDialog } from './claim-reason-dialog.component';
 import { ClaimStatusBadge } from './claim-status-badge.component';
@@ -212,6 +214,27 @@ export function ClaimDetailPage({ claimId }: { claimId: string }) {
         }
         actions={<ClaimStatusBadge status={claim.status} />}
       />
+
+      <div className="-mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+        {viewer === 'donor' ? (
+          <>
+            <RatingSummary stats={claim.organization.stats} />
+            <Link href={ROUTES.USER_PROFILE(claim.recipientId)} className="text-xs font-medium text-emerald-700 underline">
+              View organization profile
+            </Link>
+          </>
+        ) : (
+          <Link href={ROUTES.USER_PROFILE(claim.listing.donorId)} className="text-xs font-medium text-emerald-700 underline">
+            View donor profile
+          </Link>
+        )}
+        {viewer !== 'admin' && (
+          <ReportButton
+            target={{ type: 'claim', id: claim.id, label: `Claim on "${claim.listing.title}"` }}
+            defaultCategory={viewer === 'recipient' && claim.status === 'closed' ? 'food_safety_or_quality' : undefined}
+          />
+        )}
+      </div>
 
       <section aria-label="Status" className="rounded-xl border border-slate-200 bg-white p-4">
         <ClaimStatusStepper status={claim.status} wasAccepted={!!claim.acceptedAt} />

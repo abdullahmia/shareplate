@@ -1,5 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { type AuthenticatedUser, ERROR_CODES } from '@shareplate/common';
+import {
+  type AuthenticatedUser,
+  ERROR_CODES,
+  type UserRole,
+  type UserStatus,
+} from '@shareplate/common';
 import type { DeactivateAccountInput, UpdateProfileInput } from '@shareplate/validations';
 import { DatabaseService } from '../../database/database.service';
 
@@ -314,5 +319,89 @@ export class UsersService {
     }
 
     return due.rows.length;
+  }
+
+  /**
+   * A user's public profile (FR-47): name, organization and verified badge, average rating,
+   * rating count, completed handovers and recent ratings. Contact details are never shown.
+   * Admins, unverified, deactivated and anonymised accounts have no public profile.
+   */
+  async getPublicProfile(userId: string) {
+    const profile = await this.databaseService.query<{
+      id: string;
+      name: string;
+      role: UserRole;
+      status: UserStatus;
+      donor_type: string | null;
+      created_at: string | Date;
+      org_name: string | null;
+      org_type: string | null;
+      org_verified: boolean | null;
+      average_rating: number | null;
+      rating_count: number;
+      completed_handovers: number;
+    }>(
+      `SELECT u.id, u.name, u.role, u.status, u.donor_type, u.created_at,
+         o.name AS org_name, o.org_type, o.verified_badge AS org_verified,
+         s.average_rating::float8 AS average_rating, s.rating_count, s.completed_handovers
+       FROM public.users u
+       LEFT JOIN LATERAL (
+         SELECT name, org_type, verified_badge FROM public.organizations
+         WHERE owner_user_id = u.id
+         ORDER BY verified_badge DESC, created_at
+         LIMIT 1
+       ) o ON TRUE
+       CROSS JOIN LATERAL public.get_public_profile_stats(u.id) s
+       WHERE u.id = $1
+         AND u.role <> 'admin'
+         AND u.anonymized_at IS NULL
+         AND u.status NOT IN ('pending_verification', 'deactivated')`,
+      [userId],
+    );
+    const row = profile.rows[0];
+    if (!row) {
+      throw new NotFoundException({ errorCode: ERROR_CODES.NOT_FOUND, message: 'Profile not found' });
+    }
+
+    const ratings = await this.databaseService.query<{
+      score: number;
+      comment: string | null;
+      created_at: string | Date;
+      rater_name: string;
+    }>(
+      `SELECT r.score, r.comment, r.created_at,
+         COALESCE(o.name, ru.name) AS rater_name
+       FROM public.ratings r
+       JOIN public.users ru ON ru.id = r.rater_id
+       LEFT JOIN public.claims c ON c.id = r.claim_id AND c.recipient_id = r.rater_id
+       LEFT JOIN public.organizations o ON o.id = c.organization_id
+       WHERE r.rated_user_id = $1
+       ORDER BY r.created_at DESC
+       LIMIT 5`,
+      [userId],
+    );
+
+    return {
+      id: row.id,
+      name: row.name,
+      role: row.role,
+      donorType: row.donor_type,
+      available: row.status === 'active',
+      memberSince: row.created_at,
+      organization: row.org_name
+        ? { name: row.org_name, type: row.org_type, verified: row.org_verified ?? false }
+        : null,
+      stats: {
+        averageRating: row.average_rating,
+        ratingCount: row.rating_count,
+        completedHandovers: row.completed_handovers,
+      },
+      recentRatings: ratings.rows.map((rating) => ({
+        score: rating.score,
+        comment: rating.comment,
+        createdAt: rating.created_at,
+        raterName: rating.rater_name,
+      })),
+    };
   }
 }

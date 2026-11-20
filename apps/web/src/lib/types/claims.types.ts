@@ -1,5 +1,5 @@
 import type { ClaimStatus, DietaryTag, ListingStatus, PaginationMeta } from '@shareplate/common';
-import type { LocalizedRef } from './listings.types';
+import type { LocalizedRef, ProfileStats } from './listings.types';
 
 export interface Claim {
   id: string;
@@ -17,7 +17,7 @@ export interface Claim {
   createdAt: string;
   updatedAt: string;
   recipientId: string;
-  organization: { id: string; name: string; verified: boolean };
+  organization: { id: string; name: string; verified: boolean; stats?: ProfileStats };
   listing: {
     id: string;
     title: string;

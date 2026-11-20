@@ -170,7 +170,7 @@ describe('Spec 07: Notifications & Messaging Tests', () => {
       );
       const prefs = await new NotificationsService(db).getPreferences(donor);
       const byEvent = Object.fromEntries(prefs.map((p) => [p.eventType, p]));
-      expect(prefs).toHaveLength(12);
+      expect(prefs).toHaveLength(13);
       expect(byEvent.claim_received).toMatchObject({ inApp: true, email: false, smsAvailable: false });
       expect(byEvent.claim_accepted).toMatchObject({ email: true, sms: true, smsAvailable: true });
       expect(byEvent.listing_expired).toMatchObject({ email: false, sms: false });

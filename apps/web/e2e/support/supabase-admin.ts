@@ -159,10 +159,12 @@ export async function deleteTestUser(email: string): Promise<void> {
     }
   }
 
-  const { data: photos } = await supabaseAdmin.storage.from(LISTING_PHOTOS_BUCKET).list(userId);
-  const photoPaths = (photos ?? []).map((file) => `${userId}/${file.name}`);
-  if (photoPaths.length > 0) {
-    await supabaseAdmin.storage.from(LISTING_PHOTOS_BUCKET).remove(photoPaths);
+  for (const bucket of [LISTING_PHOTOS_BUCKET, 'report-evidence']) {
+    const { data: photos } = await supabaseAdmin.storage.from(bucket).list(userId);
+    const photoPaths = (photos ?? []).map((file) => `${userId}/${file.name}`);
+    if (photoPaths.length > 0) {
+      await supabaseAdmin.storage.from(bucket).remove(photoPaths);
+    }
   }
 
   const { error } = await supabaseAdmin.auth.admin.deleteUser(userId);

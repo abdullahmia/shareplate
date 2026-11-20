@@ -1,7 +1,7 @@
 # Spec 08: Ratings, Feedback and Issue Reporting
 
 **SRS Reference:** Section 3.7 (FR-43 to FR-47), Section 6.1 (Rating, Report), Section 6.2 (Data Rules), UC-06  
-**Status:** Not Started  
+**Status:** Completed  
 **Dependencies:** [02-user-management-and-auth.md](./02-user-management-and-auth.md), [06-pickup-and-handover.md](./06-pickup-and-handover.md)
 
 ---
@@ -101,6 +101,8 @@ CREATE INDEX idx_reports_status_created ON public.reports(status, created_at DES
 | `POST` | `/api/v1/reports` | Authenticated | Submit an issue report (`food_safety_or_quality`, `no_show`, `misconduct`, `inappropriate_listing`) (`FR-44`, `FR-45`). |
 | `GET` | `/api/v1/reports/my` | Authenticated | List reports submitted by the current user and their resolution status. |
 | `GET` | `/api/v1/admin/reports` | Admin | List all reports filterable by `status` and `category` (`FR-46`). |
+| `GET` | `/api/v1/admin/reports/:id` | Admin | One report with signed evidence URLs (10 min), reporter and target context (`FR-46`). |
+| `POST` | `/api/v1/admin/reports/:id/review` | Admin | Mark an open report `under_review` by this admin (`FR-46`). |
 | `POST` | `/api/v1/admin/reports/:id/resolve` | Admin | Resolve or dismiss a report, optionally executing an atomic moderation action (`warning`, `listing_removed`, `user_suspended`, `user_banned`), recording `outcome_notes` and an `audit_logs` entry (`FR-46`, `FR-56`). |
 
 ---
@@ -115,7 +117,7 @@ CREATE INDEX idx_reports_status_created ON public.reports(status, created_at DES
 - `<ReportIssueModal />` (`FR-44`, `FR-45`):
   - Accessible from any Listing page, Claim detail page, or User profile.
   - When category is `Food Quality or Safety Problem` (`FR-44`), prompts Recipient to upload photo evidence (`1–5 photos`).
-- `/admin/reports` — Admin Moderation Queue & Resolution Drawer (`FR-46`):
+- `/admin/reports` — Admin Moderation Queue, with each report reviewed on `/admin/reports/[id]` (a page rather than a drawer, like verification reviews) (`FR-46`):
   - Priority badge for `food_safety_or_quality` reports.
   - Displays reporter details, target user/listing/claim context, signed URLs for evidence photos, and resolution form (`Dismiss`, `Issue Official Warning`, `Remove Listing`, `Suspend User`, `Ban User`) with mandatory outcome notes (`UI-6`).
 
@@ -124,43 +126,43 @@ CREATE INDEX idx_reports_status_created ON public.reports(status, created_at DES
 ## 6. Implementation Todo Checklist
 
 ### Database
-- [ ] Write migration `0007_ratings_and_reports.sql` creating `ratings` and `reports` tables, plus an aggregated view or materialized columns for `average_rating` and `completed_handovers_count`.
+- [x] Write migration `0008_reports_and_moderation.sql` creating `reports`, plus the `get_public_profile_stats(user_id)` function for `average_rating`, `rating_count` and `completed_handovers` (security definer, totals only).
   - _`ratings` (with its RLS) and `POST /api/v1/claims/:id/ratings` already exist from Spec 06 (`0006_pickup_and_handover.sql`, `RatingsService.createRating`). This spec still adds `reports`, the profile aggregates (FR-47) and the report evidence bucket._
-- [ ] Configure RLS policies for `ratings`, `reports`, and the `report-evidence` Storage bucket.
+- [x] Configure RLS policies for `ratings`, `reports`, and the `report-evidence` Storage bucket.
 
 ### Backend (`apps/api`)
-- [ ] Implement `POST /api/v1/claims/:id/ratings` verifying:
+- [x] Implement `POST /api/v1/claims/:id/ratings` verifying:
   - `claim.status === 'closed'` (`Sec 6.2`).
   - `req.user.id` is either `claim.recipient_id` or `listing.donor_id`.
   - No existing rating exists for `(claim_id, req.user.id)` (`Sec 6.2`).
-- [ ] Implement `GET /api/v1/users/:id/public-profile` returning aggregated rating average and completed handover count (`FR-47`).
-- [ ] Implement `POST /api/v1/reports` and evidence upload endpoint (`FR-44`, `FR-45`).
-- [ ] Implement `POST /api/v1/admin/reports/:id/resolve` in a transaction (`FR-46`):
+- [x] Implement `GET /api/v1/users/:id/public-profile` returning aggregated rating average and completed handover count (`FR-47`).
+- [x] Implement `POST /api/v1/reports` and evidence upload endpoint (`FR-44`, `FR-45`). _Food safety reports need ≥1 photo and come from a recipient who received the food; categories must fit the target; at most 10 reports per reporter per hour._
+- [x] Implement `POST /api/v1/admin/reports/:id/resolve` in a transaction (`FR-46`):
   - Update `reports` status, `resolution_action`, `outcome_notes`, `reviewed_by`, `reviewed_at`.
-  - If action is `user_suspended` or `user_banned`, update `users.status`, revoke active sessions, and cancel open listings/claims.
+  - If action is `user_suspended` or `user_banned`, update `users.status`, revoke active sessions, and cancel open listings/claims. _Sessions are revoked with a Supabase Auth ban; the API also refuses the account on every request with `403 ACCOUNT_RESTRICTED`, which signs the web app out. Accepted quantities of a restricted recipient go back to the listings._
   - If action is `listing_removed`, set `listings.status = 'cancelled'`.
   - Write to `audit_logs` (`FR-56`) and notify the reporter and affected user (`FR-37`).
 
 ### Frontend (`apps/web`)
-- [ ] Build `<RatingModal />` and integrate it into the post-handover flow (`FR-43`).
-- [ ] Build `<PublicProfileCard />` displaying rating stars and completed handover count on listing cards and claim requests (`FR-47`).
-- [ ] Build `<ReportIssueModal />` with photo upload support for food-safety reports (`FR-44`, `FR-45`).
-- [ ] Build `/admin/reports` queue and resolution drawer with confirmation dialog (`FR-46`, `UI-6`).
+- [x] Build `<RatingModal />` and integrate it into the post-handover flow (`FR-43`). _Delivered in Spec 06 as the inline `<RatingPrompt />` both parties see on the closed claim._
+- [x] Build `<PublicProfileCard />` displaying rating stars and completed handover count on listing cards and claim requests (`FR-47`).
+- [x] Build `<ReportIssueModal />` with photo upload support for food-safety reports (`FR-44`, `FR-45`).
+- [x] Build `/admin/reports` queue and resolution drawer with confirmation dialog (`FR-46`, `UI-6`).
 
 ---
 
 ## 7. Testing & Acceptance Criteria
 
 ### Unit & Integration Tests
-- [ ] **Rating Rules (`FR-43`, `Sec 6.2`):**
+- [x] **Rating Rules (`FR-43`, `Sec 6.2`):**
   - Submitting a rating when `claim.status = 'accepted'` (not yet `closed`) returns `400 Bad Request`.
   - Submitting a valid 1–5 rating on a `closed` claim succeeds and updates the target user's average rating (`FR-47`).
   - Submitting a second rating by the same user on the same claim returns `409 Conflict`.
-- [ ] **Food Safety & General Reporting (`FR-44`, `FR-45`):**
+- [x] **Food Safety & General Reporting (`FR-44`, `FR-45`):**
   - Recipient can submit a `food_safety_or_quality` report with uploaded photo URLs.
   - Any authenticated user can submit a `no_show`, `misconduct`, or `inappropriate_listing` report.
-- [ ] **Admin Moderation (`FR-46`):**
+- [x] **Admin Moderation (`FR-46`):**
   - Admin resolving a report with `resolution_action = 'user_suspended'` updates the target user's status to `'suspended'`, blocks the suspended user from API actions (`403 Forbidden`), and logs the action in `audit_logs`.
 
 ### E2E Tests (Playwright)
-- [ ] **UC-06 Full Flow:** Recipient reports a food safety issue with a photo on a claim -> Admin opens `/admin/reports` -> views photo evidence -> issues a suspension to the offending Donor with outcome notes -> Donor is immediately blocked from posting new listings.
+- [x] **UC-06 Full Flow:** Recipient reports a food safety issue with a photo on a claim -> Admin opens `/admin/reports` -> views photo evidence -> issues a suspension to the offending Donor with outcome notes -> Donor is immediately blocked from posting new listings.

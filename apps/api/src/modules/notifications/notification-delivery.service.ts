@@ -113,7 +113,8 @@ export class NotificationDeliveryService {
   /** Sends one notification on its enabled channels; returns the channels that succeeded. */
   private async deliver(row: PendingDelivery): Promise<NotificationChannel[]> {
     const channels: NotificationChannel[] = ['in_app'];
-    if (row.user_status !== 'active') return channels;
+    // A suspended or banned user cannot sign in, so moderation notices still go by email
+    if (row.user_status !== 'active' && row.event_type !== 'moderation_warning') return channels;
 
     const defaults = defaultNotificationChannels(row.event_type);
     const wantsEmail = row.pref_email ?? defaults.email;

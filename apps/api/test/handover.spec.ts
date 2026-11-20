@@ -381,7 +381,7 @@ describe('Spec 06: Pickup & Handover Tests', () => {
     it('rejects ratings before the handover is closed, by strangers, and twice', async () => {
       const open = createDb({ claimStatus: 'accepted' });
       await expect(new RatingsService(open.db).createRating(donor, CLAIM_ID, { score: 4 })).rejects.toThrow(
-        ConflictException,
+        BadRequestException,
       );
       const closed = createDb({ claimStatus: 'closed' });
       await expect(new RatingsService(closed.db).createRating(stranger, CLAIM_ID, { score: 4 })).rejects.toThrow(

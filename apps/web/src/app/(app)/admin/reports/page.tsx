@@ -1,6 +1,6 @@
 import * as React from 'react';
-import { DashboardPlaceholder } from '@/lib/components/dashboard/dashboard-placeholder.component';
+import { ReportQueue } from '@/lib/components/admin/report-queue.component';
 
 export default function AdminReportsPage() {
-  return <DashboardPlaceholder title="Issue & Food Safety Reports" />;
+  return <ReportQueue />;
 }

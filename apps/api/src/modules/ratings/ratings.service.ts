@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -52,8 +53,8 @@ export class RatingsService {
       });
     }
     if (row.status !== 'closed') {
-      throw new ConflictException({
-        errorCode: ERROR_CODES.CONFLICT,
+      throw new BadRequestException({
+        errorCode: ERROR_CODES.VALIDATION_ERROR,
         message: 'You can rate a handover once it is complete',
       });
     }

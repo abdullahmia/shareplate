@@ -24,6 +24,8 @@ import { useUiStore } from '@/lib/stores/ui.store';
 import { formatLocalDateTime } from '@/lib/utils/date.utils';
 import { extractFormErrorMessage } from '@/lib/utils/form-errors.utils';
 import { localizedName } from '@/lib/utils/localized-name.utils';
+import { RatingSummary } from '@/lib/components/profile/rating-summary.component';
+import { ReportButton } from '@/lib/components/reports/report-issue-dialog.component';
 import { ListingActions } from './listing-actions.component';
 import { ListingStatusBadge } from './listing-status-badge.component';
 
@@ -115,11 +117,22 @@ export function ListingDetailView({ listingId, notice }: { listingId: string; no
   return (
     <div className="space-y-6">
       <PageHeader title={listing.title} subtitle={`Shared by ${listing.donorName}`} actions={<ListingStatusBadge status={listing.status} />} />
-      {listing.donorVerified && (
-        <div className="-mt-4">
-          <VerifiedBadge orgRole="donor" />
-        </div>
-      )}
+      <div className="-mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+        {listing.donorVerified && <VerifiedBadge orgRole="donor" />}
+        <RatingSummary stats={listing.donorStats} />
+        {!listing.viewer.isOwner && (
+          <Link href={ROUTES.USER_PROFILE(listing.donorId)} className="text-xs font-medium text-emerald-700 underline">
+            View donor profile
+          </Link>
+        )}
+        {!listing.viewer.canManage && (
+          <ReportButton
+            target={{ type: 'listing', id: listing.id, label: listing.title }}
+            label="Report listing"
+            defaultCategory={role === 'recipient' && listing.viewerClaim ? 'food_safety_or_quality' : undefined}
+          />
+        )}
+      </div>
       <FormAlert variant="success" message={notice ?? null} />
 
       {listing.viewer.canManage && (

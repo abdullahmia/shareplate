@@ -4,6 +4,7 @@ import Link from 'next/link';
 import * as React from 'react';
 import { TagList } from '@/lib/components/common/tag-list.component';
 import { VerifiedBadge } from '@/lib/components/organizations/verified-badge.component';
+import { RatingSummary } from '@/lib/components/profile/rating-summary.component';
 import { DIETARY_TAG_OPTIONS } from '@/lib/constants/listings.constants';
 import { ROUTES } from '@/lib/constants/routes.constants';
 import { useUiStore } from '@/lib/stores/ui.store';
@@ -54,6 +55,7 @@ export function ListingSummaryCard({ listing }: { listing: ListingSummary }) {
             </>
           )}
         </p>
+        <RatingSummary stats={listing.donorStats} />
         <p className="text-sm text-slate-800">
           {listing.remainingQuantity} {localizedName(listing.unit, locale)} ·{' '}
           {localizedName(listing.category, locale)}
