@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Get,
@@ -15,12 +14,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import {
-  type AuthenticatedUser,
-  ERROR_CODES,
-  MAX_IMAGE_SIZE_BYTES,
-  MAX_LISTING_PHOTOS,
-} from '@shareplate/common';
+import { type AuthenticatedUser, MAX_LISTING_PHOTOS } from '@shareplate/common';
 import {
   type CancelListingInput,
   cancelListingSchema,
@@ -42,7 +36,8 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Public } from '../../common/decorators/public.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
-import { ListingPhotosService, type PhotoUpload } from './listing-photos.service';
+import { readMultipartImages } from '../../common/utils/image-upload.util';
+import { ListingPhotosService } from './listing-photos.service';
 import { ListingsService } from './listings.service';
 import { RecurringListingsService } from './recurring-listings.service';
 
@@ -80,7 +75,7 @@ export class ListingsController {
     summary: 'Upload 1-5 JPG/PNG/WEBP listing photos up to 5 MB each (FR-14, NFR-10)',
   })
   async uploadPhotos(@CurrentUser() user: AuthenticatedUser, @Req() request: FastifyRequest) {
-    const uploads = await this.readPhotoUploads(request);
+    const uploads = await readMultipartImages(request, MAX_LISTING_PHOTOS);
     return this.listingPhotosService.uploadPhotos(user.id, uploads);
   }
 
@@ -200,56 +195,5 @@ export class ListingsController {
     @Param('id', new ParseUUIDPipe()) listingId: string,
   ) {
     return this.listingsService.getTemplate(user, listingId);
-  }
-
-  private async readPhotoUploads(request: FastifyRequest): Promise<PhotoUpload[]> {
-    if (!request.isMultipart()) {
-      throw new BadRequestException({
-        errorCode: ERROR_CODES.VALIDATION_ERROR,
-        message: 'Expected a multipart/form-data upload',
-      });
-    }
-
-    const uploads: PhotoUpload[] = [];
-    try {
-      const parts = request.parts({
-        limits: { fileSize: MAX_IMAGE_SIZE_BYTES, files: MAX_LISTING_PHOTOS, fields: 5 },
-      });
-      for await (const part of parts) {
-        if (part.type === 'file') {
-          uploads.push({ fileName: part.filename, buffer: await part.toBuffer() });
-        }
-      }
-    } catch (error) {
-      const code = (error as { code?: string }).code;
-      if (code === 'FST_REQ_FILE_TOO_LARGE') {
-        throw new BadRequestException({
-          errorCode: ERROR_CODES.FILE_TOO_LARGE,
-          message: 'Each photo must be 5 MB or smaller',
-        });
-      }
-      if (code === 'FST_FILES_LIMIT') {
-        throw new BadRequestException({
-          errorCode: ERROR_CODES.VALIDATION_ERROR,
-          message: `Upload at most ${MAX_LISTING_PHOTOS} photos at a time`,
-        });
-      }
-      if (code?.startsWith('FST_')) {
-        throw new BadRequestException({
-          errorCode: ERROR_CODES.VALIDATION_ERROR,
-          message: (error as Error).message,
-        });
-      }
-      throw error;
-    }
-
-    if (uploads.length === 0) {
-      throw new BadRequestException({
-        errorCode: ERROR_CODES.VALIDATION_ERROR,
-        message: 'At least one photo is required',
-        details: { files: ['At least one photo is required'] },
-      });
-    }
-    return uploads;
   }
 }

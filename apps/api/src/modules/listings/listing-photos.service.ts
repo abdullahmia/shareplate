@@ -4,28 +4,12 @@ import {
   InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
-import {
-  ALLOWED_IMAGE_MIME_TYPES,
-  detectMimeTypeFromMagicBytes,
-  ERROR_CODES,
-  MAX_LISTING_PHOTOS,
-  STORAGE_BUCKETS,
-  validateUploadedFile,
-} from '@shareplate/common';
+import { ERROR_CODES, MAX_LISTING_PHOTOS, STORAGE_BUCKETS } from '@shareplate/common';
 import { randomUUID } from 'node:crypto';
-import { stripImageMetadata } from '../../common/utils/image-metadata.util';
+import { type ImageUpload, prepareImageUpload } from '../../common/utils/image-upload.util';
 import { DatabaseService } from '../../database/database.service';
 
-export interface PhotoUpload {
-  fileName: string;
-  buffer: Buffer;
-}
-
-const IMAGE_EXTENSIONS: Record<string, string> = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-};
+export type PhotoUpload = ImageUpload;
 
 const STORED_PHOTO_NAME = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/;
 
@@ -48,12 +32,12 @@ export class ListingPhotosService {
     }
 
     // Validate every file before storing any, so a bad file does not leave partial uploads
-    const prepared = uploads.map((upload) => this.preparePhoto(upload));
+    const prepared = uploads.map((upload) => prepareImageUpload(upload));
     const storage = this.storage();
     const stored: { url: string; path: string }[] = [];
 
     for (const photo of prepared) {
-      const path = `${donorId}/${randomUUID()}.${IMAGE_EXTENSIONS[photo.mimeType]}`;
+      const path = `${donorId}/${randomUUID()}.${photo.extension}`;
       const { error } = await storage.upload(path, photo.buffer, {
         contentType: photo.mimeType,
         upsert: false,
@@ -91,33 +75,6 @@ export class ListingPhotosService {
         details: { photos: ['Photos must be uploaded through Shareplat before they are attached'] },
       });
     }
-  }
-
-  private preparePhoto(upload: PhotoUpload): { mimeType: string; buffer: Buffer } {
-    const mimeType = detectMimeTypeFromMagicBytes(upload.buffer);
-    if (!mimeType || !(ALLOWED_IMAGE_MIME_TYPES as readonly string[]).includes(mimeType)) {
-      throw new BadRequestException({
-        errorCode: ERROR_CODES.UNSUPPORTED_FILE_TYPE,
-        message: `"${upload.fileName}" is not a supported image. Allowed: JPG, PNG, WEBP`,
-      });
-    }
-
-    const sizeCheck = validateUploadedFile({ mimeType, sizeBytes: upload.buffer.length }, 'image');
-    if (!sizeCheck.valid) {
-      throw new BadRequestException({
-        errorCode: sizeCheck.errorCode,
-        message: `"${upload.fileName}": ${sizeCheck.message}`,
-      });
-    }
-
-    const buffer = stripImageMetadata(upload.buffer, mimeType);
-    if (!buffer) {
-      throw new BadRequestException({
-        errorCode: ERROR_CODES.UNSUPPORTED_FILE_TYPE,
-        message: `"${upload.fileName}" is damaged or not a valid image`,
-      });
-    }
-    return { mimeType, buffer };
   }
 
   private publicUrlPrefix(donorId: string): string {
