@@ -4,11 +4,13 @@ import Link from 'next/link';
 import * as React from 'react';
 import { PageHeader } from '@/lib/components/common/page-header.component';
 import { ROUTES } from '@/lib/constants/routes.constants';
+import { useGetMyListings } from '@/lib/services/listings/use-get-my-listings.service';
 import { useUiStore } from '@/lib/stores/ui.store';
 import { Card, CardContent, CardHeader, CardTitle } from '@/lib/ui/card.ui';
 
 export function DonorDashboard() {
   const dictionary = useUiStore((s) => s.dictionary);
+  const myListings = useGetMyListings({ tab: 'active', limit: 1 });
 
   return (
     <div className="space-y-6">
@@ -29,7 +31,11 @@ export function DonorDashboard() {
           <CardHeader>
             <CardTitle>Active Listings</CardTitle>
           </CardHeader>
-          <CardContent className="text-2xl font-bold text-slate-900">0</CardContent>
+          <CardContent className="text-2xl font-bold text-slate-900">
+            <Link href={ROUTES.LISTINGS} className="hover:underline">
+              {myListings.data?.tabCounts.active ?? '–'}
+            </Link>
+          </CardContent>
         </Card>
         <Card>
           <CardHeader>

@@ -65,23 +65,33 @@ export function detectMimeTypeFromMagicBytes(bytes: Uint8Array): string | null {
   return match?.mimeType ?? null;
 }
 
+const METERS_PER_DEGREE_LAT = 111_320;
+
 /**
- * Offsets exact coordinates by ~250 meters deterministically/pseudo-randomly
- * so public discovery maps do not leak exact residential/donor addresses (FR-17, Sec 8.3).
+ * Public, approximate coordinates for a listing so discovery maps and distance search never
+ * expose the exact pickup address (FR-17, Sec 8.3).
+ *
+ * The point is snapped to the centre of a ~`cellMeters` grid cell (default 500 m, so at most
+ * ~350 m from the real spot). Snapping is used instead of an offset because:
+ * - a fixed offset is reversible by anyone who knows it, and
+ * - a random offset leaks the address once a donor posts several listings from it, since
+ *   averaging the published points converges on the real location.
+ * Every address inside a cell maps to the same public point, which reveals nothing finer.
  */
 export function computeApproxLocation(
   lat: number,
   lng: number,
-  offsetMeters = 250,
+  cellMeters = 500,
 ): { lat: number; lng: number } {
-  const earthRadiusMeters = 6378137;
-  const dLat = (offsetMeters / earthRadiusMeters) * (180 / Math.PI);
-  const dLng =
-    (offsetMeters / (earthRadiusMeters * Math.cos((Math.PI * lat) / 180))) * (180 / Math.PI);
+  const latStep = cellMeters / METERS_PER_DEGREE_LAT;
+  const approxLat = (Math.floor(lat / latStep) + 0.5) * latStep;
+  // Longitude cells are sized at the snapped latitude so the grid is stable within a row
+  const lngStep = cellMeters / (METERS_PER_DEGREE_LAT * Math.cos((Math.PI * approxLat) / 180));
+  const approxLng = (Math.floor(lng / lngStep) + 0.5) * lngStep;
 
   return {
-    lat: Number((lat + dLat * 0.7).toFixed(6)),
-    lng: Number((lng + dLng * 0.7).toFixed(6)),
+    lat: Number(approxLat.toFixed(6)),
+    lng: Number(approxLng.toFixed(6)),
   };
 }
 

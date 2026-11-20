@@ -20,10 +20,16 @@ export const ENDPOINTS = {
     BY_ID: (id: string) => `/organizations/${id}`,
     DOCUMENTS: (id: string) => `/organizations/${id}/documents`,
   },
+  REFERENCE_DATA: '/reference-data',
   LISTINGS: {
     BASE: '/listings',
     DISCOVER: '/listings/discover',
     MY: '/listings/my',
+    PHOTOS: '/listings/photos',
+    BY_ID: (id: string) => `/listings/${id}`,
+    PAUSE: (id: string) => `/listings/${id}/pause`,
+    CANCEL: (id: string) => `/listings/${id}/cancel`,
+    TEMPLATE: (id: string) => `/listings/${id}/template`,
   },
   CLAIMS: {
     BASE: '/claims',

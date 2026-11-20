@@ -1,6 +1,7 @@
 import * as React from 'react';
-import { DashboardPlaceholder } from '@/lib/components/dashboard/dashboard-placeholder.component';
+import { EditListingPage } from '@/lib/components/listings/edit-listing-page.component';
 
-export default function EditListingPage() {
-  return <DashboardPlaceholder title="Edit Listing" />;
+export default async function EditListingRoute({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return <EditListingPage listingId={id} />;
 }

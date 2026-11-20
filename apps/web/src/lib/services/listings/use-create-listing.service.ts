@@ -5,13 +5,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/config/api.config';
 import { ENDPOINTS } from '@/lib/constants/endpoints.constants';
 import { QUERY_KEYS } from '@/lib/constants/query-keys.constants';
+import type { ListingDetail } from '@/lib/types/listings.types';
 
 export function useCreateListing() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (body: CreateListingInput) =>
-      apiRequest(ENDPOINTS.LISTINGS.BASE, {
+      apiRequest<ListingDetail>(ENDPOINTS.LISTINGS.BASE, {
         method: 'POST',
         body,
       }),

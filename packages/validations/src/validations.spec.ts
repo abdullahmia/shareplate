@@ -5,6 +5,9 @@ import {
   confirmHandoverSchema,
   createListingSchema,
   createOrganizationSchema,
+  createRecurringScheduleSchema,
+  getListingTimingIssues,
+  updateListingSchema,
   createRatingSchema,
   registerSchema,
   updateOrganizationSchema,
@@ -99,16 +102,18 @@ describe('@shareplate/validations schemas', () => {
   });
 
   describe('createListingSchema (FR-14, FR-15, NFR-22)', () => {
+    const inHours = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
     const validListing = {
       title: 'Fresh Biryani Trays',
       categoryId: '11111111-1111-4111-8111-111111111111',
       quantity: 25,
       unitId: '22222222-2222-4222-8222-222222222222',
+      dietaryTags: ['halal'],
       storageNotes: 'Kept warm in insulated containers',
-      preparedAt: '2026-11-18T10:00:00.000Z',
-      pickupWindowStart: '2026-11-18T11:00:00.000Z',
-      pickupWindowEnd: '2026-11-18T14:00:00.000Z',
-      expiresAt: '2026-11-18T16:00:00.000Z',
+      preparedAt: inHours(-1),
+      pickupWindowStart: inHours(0),
+      pickupWindowEnd: inHours(3),
+      expiresAt: inHours(5),
       areaId: '33333333-3333-4333-8333-333333333333',
       exactAddress: 'House 12, Road 5, Dhanmondi, Dhaka',
       lat: 23.7461,
@@ -125,9 +130,95 @@ describe('@shareplate/validations schemas', () => {
     it('rejects listing when pickupWindowEnd is after expiresAt', () => {
       const parsed = createListingSchema.safeParse({
         ...validListing,
-        pickupWindowEnd: '2026-11-18T18:00:00.000Z',
+        pickupWindowEnd: inHours(6),
       });
       expect(parsed.success).toBe(false);
+      expect(parsed.error?.flatten().fieldErrors.pickupWindowEnd).toContain(
+        'Pickup window must end on or before food expiry time',
+      );
+    });
+
+    it('rejects an expiry time in the past', () => {
+      const parsed = createListingSchema.safeParse({
+        ...validListing,
+        preparedAt: inHours(-5),
+        pickupWindowStart: inHours(-4),
+        pickupWindowEnd: inHours(-2),
+        expiresAt: inHours(-1),
+      });
+      expect(parsed.success).toBe(false);
+      expect(parsed.error?.flatten().fieldErrors.expiresAt).toContain(
+        'Expiry time must be in the future',
+      );
+    });
+
+    it('rejects missing safety confirmation and unknown dietary tags', () => {
+      const parsed = createListingSchema.safeParse({
+        ...validListing,
+        safetyConfirmed: false,
+        dietaryTags: ['keto'],
+      });
+      expect(parsed.success).toBe(false);
+      const errors = parsed.error?.flatten().fieldErrors;
+      expect(errors?.safetyConfirmed).toBeDefined();
+      expect(errors?.dietaryTags).toBeDefined();
+    });
+
+    it('rejects more than 5 photos', () => {
+      const photos = Array.from({ length: 6 }, (_, i) => `https://cdn.example/p${i}.jpg`);
+      expect(createListingSchema.safeParse({ ...validListing, photos }).success).toBe(false);
+    });
+  });
+
+  describe('getListingTimingIssues (FR-15)', () => {
+    it('only checks rules whose values are present', () => {
+      expect(getListingTimingIssues({ pickupWindowStart: '2030-01-01T10:00:00Z' })).toEqual([]);
+      expect(
+        getListingTimingIssues(
+          { preparedAt: '2030-01-01T12:00:00Z', expiresAt: '2030-01-01T11:00:00Z' },
+          new Date('2029-12-31T00:00:00Z'),
+        ),
+      ).toEqual([{ path: 'expiresAt', message: 'Expiry time must be after prepared-at time' }]);
+    });
+  });
+
+  describe('updateListingSchema (FR-18, NFR-22)', () => {
+    it('accepts a partial update that does not affect food safety', () => {
+      expect(updateListingSchema.safeParse({ title: 'Updated title' }).success).toBe(true);
+    });
+
+    it('requires a new safety confirmation when timing or storage changes', () => {
+      const parsed = updateListingSchema.safeParse({ storageNotes: 'Refrigerated' });
+      expect(parsed.success).toBe(false);
+      expect(parsed.error?.flatten().fieldErrors.safetyConfirmed).toBeDefined();
+      expect(
+        updateListingSchema.safeParse({ storageNotes: 'Refrigerated', safetyConfirmed: true })
+          .success,
+      ).toBe(true);
+    });
+
+    it('rejects an empty update and a half-updated pin', () => {
+      expect(updateListingSchema.safeParse({}).success).toBe(false);
+      expect(updateListingSchema.safeParse({ lat: 23.7 }).success).toBe(false);
+    });
+  });
+
+  describe('createRecurringScheduleSchema (FR-21)', () => {
+    it('normalizes days and validates time and time zone', () => {
+      const parsed = createRecurringScheduleSchema.parse({
+        templateListingId: '11111111-1111-4111-8111-111111111111',
+        days: [5, 1, 1, 3],
+        publishTime: '18:30',
+        safetyConfirmed: true,
+      });
+      expect(parsed.days).toEqual([1, 3, 5]);
+      expect(parsed.timezone).toBe('Asia/Dhaka');
+      expect(
+        createRecurringScheduleSchema.safeParse({ ...parsed, timezone: 'Mars/Olympus' }).success,
+      ).toBe(false);
+      expect(
+        createRecurringScheduleSchema.safeParse({ ...parsed, publishTime: '25:00' }).success,
+      ).toBe(false);
     });
   });
 
