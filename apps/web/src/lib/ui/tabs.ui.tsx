@@ -62,7 +62,7 @@ export function Tabs({ value, onValueChange, tabs, className, label, idPrefix }:
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={cn('inline-flex rounded-lg bg-slate-100 p-1 text-slate-600', className)}
+      className={cn('inline-flex rounded-lg bg-stone-100 p-1 text-stone-600', className)}
     >
       {tabs.map((tab) => {
         const active = tab.value === value;
@@ -79,7 +79,7 @@ export function Tabs({ value, onValueChange, tabs, className, label, idPrefix }:
             onClick={() => onValueChange(tab.value)}
             className={cn(
               'rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600',
-              active ? 'bg-white text-slate-900 shadow-sm' : 'hover:text-slate-900',
+              active ? 'bg-white text-stone-900 shadow-sm' : 'hover:text-stone-900',
             )}
           >
             {tab.label}

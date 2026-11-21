@@ -13,26 +13,26 @@ export function TableHeader({
   className,
   ...props
 }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={cn('border-b border-slate-200 bg-slate-50', className)} {...props} />;
+  return <thead className={cn('border-b border-stone-200 bg-stone-50', className)} {...props} />;
 }
 
 export function TableBody({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <tbody className={cn('divide-y divide-slate-200', className)} {...props} />;
+  return <tbody className={cn('divide-y divide-stone-200', className)} {...props} />;
 }
 
 export function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTableRowElement>) {
-  return <tr className={cn('hover:bg-slate-50/80', className)} {...props} />;
+  return <tr className={cn('hover:bg-stone-50/80', className)} {...props} />;
 }
 
 export function TableHead({ className, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) {
   return (
     <th
-      className={cn('h-10 px-4 text-left align-middle font-medium text-slate-600', className)}
+      className={cn('h-10 px-4 text-left align-middle font-medium text-stone-600', className)}
       {...props}
     />
   );
 }
 
 export function TableCell({ className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn('p-4 align-middle text-slate-800', className)} {...props} />;
+  return <td className={cn('p-4 align-middle text-stone-800', className)} {...props} />;
 }

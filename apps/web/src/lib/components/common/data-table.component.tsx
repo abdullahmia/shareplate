@@ -35,7 +35,7 @@ export function DataTable<T>({
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <div className="overflow-hidden rounded-xl border border-stone-200 bg-white">
       <Table>
         <TableHeader>
           <TableRow>

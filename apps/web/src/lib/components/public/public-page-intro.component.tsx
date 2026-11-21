@@ -9,9 +9,9 @@ export interface PublicPageIntroProps {
 /** The single `h1` and lead paragraph that open each public page (NFR-16). */
 export function PublicPageIntro({ title, lead, children }: PublicPageIntroProps) {
   return (
-    <header className="space-y-3 border-b border-slate-200 pb-8">
-      <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">{title}</h1>
-      {lead && <p className="max-w-3xl text-base leading-relaxed text-slate-700 sm:text-lg">{lead}</p>}
+    <header className="space-y-4 border-b border-stone-900/8 pb-10">
+      <h1 className="font-display text-4xl font-medium leading-tight text-stone-900 sm:text-5xl sm:tracking-[-0.02em]">{title}</h1>
+      {lead && <p className="max-w-2xl text-lg leading-8 text-stone-600">{lead}</p>}
       {children}
     </header>
   );

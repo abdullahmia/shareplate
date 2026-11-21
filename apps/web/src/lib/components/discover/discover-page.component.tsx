@@ -1,7 +1,7 @@
 'use client';
 
 import type { DietaryTag } from '@shareplate/common';
-import { BellPlus, LocateFixed } from 'lucide-react';
+import { BellPlus, Compass, LocateFixed } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import * as React from 'react';
 import { ChipToggleGroup } from '@/lib/components/common/chip-toggle-group.component';
@@ -137,19 +137,19 @@ export function DiscoverPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Discover Surplus Food"
+        title="Discover surplus food"
         subtitle="Food shared by donors near you. Exact addresses are shared once a donor accepts your claim."
         actions={
           isRecipient ? (
             <Button variant="outline" onClick={() => setAlertsOpen(true)}>
               <BellPlus className="h-4 w-4" aria-hidden="true" />
-              Save Search Alert
+              Save search alert
             </Button>
           ) : undefined
         }
       />
 
-      <section aria-label="Search location and filters" className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
+      <section aria-label="Search location and filters" className="space-y-4 rounded-xl border border-stone-200 bg-white p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="flex-1 space-y-1.5">
             <Label htmlFor="discover-area">Search near</Label>
@@ -238,7 +238,7 @@ export function DiscoverPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <ViewToggle mode={mode} onChange={setMode} />
         <div className="flex items-center gap-2">
-          <Label htmlFor="discover-sort" className="text-sm text-slate-600">
+          <Label htmlFor="discover-sort" className="text-sm text-stone-600">
             Sort
           </Label>
           <Select
@@ -266,12 +266,13 @@ export function DiscoverPage() {
         <ListingMap listings={results.data.items} center={location ?? undefined} radiusKm={location ? radiusKm : undefined} />
       ) : results.data.items.length === 0 ? (
         <EmptyState
+          icon={Compass}
           title="No food matches right now"
           description="Try a wider distance or fewer filters, or save this search to be notified when matching food is posted."
         />
       ) : (
         <>
-          <p className="text-sm text-slate-600" role="status">
+          <p className="text-sm text-stone-600" role="status">
             {results.data.meta.totalItems} listing{results.data.meta.totalItems === 1 ? '' : 's'} available
           </p>
           <ul aria-label="Available listings" className="space-y-3">

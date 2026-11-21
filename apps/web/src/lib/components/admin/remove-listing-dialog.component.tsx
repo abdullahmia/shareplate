@@ -64,10 +64,10 @@ export function RemoveListingDialog({ listing, open, onOpenChange }: RemoveListi
         />
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Keep Listing
+            Keep listing
           </Button>
           <Button variant="destructive" disabled={remove.isPending} onClick={() => void handleConfirm()}>
-            {remove.isPending ? 'Removing...' : 'Remove Listing'}
+            {remove.isPending ? 'Removing...' : 'Remove listing'}
           </Button>
         </div>
       </div>

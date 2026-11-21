@@ -3,7 +3,7 @@ import * as React from 'react';
 import { HowItWorksPage } from '@/lib/components/public/how-it-works-page.component';
 
 export const metadata: Metadata = {
-  title: 'How It Works',
+  title: 'How it works',
   description:
     'Step-by-step guides for donors and recipient organizations: list, claim and hand over food with a one-time code.',
 };

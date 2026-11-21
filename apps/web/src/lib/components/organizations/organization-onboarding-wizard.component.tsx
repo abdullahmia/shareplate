@@ -18,7 +18,7 @@ import { DocumentDropzone } from './document-dropzone.component';
 import { DocumentList } from './document-list.component';
 import { OrganizationDetailsForm } from './organization-details-form.component';
 
-const STEPS = ['Organization Details', 'Documents', 'Review & Submit'] as const;
+const STEPS = ['Organization details', 'Documents', 'Review & submit'] as const;
 
 interface PendingDocument {
   key: string;
@@ -71,10 +71,10 @@ export function OrganizationOnboardingWizard({
               'rounded-lg border px-3 py-2 text-xs font-medium sm:text-sm',
               idx === step && 'border-emerald-600 bg-emerald-50 text-emerald-800',
               idx < step && 'border-emerald-200 bg-white text-emerald-700',
-              idx > step && 'border-slate-200 bg-white text-slate-500',
+              idx > step && 'border-stone-200 bg-white text-stone-500',
             )}
           >
-            <span className="mr-1 font-semibold">{idx + 1}.</span>
+            <span className="mr-1 font-medium">{idx + 1}.</span>
             {label}
           </li>
         ))}
@@ -84,7 +84,7 @@ export function OrganizationOnboardingWizard({
         <OrganizationDetailsForm
           orgRole={orgRole}
           defaultValues={details ?? undefined}
-          submitLabel="Continue to Documents"
+          submitLabel="Continue to documents"
           onSubmit={(values) => {
             setDetails(values);
             setStep(1);
@@ -94,11 +94,11 @@ export function OrganizationOnboardingWizard({
 
       {step === 1 && (
         <FormSection
-          title="Supporting Documents"
+          title="Supporting documents"
           description={
             orgRole === 'recipient'
-              ? 'Upload your registration certificate and any other proof of your organization (FR-09).'
-              : 'Upload your trade license or another document proving your business (FR-13).'
+              ? 'Upload your registration certificate and any other proof of your organization.'
+              : 'Upload your trade license or another document proving your business.'
           }
         >
           <DocumentDropzone
@@ -126,7 +126,7 @@ export function OrganizationOnboardingWizard({
               Back
             </Button>
             <Button disabled={documents.length === 0} onClick={() => setStep(2)}>
-              Review Submission
+              Review submission
             </Button>
           </div>
         </FormSection>
@@ -134,7 +134,7 @@ export function OrganizationOnboardingWizard({
 
       {step === 2 && details && (
         <FormSection
-          title="Review & Submit"
+          title="Review & submit"
           description="Check your details. An administrator will review them and notify you of the decision."
         >
           <FormAlert variant="error" message={errorMsg} />
@@ -142,12 +142,12 @@ export function OrganizationOnboardingWizard({
             items={[
               { label: 'Name', value: details.name },
               { label: 'Type', value: ORGANIZATION_TYPE_LABELS[details.orgType] },
-              { label: 'Registration Number', value: details.registrationNumber },
-              { label: 'Contact Person', value: details.contactPersonName },
-              { label: 'Contact Phone', value: details.contactPhone },
+              { label: 'Registration number', value: details.registrationNumber },
+              { label: 'Contact person', value: details.contactPersonName },
+              { label: 'Contact phone', value: details.contactPhone },
               { label: 'Address', value: details.addressLine },
               ...(details.estimatedBeneficiaries
-                ? [{ label: 'Estimated Beneficiaries', value: details.estimatedBeneficiaries }]
+                ? [{ label: 'Estimated beneficiaries', value: details.estimatedBeneficiaries }]
                 : []),
             ]}
           />
@@ -168,7 +168,7 @@ export function OrganizationOnboardingWizard({
               Back
             </Button>
             <Button disabled={submitMutation.isPending} onClick={() => void handleSubmit()}>
-              {submitMutation.isPending ? 'Submitting...' : 'Submit for Verification'}
+              {submitMutation.isPending ? 'Submitting...' : 'Submit for verification'}
             </Button>
           </div>
         </FormSection>

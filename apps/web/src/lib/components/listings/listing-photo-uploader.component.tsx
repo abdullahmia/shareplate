@@ -47,11 +47,11 @@ export function ListingPhotoUploader({ value, onChange, onBusyChange }: ListingP
 
   const disabled = remaining <= 0 || upload.isPending;
   const buttonClass =
-    'inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-50 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-emerald-600';
+    'inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-stone-300 bg-white px-3 text-sm font-medium text-stone-800 hover:bg-stone-50 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-emerald-600';
 
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium text-slate-800">
+      <p className="text-sm font-medium text-stone-800">
         Photos (optional, up to {MAX_LISTING_PHOTOS}, max 5 MB each)
       </p>
       <div className="flex flex-wrap gap-2">
@@ -83,7 +83,7 @@ export function ListingPhotoUploader({ value, onChange, onBusyChange }: ListingP
         </label>
       </div>
       {upload.isPending && (
-        <p role="status" className="text-xs text-slate-600">
+        <p role="status" className="text-xs text-stone-600">
           Uploading photos...
         </p>
       )}

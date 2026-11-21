@@ -136,7 +136,7 @@ describe('Spec 06 Frontend Handover Tests', () => {
       const onConfirmed = vi.fn();
       renderWithClient(<HandoverConfirmDialog claim={claim()} open onOpenChange={vi.fn()} onConfirmed={onConfirmed} />);
 
-      const submit = screen.getByRole('button', { name: 'Confirm Handover' });
+      const submit = screen.getByRole('button', { name: 'Confirm handover' });
       expect(submit).toBeDisabled();
       fireEvent.paste(screen.getByLabelText('Digit 1'), { clipboardData: { getData: () => '482910' } });
       expect(screen.getByLabelText('Digit 6')).toHaveValue('0');
@@ -170,7 +170,7 @@ describe('Spec 06 Frontend Handover Tests', () => {
       );
       renderWithClient(<HandoverConfirmDialog claim={claim()} open onOpenChange={vi.fn()} />);
       fireEvent.paste(screen.getByLabelText('Digit 1'), { clipboardData: { getData: () => '000000' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Confirm Handover' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm handover' }));
       expect(await screen.findByText('Incorrect handover code. 4 attempts left.')).toBeInTheDocument();
       expect(screen.getByLabelText('Digit 1')).toHaveValue('');
     });
@@ -182,7 +182,7 @@ describe('Spec 06 Frontend Handover Tests', () => {
       vi.stubGlobal('fetch', fetchMock);
       renderWithClient(<PickupArrangementForm claim={claim()} />);
       fireEvent.change(screen.getByLabelText('Estimated arrival'), { target: { value: toDateTimeLocalValue(inHours(5)) } });
-      fireEvent.click(screen.getByRole('button', { name: 'Save Collection Details' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Save collection details' }));
       expect(await screen.findByText('Choose a time within the pickup window')).toBeInTheDocument();
       expect(fetchMock).not.toHaveBeenCalled();
     });
@@ -192,7 +192,7 @@ describe('Spec 06 Frontend Handover Tests', () => {
       vi.stubGlobal('fetch', fetchMock);
       renderWithClient(<PickupArrangementForm claim={claim()} />);
       fireEvent.change(screen.getByLabelText('Collector name'), { target: { value: 'Karim Mia' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Save Collection Details' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Save collection details' }));
 
       expect(await screen.findByText('Collection details saved. The donor can see them.')).toBeInTheDocument();
       const [url, init] = fetchMock.mock.calls[0]!;
@@ -209,11 +209,11 @@ describe('Spec 06 Frontend Handover Tests', () => {
       renderWithClient(
         <RatingPrompt claimId={CLAIM_ID} counterpartyName="Kacchi Bhai" rating={{ canRate: true, viewerRating: null }} />,
       );
-      fireEvent.click(screen.getByRole('button', { name: 'Submit Rating' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Submit rating' }));
       expect(await screen.findByText('Choose from 1 to 5 stars')).toBeInTheDocument();
 
       fireEvent.click(screen.getByRole('radio', { name: /4 stars/ }));
-      fireEvent.click(screen.getByRole('button', { name: 'Submit Rating' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Submit rating' }));
       await waitFor(() => expect(fetchMock).toHaveBeenCalled());
       expect(fetchMock.mock.calls[0]![0]).toMatch(/\/claims\/.+\/ratings$/);
       expect(JSON.parse(fetchMock.mock.calls[0]![1]!.body as string)).toEqual({ score: 4 });
@@ -228,7 +228,7 @@ describe('Spec 06 Frontend Handover Tests', () => {
         />,
       );
       expect(screen.getByLabelText('5 out of 5 stars')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Submit Rating' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Submit rating' })).not.toBeInTheDocument();
     });
   });
 
@@ -268,7 +268,7 @@ describe('Spec 06 Frontend Handover Tests', () => {
 
       expect(await screen.findByRole('heading', { name: 'Expected collector' })).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /\+8801711111111/ })).toHaveAttribute('href', 'tel:+8801711111111');
-      fireEvent.click(screen.getByRole('button', { name: 'Enter Handover Code' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Enter handover code' }));
       expect(screen.getByRole('dialog')).toHaveTextContent('Ask Rahim from Asha Shelter');
       expect(screen.queryByLabelText(/Handover code \d/)).not.toBeInTheDocument();
     });
@@ -284,7 +284,7 @@ describe('Spec 06 Frontend Handover Tests', () => {
 
       expect(await screen.findByText('Handover complete')).toBeInTheDocument();
       expect(await screen.findByRole('heading', { name: 'Rate Asha Shelter' })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Cancel Claim' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Cancel claim' })).not.toBeInTheDocument();
     });
   });
 });

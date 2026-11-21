@@ -15,8 +15,8 @@ export function ViewToggle({
       value={mode}
       onValueChange={(v) => onChange(v as 'list' | 'map')}
       tabs={[
-        { value: 'list', label: 'List View' },
-        { value: 'map', label: 'Map View' },
+        { value: 'list', label: 'List view' },
+        { value: 'map', label: 'Map view' },
       ]}
     />
   );

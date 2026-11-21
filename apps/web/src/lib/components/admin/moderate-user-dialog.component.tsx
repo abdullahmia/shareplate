@@ -79,7 +79,7 @@ export function ModerateUserDialog({ user, mode, open, onOpenChange }: ModerateU
       <div className="space-y-4">
         {isSuspend && (
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium text-slate-700">Action</legend>
+            <legend className="text-sm font-medium text-stone-700">Action</legend>
             <div className="grid grid-cols-2 gap-2">
               {(
                 [
@@ -91,11 +91,11 @@ export function ModerateUserDialog({ user, mode, open, onOpenChange }: ModerateU
                   key={option.value}
                   className={cn(
                     'flex cursor-pointer flex-col rounded-lg border p-3 text-sm',
-                    sanction === option.value ? 'border-red-400 bg-red-50' : 'border-slate-200',
+                    sanction === option.value ? 'border-red-400 bg-red-50' : 'border-stone-200',
                     option.disabled && 'cursor-not-allowed opacity-50',
                   )}
                 >
-                  <span className="flex items-center gap-2 font-medium text-slate-900">
+                  <span className="flex items-center gap-2 font-medium text-stone-900">
                     <input
                       type="radio"
                       name="sanction"
@@ -106,7 +106,7 @@ export function ModerateUserDialog({ user, mode, open, onOpenChange }: ModerateU
                     />
                     {option.label}
                   </span>
-                  <span className="mt-1 text-xs text-slate-500">{option.hint}</span>
+                  <span className="mt-1 text-xs text-stone-500">{option.hint}</span>
                 </label>
               ))}
             </div>
@@ -127,7 +127,7 @@ export function ModerateUserDialog({ user, mode, open, onOpenChange }: ModerateU
             Cancel
           </Button>
           <Button variant={isSuspend ? 'destructive' : 'default'} disabled={pending} onClick={() => void handleConfirm()}>
-            {pending ? 'Saving...' : `${verb} Account`}
+            {pending ? 'Saving...' : `${verb} account`}
           </Button>
         </div>
       </div>

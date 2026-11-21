@@ -6,8 +6,8 @@ import { ROUTES } from '@/lib/constants/routes.constants';
 import { useUiStore } from '@/lib/stores/ui.store';
 import { cn } from '@/lib/utils/cn.utils';
 
-/** Logo linking home. `light` is for dark backgrounds. */
-export function BrandMark({ variant = 'default' }: { variant?: 'default' | 'light' }) {
+/** Logo linking home. `light` is for dark backgrounds; `compact` hides the wordmark on small screens. */
+export function BrandMark({ variant = 'default', compact = false }: { variant?: 'default' | 'light'; compact?: boolean }) {
   const dictionary = useUiStore((s) => s.dictionary);
   const light = variant === 'light';
 
@@ -15,20 +15,20 @@ export function BrandMark({ variant = 'default' }: { variant?: 'default' | 'ligh
     <Link
       href={ROUTES.HOME}
       className={cn(
-        'inline-flex items-center gap-2 rounded-lg text-lg font-bold tracking-tight focus-visible:outline-none focus-visible:ring-2',
-        light ? 'text-white focus-visible:ring-white' : 'text-emerald-700 focus-visible:ring-emerald-700',
+        'inline-flex items-center gap-2.5 rounded-lg text-[17px] font-medium focus-visible:outline-none focus-visible:ring-2',
+        light ? 'text-white focus-visible:ring-white' : 'text-stone-900 focus-visible:ring-emerald-700',
       )}
     >
       <span
         aria-hidden="true"
         className={cn(
-          'flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold',
+          'flex h-7 w-7 items-center justify-center rounded-md text-xs font-medium',
           light ? 'bg-white text-emerald-800' : 'bg-emerald-700 text-white',
         )}
       >
         SP
       </span>
-      <span>{dictionary.brand.name}</span>
+      <span className={cn(compact && 'sr-only sm:not-sr-only')}>{dictionary.brand.name}</span>
     </Link>
   );
 }

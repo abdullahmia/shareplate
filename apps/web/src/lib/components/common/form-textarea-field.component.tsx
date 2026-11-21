@@ -36,7 +36,7 @@ export const FormTextareaField = React.forwardRef<HTMLTextAreaElement, FormTexta
           aria-describedby={describedBy}
         />
         {hint && (
-          <p id={hintId} className="text-xs text-slate-600">
+          <p id={hintId} className="text-xs text-stone-600">
             {hint}
           </p>
         )}

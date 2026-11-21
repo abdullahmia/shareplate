@@ -47,21 +47,21 @@ export function ClaimStatusStepper({ status, wasAccepted = false }: ClaimStatusS
           >
             <span
               className={cn(
-                'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold',
+                'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-medium',
                 done && 'border-emerald-600 bg-emerald-600 text-white',
                 current && 'border-emerald-600 bg-white text-emerald-700 ring-2 ring-emerald-100',
-                !done && !current && 'border-slate-300 bg-white text-slate-400',
+                !done && !current && 'border-stone-300 bg-white text-stone-400',
               )}
             >
               {done ? <Check className="h-4 w-4" aria-hidden="true" /> : index + 1}
             </span>
-            <span className={cn('font-medium', done || current ? 'text-slate-900' : 'text-slate-400')}>
+            <span className={cn('font-medium', done || current ? 'text-stone-900' : 'text-stone-400')}>
               {label}
               {done && <span className="sr-only"> (done)</span>}
               {current && <span className="sr-only"> (current)</span>}
             </span>
             {(index < steps.length - 1 || endLabel) && (
-              <span aria-hidden="true" className="hidden h-px w-6 bg-slate-300 sm:block" />
+              <span aria-hidden="true" className="hidden h-px w-6 bg-stone-300 sm:block" />
             )}
           </li>
         );

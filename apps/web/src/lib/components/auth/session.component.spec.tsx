@@ -86,13 +86,13 @@ describe('Session wiring (FR-03, FR-04)', () => {
 
   describe('LoginForm', () => {
     function signIn() {
-      fireEvent.change(screen.getByLabelText('Email or Phone Number'), {
+      fireEvent.change(screen.getByLabelText('Email or phone number'), {
         target: { value: recipient.email },
       });
       fireEvent.change(screen.getByLabelText('Password'), {
         target: { value: 'CorrectPassword1' },
       });
-      fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     }
 
     it('stores the session and role cookie, then opens the dashboard', async () => {

@@ -19,7 +19,7 @@ function Stars({ score }: { score: number }) {
         <Star
           key={n}
           aria-hidden="true"
-          className={cn('h-4 w-4', n <= score ? 'fill-amber-400 text-amber-400' : 'text-slate-300')}
+          className={cn('h-4 w-4', n <= score ? 'fill-amber-400 text-amber-400' : 'text-stone-300')}
         />
       ))}
     </span>
@@ -46,7 +46,7 @@ export function RatingPrompt({
 
   if (rating.viewerRating) {
     return (
-      <section aria-label="Your rating" className="space-y-1 rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-700">
+      <section aria-label="Your rating" className="space-y-1 rounded-xl border border-stone-200 bg-white p-5 text-sm text-stone-700">
         <p className="flex flex-wrap items-center gap-2">
           You rated {counterpartyName} <Stars score={rating.viewerRating.score} />
         </p>
@@ -72,7 +72,7 @@ export function RatingPrompt({
 
   return (
     <section aria-labelledby="rating-title" className="space-y-3 rounded-xl border border-amber-200 bg-white p-5">
-      <h2 id="rating-title" className="text-base font-semibold text-slate-900">
+      <h2 id="rating-title" className="text-base font-medium text-stone-900">
         Rate {counterpartyName}
       </h2>
       <form method="post" onSubmit={(e) => void submit(e)} noValidate aria-label={`Rate ${counterpartyName}`} className="space-y-3">
@@ -89,11 +89,11 @@ export function RatingPrompt({
             >
               <Star
                 aria-hidden="true"
-                className={cn('h-7 w-7', n <= score ? 'fill-amber-400 text-amber-400' : 'text-slate-300')}
+                className={cn('h-7 w-7', n <= score ? 'fill-amber-400 text-amber-400' : 'text-stone-300')}
               />
             </button>
           ))}
-          {score > 0 && <span className="ml-2 text-sm text-slate-600">{SCORE_LABELS[score - 1]}</span>}
+          {score > 0 && <span className="ml-2 text-sm text-stone-600">{SCORE_LABELS[score - 1]}</span>}
         </div>
         <FormTextareaField
           id="rating-comment"
@@ -106,7 +106,7 @@ export function RatingPrompt({
         <FormAlert variant="error" message={errorMsg} />
         <div className="flex justify-end">
           <Button type="submit" disabled={create.isPending}>
-            {create.isPending ? 'Saving...' : 'Submit Rating'}
+            {create.isPending ? 'Saving...' : 'Submit rating'}
           </Button>
         </div>
       </form>

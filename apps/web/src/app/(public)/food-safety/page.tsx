@@ -3,7 +3,7 @@ import * as React from 'react';
 import { FoodSafetyPage } from '@/lib/components/public/food-safety-page.component';
 
 export const metadata: Metadata = {
-  title: 'Food-Safety Guidelines',
+  title: 'Food-safety guidelines',
   description:
     'The rules every Shareplat donor confirms before sharing food: what can be listed, temperatures, labelling and prohibited items.',
 };

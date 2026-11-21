@@ -14,7 +14,7 @@ export function NewListingPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
-        title={templateId ? 'Repeat a Listing' : 'Post Surplus Food'}
+        title={templateId ? 'Repeat a listing' : 'Post surplus food'}
         subtitle="Three quick steps: food details, safety & timing, pickup."
       />
       <ListingWizard

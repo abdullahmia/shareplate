@@ -1,5 +1,6 @@
 'use client';
 
+import { X } from 'lucide-react';
 import * as React from 'react';
 import { cn } from '@/lib/utils/cn.utils';
 
@@ -96,21 +97,21 @@ export function Sheet({
         aria-modal="true"
         aria-labelledby={titleId}
         className={cn(
-          'h-full w-full overflow-y-auto bg-white p-6 shadow-xl',
+          'h-full w-full overflow-y-auto bg-white p-6 shadow-[0_16px_48px_rgb(0_0_0/0.16)]',
           size === 'lg' ? 'max-w-xl' : 'max-w-sm',
         )}
       >
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 id={titleId} className="text-base font-semibold text-slate-900">
+          <h2 id={titleId} className="text-base font-medium text-stone-900">
             {title}
           </h2>
           <button
             type="button"
             aria-label={closeLabel}
             onClick={() => onOpenChange(false)}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-stone-600 transition-colors duration-150 ease-calm hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
           >
-            <span aria-hidden="true">✕</span>
+            <X aria-hidden="true" strokeWidth={1.5} className="h-[18px] w-[18px]" />
           </button>
         </div>
         {children}

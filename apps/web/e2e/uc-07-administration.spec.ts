@@ -47,9 +47,9 @@ async function signIn(page: Page, email: string, password: string) {
   await page.goto('/login');
   // Wait for hydration: a click before React attaches handlers would submit the form natively
   await page.waitForLoadState('networkidle');
-  await page.getByLabel('Email or Phone Number').fill(email);
+  await page.getByLabel('Email or phone number').fill(email);
   await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Sign In' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 }
 
@@ -72,7 +72,7 @@ test('UC-07: analytics by area, new category, suspension, audit log', async ({ p
   });
 
   await test.step('The admin adds a food category, selectable at once (FR-57, NFR-19)', async () => {
-    await page.getByRole('link', { name: 'Reference Data' }).first().click();
+    await page.getByRole('link', { name: 'Reference data' }).first().click();
     await expect(page).toHaveURL(/\/admin\/reference-data$/);
     await page.getByRole('button', { name: /Add food category/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Add food category' });
@@ -97,10 +97,10 @@ test('UC-07: analytics by area, new category, suspension, audit log', async ({ p
     await row.getByRole('button', { name: `View ${flaggedName}` }).click();
 
     const drawer = page.getByRole('dialog', { name: flaggedName });
-    await drawer.getByRole('button', { name: 'Suspend or Ban' }).click();
+    await drawer.getByRole('button', { name: 'Suspend or ban' }).click();
     const confirm = page.getByRole('dialog', { name: `Suspend ${flaggedName}?` });
     await confirm.getByLabel(/Reason/).fill('Misconduct reported by a partner shelter');
-    await confirm.getByRole('button', { name: 'Suspend Account' }).click();
+    await confirm.getByRole('button', { name: 'Suspend account' }).click();
     await expect(confirm).toBeHidden();
     await expect(drawer.getByText('Suspended', { exact: true })).toBeVisible();
     await expect(drawer.getByText('Misconduct reported by a partner shelter')).toBeVisible();
@@ -111,7 +111,7 @@ test('UC-07: analytics by area, new category, suspension, audit log', async ({ p
   });
 
   await test.step('Both actions appear in the audit log (FR-56)', async () => {
-    await page.getByRole('link', { name: 'Audit Logs' }).first().click();
+    await page.getByRole('link', { name: 'Audit logs' }).first().click();
     await expect(page).toHaveURL(/\/admin\/audit-logs$/);
     const entries = page.getByRole('table', { name: 'Audit log entries' });
 

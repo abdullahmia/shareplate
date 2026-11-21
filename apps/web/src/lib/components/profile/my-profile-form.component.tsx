@@ -58,20 +58,20 @@ export function MyProfileForm() {
       <FormAlert variant="success" message={successMsg} />
 
       <FormSection
-        title="Personal & Organization Details"
-        description="Update your display name, contact phone, and preferred language (FR-05)."
+        title="Personal & organization details"
+        description="Update your display name, contact phone, and preferred language."
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FormTextField
             id="profile-name"
-            label="Full Name / Organization Name"
+            label="Full name / organization name"
             error={errors.name?.message}
             {...register('name')}
           />
 
           <FormTextField
             id="profile-phone"
-            label="Primary Phone"
+            label="Primary phone"
             placeholder="+8801711000000"
             error={errors.phone?.message}
             {...register('phone')}
@@ -79,7 +79,7 @@ export function MyProfileForm() {
 
           <FormSelectField
             id="profile-donor-type"
-            label="Donor Category"
+            label="Donor category"
             options={DONOR_TYPES.map((t) => ({
               value: t,
               label: t.charAt(0).toUpperCase() + t.slice(1),
@@ -90,7 +90,7 @@ export function MyProfileForm() {
 
           <FormSelectField
             id="profile-language"
-            label="Interface Language (UI-5)"
+            label="Interface language"
             options={[
               { value: 'en', label: 'English (EN)' },
               { value: 'bn', label: 'বাংলা (BN)' },
@@ -102,20 +102,20 @@ export function MyProfileForm() {
       </FormSection>
 
       <FormSection
-        title="Default Address & Private Contact"
+        title="Default address & private contact"
         description="Your exact street address is kept private and revealed only to a matched Recipient after a claim is accepted (NFR-12, FR-17)."
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FormTextField
             id="profile-address"
-            label="Street Address"
+            label="Street address"
             placeholder="House 12, Road 5, Dhanmondi, Dhaka"
             error={errors.addressLine?.message}
             {...register('addressLine')}
           />
           <FormTextField
             id="profile-secondary-phone"
-            label="Secondary Pickup Phone"
+            label="Secondary pickup phone"
             placeholder="+88018..."
             error={errors.secondaryPhone?.message}
             {...register('secondaryPhone')}
@@ -124,17 +124,17 @@ export function MyProfileForm() {
       </FormSection>
 
       <FormSection
-        title="Notification Preferences"
-        description="Choose email and SMS for each event (FR-42)."
+        title="Notification preferences"
+        description="Choose email and SMS for each event."
       >
-        <Link href={ROUTES.NOTIFICATION_SETTINGS} className="text-sm font-medium text-emerald-700 underline">
+        <Link href={ROUTES.NOTIFICATION_SETTINGS} className="text-sm font-medium text-stone-900 underline decoration-stone-900/30 underline-offset-4 transition-colors duration-150 ease-calm hover:decoration-stone-900">
           Manage notification settings
         </Link>
       </FormSection>
 
       <div className="flex justify-end">
         <Button type="submit" disabled={isSubmitting || updateProfileMutation.isPending}>
-          {updateProfileMutation.isPending ? 'Saving...' : 'Save Changes'}
+          {updateProfileMutation.isPending ? 'Saving...' : 'Save changes'}
         </Button>
       </div>
     </form>

@@ -1,5 +1,6 @@
 'use client';
 
+import { Check } from 'lucide-react';
 import * as React from 'react';
 import { cn } from '@/lib/utils/cn.utils';
 
@@ -19,7 +20,7 @@ export function ChipToggleGroup({ id, label, options, value, onChange, error }: 
 
   return (
     <div role="group" aria-labelledby={`${id}-label`} className="space-y-1.5">
-      <p id={`${id}-label`} className="text-sm font-medium text-slate-800">
+      <p id={`${id}-label`} className="text-sm font-medium text-stone-800">
         {label}
       </p>
       <div className="flex flex-wrap gap-2">
@@ -32,13 +33,13 @@ export function ChipToggleGroup({ id, label, options, value, onChange, error }: 
               aria-pressed={selected}
               onClick={() => toggle(option.value)}
               className={cn(
-                'min-h-9 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600',
+                'inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm transition-colors duration-150 ease-calm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600',
                 selected
-                  ? 'border-emerald-600 bg-emerald-600 text-white'
-                  : 'border-slate-300 bg-white text-slate-700 hover:border-emerald-400',
+                  ? 'border-emerald-700/30 bg-emerald-50 font-medium text-emerald-900'
+                  : 'border-stone-900/12 bg-white text-stone-700 hover:border-stone-900/20 hover:bg-stone-50',
               )}
             >
-              {selected && <span aria-hidden="true">✓ </span>}
+              {selected && <Check aria-hidden="true" strokeWidth={2} className="h-3.5 w-3.5" />}
               {option.label}
             </button>
           );

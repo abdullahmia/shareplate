@@ -30,7 +30,7 @@ export const VERIFICATION_STATUS_META: Record<
   VerificationStatus,
   { label: string; variant: NonNullable<BadgeProps['variant']> }
 > = {
-  pending: { label: 'Pending Review', variant: 'warning' },
+  pending: { label: 'Pending review', variant: 'warning' },
   info_requested: { label: 'More Information Requested', variant: 'warning' },
   rejected: { label: 'Rejected', variant: 'danger' },
   approved: { label: 'Approved', variant: 'success' },

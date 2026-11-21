@@ -64,10 +64,10 @@ export function HandoverConfirmDialog({ claim, open, onOpenChange, onConfirmed }
         <FormAlert variant="error" message={errorMsg} />
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="outline" onClick={() => close(false)}>
-            Go Back
+            Go back
           </Button>
           <Button type="submit" disabled={confirm.isPending || !complete}>
-            {confirm.isPending ? 'Confirming...' : 'Confirm Handover'}
+            {confirm.isPending ? 'Confirming...' : 'Confirm handover'}
           </Button>
         </div>
       </form>

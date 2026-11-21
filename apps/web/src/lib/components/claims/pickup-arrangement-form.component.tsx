@@ -77,8 +77,8 @@ export function PickupArrangementForm({ claim }: { claim: Claim }) {
   });
 
   return (
-    <section aria-labelledby="pickup-arrangement-title" className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
-      <h2 id="pickup-arrangement-title" className="text-base font-semibold text-slate-900">
+    <section aria-labelledby="pickup-arrangement-title" className="space-y-3 rounded-xl border border-stone-200 bg-white p-5">
+      <h2 id="pickup-arrangement-title" className="text-base font-medium text-stone-900">
         Collection details
       </h2>
       <form method="post" onSubmit={submit} noValidate aria-label="Collection details" className="space-y-4">
@@ -110,7 +110,7 @@ export function PickupArrangementForm({ claim }: { claim: Claim }) {
         <FormAlert variant="success" message={saved && !isDirty ? 'Collection details saved. The donor can see them.' : null} />
         <div className="flex justify-end">
           <Button type="submit" variant="outline" disabled={update.isPending || !isDirty}>
-            {update.isPending ? 'Saving...' : 'Save Collection Details'}
+            {update.isPending ? 'Saving...' : 'Save collection details'}
           </Button>
         </div>
       </form>

@@ -89,13 +89,13 @@ export function AuditLogExplorer() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Audit Log"
+        title="Audit log"
         subtitle="Every administrator action and verification decision, kept unchanged for at least a year."
       />
 
       <section aria-label="Filters" className="flex flex-wrap items-end gap-3">
         <div className="space-y-1.5">
-          <span className="block text-sm font-medium text-slate-700">Action</span>
+          <span className="block text-sm font-medium text-stone-700">Action</span>
           <FilterSelect
             label="Filter by action"
             value={action}
@@ -104,7 +104,7 @@ export function AuditLogExplorer() {
           />
         </div>
         <div className="space-y-1.5">
-          <span className="block text-sm font-medium text-slate-700">Target</span>
+          <span className="block text-sm font-medium text-stone-700">Target</span>
           <FilterSelect
             label="Filter by target type"
             value={targetType}
@@ -113,7 +113,7 @@ export function AuditLogExplorer() {
           />
         </div>
         <div className="space-y-1.5">
-          <span className="block text-sm font-medium text-slate-700">Administrator</span>
+          <span className="block text-sm font-medium text-stone-700">Administrator</span>
           <FilterSelect
             label="Filter by administrator"
             value={actorId}
@@ -152,7 +152,7 @@ export function AuditLogExplorer() {
         </p>
       )}
       {targetId && (
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-stone-600">
           Showing entries for one {targetType ? AUDIT_TARGET_LABELS[targetType].toLowerCase() : 'record'} only.
         </p>
       )}
@@ -165,10 +165,10 @@ export function AuditLogExplorer() {
         <EmptyState title="No audit entries" description={filtered ? 'Nothing matches these filters.' : 'Admin actions will appear here.'} />
       ) : (
         <div className={isFetching ? 'space-y-4 opacity-70 transition-opacity' : 'space-y-4'}>
-          <p className="text-sm text-slate-500" aria-live="polite">
+          <p className="text-sm text-stone-500" aria-live="polite">
             {data.meta.totalItems} entr{data.meta.totalItems === 1 ? 'y' : 'ies'}
           </p>
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <div className="overflow-hidden rounded-xl border border-stone-200 bg-white">
             <Table aria-label="Audit log entries">
               <TableHeader>
                 <TableRow>
@@ -198,41 +198,41 @@ export function AuditLogExplorer() {
                             aria-expanded={open}
                             aria-controls={`audit-details-${entry.id}`}
                             aria-label={`${open ? 'Hide' : 'Show'} details for ${meta.label}`}
-                            className="rounded p-1 text-slate-500 hover:bg-slate-100"
+                            className="rounded p-1 text-stone-500 hover:bg-stone-100"
                           >
                             {open ? <ChevronDown className="h-4 w-4" aria-hidden /> : <ChevronRight className="h-4 w-4" aria-hidden />}
                           </button>
                         </TableCell>
-                        <TableCell className="whitespace-nowrap text-slate-600">{formatLocalDateTime(entry.createdAt, locale)}</TableCell>
-                        <TableCell className="text-slate-700">{entry.actor.name}</TableCell>
+                        <TableCell className="whitespace-nowrap text-stone-600">{formatLocalDateTime(entry.createdAt, locale)}</TableCell>
+                        <TableCell className="text-stone-700">{entry.actor.name}</TableCell>
                         <TableCell>
                           <Badge variant={meta.variant} className="whitespace-nowrap">
                             {meta.label}
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          <span className="block text-xs text-slate-500">
+                          <span className="block text-xs text-stone-500">
                             {AUDIT_TARGET_LABELS[entry.targetType]}
                             {entry.metadata.type ? ` · ${entry.metadata.type}` : ''}
                           </span>
                           {href ? (
-                            <Link href={href} className="text-slate-900 hover:text-emerald-700 hover:underline">
+                            <Link href={href} className="text-stone-900 underline-offset-4 hover:underline">
                               {label}
                             </Link>
                           ) : (
-                            <span className="text-slate-900">{label}</span>
+                            <span className="text-stone-900">{label}</span>
                           )}
                         </TableCell>
-                        <TableCell className="max-w-xs text-slate-700">
+                        <TableCell className="max-w-xs text-stone-700">
                           <span className="line-clamp-2">{entry.reason ?? '—'}</span>
                         </TableCell>
                       </TableRow>
                       {open && (
-                        <TableRow id={`audit-details-${entry.id}`} className="bg-slate-50/60">
+                        <TableRow id={`audit-details-${entry.id}`} className="bg-stone-50/60">
                           <TableCell />
                           <TableCell colSpan={5}>
                             <AuditDiff metadata={entry.metadata} />
-                            {entry.ipAddress && <p className="mt-2 text-xs text-slate-400">IP address {entry.ipAddress}</p>}
+                            {entry.ipAddress && <p className="mt-2 text-xs text-stone-400">IP address {entry.ipAddress}</p>}
                           </TableCell>
                         </TableRow>
                       )}

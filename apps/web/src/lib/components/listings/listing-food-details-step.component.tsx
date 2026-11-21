@@ -102,7 +102,7 @@ export function ListingFoodDetailsStep({
         />
       </FormSection>
 
-      <FormSection title="Dietary, allergens & storage" description="Required so recipients can serve food safely (FR-16).">
+      <FormSection title="Dietary, allergens & storage" description="Required so recipients can serve food safely.">
         <Controller
           control={control}
           name="dietaryTags"
@@ -158,7 +158,7 @@ export function ListingFoodDetailsStep({
 
       <div className="flex justify-end">
         <Button type="submit" disabled={photosBusy} className="w-full sm:w-auto">
-          Continue to Safety & Timing
+          Continue to safety & timing
         </Button>
       </div>
     </form>

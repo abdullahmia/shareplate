@@ -16,36 +16,36 @@ export function AboutPage() {
     <div className="mx-auto max-w-4xl space-y-12 px-4 py-10 sm:px-6 sm:py-14">
       <PublicPageIntro title={about.title} lead={about.lead} />
 
-      <section aria-labelledby="about-mission" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 sm:p-8">
-        <h2 id="about-mission" className="text-xl font-bold text-emerald-900">
+      <section aria-labelledby="about-mission" className="rounded-[20px] bg-paper p-6 sm:p-10">
+        <h2 id="about-mission" className="text-sm font-medium text-stone-600">
           {about.missionHeading}
         </h2>
-        <p className="mt-2 text-lg leading-relaxed text-slate-800">{about.mission}</p>
+        <p className="mt-3 font-display text-2xl font-medium leading-snug text-stone-900 sm:text-[28px]">{about.mission}</p>
       </section>
 
       <section aria-labelledby="about-problem" className="space-y-3">
-        <h2 id="about-problem" className="text-2xl font-bold tracking-tight text-slate-900">
+        <h2 id="about-problem" className="font-display text-2xl font-medium text-stone-900 sm:text-[28px]">
           {about.problemHeading}
         </h2>
         {about.problem.map((paragraph) => (
-          <p key={paragraph} className="leading-relaxed text-slate-700">
+          <p key={paragraph} className="max-w-2xl text-base leading-7 text-stone-700">
             {paragraph}
           </p>
         ))}
       </section>
 
       <section aria-labelledby="about-serves" className="space-y-5">
-        <h2 id="about-serves" className="text-2xl font-bold tracking-tight text-slate-900">
+        <h2 id="about-serves" className="font-display text-2xl font-medium text-stone-900 sm:text-[28px]">
           {about.servesHeading}
         </h2>
         <ul className="grid gap-4 md:grid-cols-3">
           {about.audiences.map((audience, index) => {
             const Icon = AUDIENCE_ICONS[index] ?? Users;
             return (
-              <li key={audience.title} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <Icon aria-hidden="true" className="h-7 w-7 text-emerald-700" />
-                <h3 className="mt-3 text-lg font-semibold text-slate-900">{audience.title}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-slate-700">{audience.body}</p>
+              <li key={audience.title} className="rounded-xl border border-stone-900/8 bg-white p-6">
+                <Icon aria-hidden="true" strokeWidth={1.5} className="h-5 w-5 text-stone-500" />
+                <h3 className="mt-4 text-base font-medium text-stone-900">{audience.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-stone-600">{audience.body}</p>
               </li>
             );
           })}
@@ -53,24 +53,24 @@ export function AboutPage() {
       </section>
 
       <section aria-labelledby="about-principles" className="space-y-5">
-        <h2 id="about-principles" className="text-2xl font-bold tracking-tight text-slate-900">
+        <h2 id="about-principles" className="font-display text-2xl font-medium text-stone-900 sm:text-[28px]">
           {about.principlesHeading}
         </h2>
-        <dl className="grid gap-4 sm:grid-cols-2">
+        <dl className="grid gap-x-8 gap-y-8 sm:grid-cols-2">
           {about.principles.map((principle) => (
-            <div key={principle.title} className="rounded-xl bg-slate-100 p-5">
-              <dt className="font-semibold text-slate-900">{principle.title}</dt>
-              <dd className="mt-1 text-sm leading-relaxed text-slate-700">{principle.body}</dd>
+            <div key={principle.title} className="border-t border-stone-900/12 pt-5">
+              <dt className="font-medium text-stone-900">{principle.title}</dt>
+              <dd className="mt-2 text-sm leading-6 text-stone-600">{principle.body}</dd>
             </div>
           ))}
         </dl>
       </section>
 
-      <section aria-labelledby="about-cta" className="space-y-4 border-t border-slate-200 pt-10 text-center">
-        <h2 id="about-cta" className="text-2xl font-bold tracking-tight text-slate-900">
+      <section aria-labelledby="about-cta" className="flex flex-col gap-6 rounded-[20px] bg-paper p-6 sm:p-10 lg:flex-row lg:items-center lg:justify-between">
+        <h2 id="about-cta" className="font-display text-2xl font-medium text-stone-900 sm:text-[28px]">
           {about.ctaHeading}
         </h2>
-        <RegisterCtas />
+        <RegisterCtas className="flex flex-col gap-3 sm:flex-row" />
       </section>
     </div>
   );

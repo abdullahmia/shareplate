@@ -85,7 +85,7 @@ describe('Spec 03 Frontend Organization Verification Tests', () => {
 
     renderWithProviders(<RecipientDashboard />, client);
 
-    const claimButton = screen.getByRole('button', { name: 'Claim Food' });
+    const claimButton = screen.getByRole('button', { name: 'Claim food' });
     expect(claimButton).toBeDisabled();
     expect(claimButton).toHaveAccessibleDescription(/claiming food stays disabled/i);
   });
@@ -100,7 +100,7 @@ describe('Spec 03 Frontend Organization Verification Tests', () => {
 
     renderWithProviders(<RecipientDashboard />, client);
 
-    expect(screen.queryByRole('button', { name: 'Claim Food' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Claim food' })).not.toBeInTheDocument();
     expect(screen.getByText('Verified')).toBeInTheDocument();
     expect(screen.getByText(/you can now claim food/i)).toBeInTheDocument();
   });
@@ -134,7 +134,7 @@ describe('Spec 03 Frontend Organization Verification Tests', () => {
     await waitFor(() => {
       expect(screen.getByText('Organization name is required')).toBeInTheDocument();
     });
-    expect(screen.queryByText('Supporting Documents')).not.toBeInTheDocument();
+    expect(screen.queryByText('Supporting documents')).not.toBeInTheDocument();
   });
 
   it('requires a reason before rejecting and does not call the API without one (FR-10)', async () => {

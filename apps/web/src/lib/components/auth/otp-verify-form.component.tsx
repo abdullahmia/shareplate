@@ -1,7 +1,7 @@
 'use client';
 
 import { verifyOtpSchema, type VerifyOtpInput } from '@shareplate/validations';
-import { ArrowLeft, AtSign, MailCheck, RotateCw } from 'lucide-react';
+import { ArrowLeft, AtSign, RotateCw } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
@@ -115,12 +115,11 @@ export function OtpVerifyForm({ defaultIdentifier = '', onVerified }: OtpVerifyF
   return (
     <div>
       <AuthHeader
-        icon={MailCheck}
         title="Check your inbox"
         description={
           identifier.trim() ? (
             <>
-              Enter the 6-digit code we sent to <span className="font-semibold text-slate-900">{identifier}</span> to
+              Enter the 6-digit code we sent to <span className="font-medium text-stone-900">{identifier}</span> to
               activate your account.
             </>
           ) : (
@@ -129,13 +128,13 @@ export function OtpVerifyForm({ defaultIdentifier = '', onVerified }: OtpVerifyF
         }
       />
 
-      <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="animate-pop-in space-y-6 [animation-delay:200ms]">
+      <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
         <FormAlert variant="error" message={serverError} />
         <FormAlert variant="success" message={infoMessage} />
 
         <FormTextField
           id="otp-identifier"
-          label="Email or Phone Number"
+          label="Email or phone number"
           placeholder="you@example.com or +88017..."
           autoComplete="username"
           startIcon={<AtSign />}
@@ -145,7 +144,7 @@ export function OtpVerifyForm({ defaultIdentifier = '', onVerified }: OtpVerifyF
         />
 
         <div className="space-y-2">
-          <Label htmlFor="otp-code">6-Digit Verification Code (OTP)</Label>
+          <Label htmlFor="otp-code">6-digit verification code</Label>
           <div className="relative">
             {/* Visual boxes; the real input sits invisibly on top so typing, paste and autofill just work */}
             <div aria-hidden="true" className="grid grid-cols-6 gap-2 sm:gap-3">
@@ -156,13 +155,13 @@ export function OtpVerifyForm({ defaultIdentifier = '', onVerified }: OtpVerifyF
                   <div
                     key={index}
                     className={cn(
-                      'flex h-14 items-center justify-center rounded-xl border-2 font-display text-2xl font-bold transition duration-150 sm:h-16',
-                      char ? 'border-emerald-500 bg-emerald-50 text-emerald-900' : 'border-slate-200 bg-slate-50/60 text-slate-900',
-                      active && 'scale-105 border-emerald-500 bg-white ring-4 ring-emerald-500/15',
-                      errors.code && !char && 'border-red-300 bg-red-50/40',
+                      'flex h-14 items-center justify-center rounded-lg border bg-white font-mono text-2xl font-medium tabular-nums text-stone-900 shadow-[inset_0_-2px_0_rgb(28_25_23/0.06)] transition-colors duration-150 ease-calm sm:h-16',
+                      char ? 'border-stone-900/20' : 'border-stone-900/12',
+                      active && 'border-emerald-600 ring-2 ring-emerald-600/25',
+                      errors.code && !char && 'border-red-400',
                     )}
                   >
-                    {char ?? (active ? <span className="h-6 w-0.5 animate-pulse rounded bg-emerald-600" /> : null)}
+                    {char ?? (active ? <span className="h-6 w-px bg-emerald-700" /> : null)}
                   </div>
                 );
               })}
@@ -199,18 +198,18 @@ export function OtpVerifyForm({ defaultIdentifier = '', onVerified }: OtpVerifyF
           loadingLabel="Verifying..."
           disabled={isSubmitting || verifyOtpMutation.isPending}
         >
-          Verify & Activate Account
+          Verify & activate account
         </AuthSubmitButton>
 
-        <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-slate-600">
+        <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-stone-600">
           <span>Didn&apos;t get a code?</span>
           <button
             type="button"
             disabled={resendOtpMutation.isPending || cooldown.seconds > 0}
             onClick={() => void handleResend()}
-            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:bg-transparent"
+            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-medium text-stone-900 transition-colors duration-150 ease-calm hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:cursor-not-allowed disabled:text-stone-400 disabled:hover:bg-transparent"
           >
-            <RotateCw aria-hidden="true" className={cn('h-3.5 w-3.5', resendOtpMutation.isPending && 'animate-spin')} />
+            <RotateCw aria-hidden="true" strokeWidth={1.5} className={cn('h-3.5 w-3.5', resendOtpMutation.isPending && 'animate-spin')} />
             {resendOtpMutation.isPending
               ? 'Sending...'
               : cooldown.seconds > 0

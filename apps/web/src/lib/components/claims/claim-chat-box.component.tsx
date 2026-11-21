@@ -95,9 +95,9 @@ export function ClaimChatBox({ claimId, readOnly = false }: { claimId: string; r
     data?.participants.recipient.id === senderId ? data.participants.recipient.name : data?.participants.donor.name;
 
   return (
-    <section aria-labelledby="claim-chat-title" className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
-      <h2 id="claim-chat-title" className="flex items-center gap-2 text-base font-semibold text-slate-900">
-        <MessageSquare className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+    <section aria-labelledby="claim-chat-title" className="space-y-3 rounded-xl border border-stone-200 bg-white p-5">
+      <h2 id="claim-chat-title" className="flex items-center gap-2 text-base font-medium text-stone-900">
+        <MessageSquare strokeWidth={1.5} className="h-4 w-4 text-stone-500" aria-hidden="true" />
         Chat
       </h2>
 
@@ -107,7 +107,7 @@ export function ClaimChatBox({ claimId, readOnly = false }: { claimId: string; r
         </p>
       )}
       {(expired || data?.chat.canSend === false) && (
-        <p role="status" className="rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-700">
+        <p role="status" className="rounded-lg bg-stone-100 px-3 py-2 text-xs text-stone-700">
           This chat is closed. Messages are kept for 90 days.
         </p>
       )}
@@ -115,7 +115,7 @@ export function ClaimChatBox({ claimId, readOnly = false }: { claimId: string; r
       {isLoading ? (
         <LoadingSkeleton rows={2} />
       ) : count === 0 ? (
-        <p className="text-sm text-slate-500">No messages yet. Use the chat to coordinate the pickup.</p>
+        <p className="text-sm text-stone-500">No messages yet. Use the chat to coordinate the pickup.</p>
       ) : (
         <ol ref={listRef} aria-label="Messages" aria-live="polite" className="max-h-80 space-y-2 overflow-y-auto pr-1">
           {data!.items.map((message) => (
@@ -123,12 +123,12 @@ export function ClaimChatBox({ claimId, readOnly = false }: { claimId: string; r
               <div
                 className={cn(
                   'max-w-[80%] rounded-2xl px-3 py-2 text-sm',
-                  message.mine ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-900',
+                  message.mine ? 'bg-emerald-600 text-white' : 'bg-stone-100 text-stone-900',
                 )}
               >
-                {!message.mine && <p className="text-xs font-semibold text-slate-600">{nameOf(message.senderId)}</p>}
+                {!message.mine && <p className="text-xs font-medium text-stone-600">{nameOf(message.senderId)}</p>}
                 <p className="whitespace-pre-wrap break-words">{message.text}</p>
-                <p className={cn('mt-0.5 text-[10px]', message.mine ? 'text-emerald-100' : 'text-slate-500')}>
+                <p className={cn('mt-0.5 text-[10px]', message.mine ? 'text-emerald-100' : 'text-stone-500')}>
                   {formatLocalDateTime(message.sentAt, locale)}
                 </p>
               </div>
@@ -155,7 +155,7 @@ export function ClaimChatBox({ claimId, readOnly = false }: { claimId: string; r
               }
             }}
             placeholder="Write a message"
-            className="min-h-10 flex-1 resize-none rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+            className="min-h-10 flex-1 resize-none rounded-lg border border-stone-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
           />
           <Button type="submit" disabled={send.isPending || !text.trim()} aria-label="Send message">
             <Send className="h-4 w-4" aria-hidden="true" />

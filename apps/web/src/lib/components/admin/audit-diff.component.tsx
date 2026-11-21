@@ -31,7 +31,7 @@ export function AuditDiff({ metadata }: { metadata: AuditLogEntry['metadata'] })
   const facts = Object.entries(metadata).filter(([key]) => !HIDDEN_KEYS.has(key));
 
   if (fields.length === 0 && facts.length === 0) {
-    return <p className="text-sm text-slate-500">No further details were recorded.</p>;
+    return <p className="text-sm text-stone-500">No further details were recorded.</p>;
   }
 
   return (
@@ -39,7 +39,7 @@ export function AuditDiff({ metadata }: { metadata: AuditLogEntry['metadata'] })
       {fields.length > 0 && (
         <table className="w-full text-left text-sm" aria-label="Changes">
           <thead>
-            <tr className="text-xs text-slate-500">
+            <tr className="text-xs text-stone-500">
               <th scope="col" className="py-1 pr-3 font-medium">
                 Field
               </th>
@@ -51,16 +51,16 @@ export function AuditDiff({ metadata }: { metadata: AuditLogEntry['metadata'] })
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-stone-100">
             {fields.map((field) => (
               <tr key={field}>
-                <th scope="row" className="py-1.5 pr-3 font-medium text-slate-700">
+                <th scope="row" className="py-1.5 pr-3 font-medium text-stone-700">
                   {humanizeKey(field)}
                 </th>
-                <td className="break-all py-1.5 pr-3 text-slate-500 line-through decoration-slate-300">
+                <td className="break-all py-1.5 pr-3 text-stone-500 line-through decoration-stone-300">
                   {formatValue(before[field])}
                 </td>
-                <td className="break-all py-1.5 text-slate-900">{formatValue(after[field])}</td>
+                <td className="break-all py-1.5 text-stone-900">{formatValue(after[field])}</td>
               </tr>
             ))}
           </tbody>
@@ -70,8 +70,8 @@ export function AuditDiff({ metadata }: { metadata: AuditLogEntry['metadata'] })
         <dl className="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
           {facts.map(([key, value]) => (
             <div key={key} className="flex gap-2">
-              <dt className="text-slate-500">{humanizeKey(key)}:</dt>
-              <dd className="break-all text-slate-900">{formatValue(value)}</dd>
+              <dt className="text-stone-500">{humanizeKey(key)}:</dt>
+              <dd className="break-all text-stone-900">{formatValue(value)}</dd>
             </div>
           ))}
         </dl>

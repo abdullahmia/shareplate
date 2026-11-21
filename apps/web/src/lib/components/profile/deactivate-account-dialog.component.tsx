@@ -45,7 +45,7 @@ export function DeactivateAccountDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Deactivate Your Account?"
+      title="Deactivate your account?"
       description="Deactivating your account will immediately sign you out and cancel any open listings or pending claims."
     >
       <div className="space-y-4">
@@ -71,8 +71,7 @@ export function DeactivateAccountDialog({
             className="mt-0.5 h-4 w-4 rounded border-red-300 text-red-600 focus:ring-red-600"
           />
           <span>
-            Also request permanent deletion/anonymization of my personal data within 30 days
-            (NFR-14). Historical anonymous handover counts will be preserved for platform audit.
+            Also request permanent deletion/anonymization of my personal data within 30 days. Historical anonymous handover counts will be preserved for platform audit.
           </span>
         </label>
 
@@ -85,7 +84,7 @@ export function DeactivateAccountDialog({
             disabled={deactivateMutation.isPending}
             onClick={() => void handleConfirm()}
           >
-            {deactivateMutation.isPending ? 'Deactivating...' : 'Confirm Deactivation'}
+            {deactivateMutation.isPending ? 'Deactivating...' : 'Confirm deactivation'}
           </Button>
         </div>
       </div>

@@ -12,7 +12,7 @@ export function MyProfile() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="My Profile & Account Settings"
+        title="My profile and account settings"
         subtitle="Manage your profile, private address, notification preferences, and account privacy."
       />
 
@@ -21,8 +21,8 @@ export function MyProfile() {
       <section className="rounded-xl border border-red-200 bg-red-50/50 p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-base font-semibold text-red-900">
-              Deactivate Account &amp; Data Deletion (FR-07)
+            <h2 className="text-base font-medium text-red-900">
+              Deactivate account and delete data
             </h2>
             <p className="mt-0.5 text-xs text-red-700">
               Temporarily deactivate your account or request permanent anonymization of your
@@ -30,7 +30,7 @@ export function MyProfile() {
             </p>
           </div>
           <Button variant="destructive" size="sm" onClick={() => setDeactivateOpen(true)}>
-            Deactivate Account
+            Deactivate account
           </Button>
         </div>
       </section>

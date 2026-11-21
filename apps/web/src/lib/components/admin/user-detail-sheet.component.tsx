@@ -58,12 +58,12 @@ export function UserDetailSheet({ userId, onClose }: UserDetailSheetProps) {
             <div className="flex flex-wrap gap-2">
               {canSanction && (
                 <Button variant="destructive" size="sm" onClick={() => setMode('suspend')}>
-                  {user.status === 'suspended' ? 'Ban Account' : 'Suspend or Ban'}
+                  {user.status === 'suspended' ? 'Ban account' : 'Suspend or ban'}
                 </Button>
               )}
               {restricted && (
                 <Button size="sm" onClick={() => setMode('reactivate')}>
-                  Reactivate Account
+                  Reactivate account
                 </Button>
               )}
             </div>
@@ -80,19 +80,19 @@ export function UserDetailSheet({ userId, onClose }: UserDetailSheetProps) {
 
           {user.organization && (
             <section aria-labelledby="user-org-title" className="space-y-2">
-              <h3 id="user-org-title" className="text-sm font-semibold text-slate-900">
+              <h3 id="user-org-title" className="text-sm font-medium text-stone-900">
                 Organization
               </h3>
-              <div className="rounded-lg border border-slate-200 p-3 text-sm">
+              <div className="rounded-lg border border-stone-200 p-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Link href={ROUTES.ADMIN.VERIFICATION_DETAIL(user.organization.id)} className="font-medium text-slate-900 hover:text-emerald-700 hover:underline">
+                  <Link href={ROUTES.ADMIN.VERIFICATION_DETAIL(user.organization.id)} className="font-medium text-stone-900 underline-offset-4 hover:underline">
                     {user.organization.name}
                   </Link>
                   <Badge variant={VERIFICATION_STATUS_META[user.organization.verificationStatus].variant}>
                     {VERIFICATION_STATUS_META[user.organization.verificationStatus].label}
                   </Badge>
                 </div>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-stone-500">
                   Reg. No. {user.organization.registrationNumber}
                   {user.organization.areaName ? ` · ${user.organization.areaName}` : ''}
                 </p>
@@ -101,7 +101,7 @@ export function UserDetailSheet({ userId, onClose }: UserDetailSheetProps) {
           )}
 
           <section aria-labelledby="user-activity-title" className="space-y-2">
-            <h3 id="user-activity-title" className="text-sm font-semibold text-slate-900">
+            <h3 id="user-activity-title" className="text-sm font-medium text-stone-900">
               Activity
             </h3>
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -116,29 +116,29 @@ export function UserDetailSheet({ userId, onClose }: UserDetailSheetProps) {
                 { label: 'Reports filed', value: formatNumber(user.stats.reportsFiled, locale) },
                 { label: 'Reports against', value: formatNumber(user.stats.reportsAgainst, locale) },
               ].map((stat) => (
-                <div key={stat.label} className="rounded-lg bg-slate-50 p-3">
-                  <dt className="text-xs text-slate-500">{stat.label}</dt>
-                  <dd className="mt-0.5 text-sm font-medium tabular-nums text-slate-900">{stat.value}</dd>
+                <div key={stat.label} className="rounded-lg bg-stone-50 p-3">
+                  <dt className="text-xs text-stone-500">{stat.label}</dt>
+                  <dd className="mt-0.5 text-sm font-medium tabular-nums text-stone-900">{stat.value}</dd>
                 </div>
               ))}
             </dl>
           </section>
 
           <section aria-labelledby="user-reports-title" className="space-y-2">
-            <h3 id="user-reports-title" className="text-sm font-semibold text-slate-900">
+            <h3 id="user-reports-title" className="text-sm font-medium text-stone-900">
               Reports against this user
             </h3>
             {user.recentReports.length === 0 ? (
-              <p className="text-sm text-slate-500">No reports.</p>
+              <p className="text-sm text-stone-500">No reports.</p>
             ) : (
-              <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+              <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200">
                 {user.recentReports.map((report) => (
                   <li key={report.id} className="flex items-center justify-between gap-3 p-3 text-sm">
                     <span className="min-w-0">
-                      <Link href={ROUTES.ADMIN.REPORT_DETAIL(report.id)} className="font-medium text-slate-900 hover:text-emerald-700 hover:underline">
+                      <Link href={ROUTES.ADMIN.REPORT_DETAIL(report.id)} className="font-medium text-stone-900 underline-offset-4 hover:underline">
                         {REPORT_CATEGORY_LABELS[report.category as ReportCategory] ?? report.category}
                       </Link>
-                      <span className="block text-xs text-slate-500">
+                      <span className="block text-xs text-stone-500">
                         by {report.reporterName} · {formatLocalDateTime(report.createdAt, locale)}
                       </span>
                     </span>
@@ -153,28 +153,28 @@ export function UserDetailSheet({ userId, onClose }: UserDetailSheetProps) {
 
           <section aria-labelledby="user-actions-title" className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <h3 id="user-actions-title" className="text-sm font-semibold text-slate-900">
+              <h3 id="user-actions-title" className="text-sm font-medium text-stone-900">
                 Admin actions
               </h3>
-              <Link href={`${ROUTES.ADMIN.AUDIT_LOGS}?targetId=${user.id}`} className="text-xs font-medium text-emerald-700 hover:underline">
+              <Link href={`${ROUTES.ADMIN.AUDIT_LOGS}?targetId=${user.id}`} className="text-xs font-medium text-stone-900 underline decoration-stone-900/30 underline-offset-4 transition-colors duration-150 ease-calm hover:decoration-stone-900">
                 Full audit trail
               </Link>
             </div>
             {user.recentActions.length === 0 ? (
-              <p className="text-sm text-slate-500">No admin actions yet.</p>
+              <p className="text-sm text-stone-500">No admin actions yet.</p>
             ) : (
               <ul className="space-y-2">
                 {user.recentActions.map((entry) => {
                   const meta = auditActionMeta(entry.action);
                   return (
-                    <li key={entry.id} className="rounded-lg border border-slate-200 p-3 text-sm">
+                    <li key={entry.id} className="rounded-lg border border-stone-200 p-3 text-sm">
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge variant={meta.variant}>{meta.label}</Badge>
-                        <span className="text-xs text-slate-500">
+                        <span className="text-xs text-stone-500">
                           {entry.actorName} · {formatLocalDateTime(entry.createdAt, locale)}
                         </span>
                       </div>
-                      {entry.reason && <p className="mt-1.5 text-slate-700">{entry.reason}</p>}
+                      {entry.reason && <p className="mt-1.5 text-stone-700">{entry.reason}</p>}
                     </li>
                   );
                 })}

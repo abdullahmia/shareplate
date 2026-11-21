@@ -41,7 +41,7 @@ function RecipientClaimSection({ listing }: { listing: ListingDetail }) {
   let body: React.ReactNode;
   if (openClaim) {
     body = (
-      <div role="status" className="space-y-2 text-sm text-slate-700">
+      <div role="status" className="space-y-2 text-sm text-stone-700">
         <p className="flex flex-wrap items-center gap-2">
           You claimed {claim.quantity} {localizedName(listing.unit, locale)}. <ClaimStatusBadge status={claim.status} />
         </p>
@@ -49,14 +49,14 @@ function RecipientClaimSection({ listing }: { listing: ListingDetail }) {
           {claim.status === 'accepted'
             ? 'The donor accepted your claim. The exact pickup address is shown below.'
             : 'The donor has been notified. You will be told as soon as they respond.'}{' '}
-          <Link href={ROUTES.CLAIM_DETAIL(claim.id)} className="font-medium text-emerald-700 underline">
+          <Link href={ROUTES.CLAIM_DETAIL(claim.id)} className="font-medium text-stone-900 underline decoration-stone-900/30 underline-offset-4 transition-colors duration-150 ease-calm hover:decoration-stone-900">
             {claim.status === 'accepted' ? 'Pickup details & handover code' : 'View claim'}
           </Link>
         </p>
       </div>
     );
   } else if (listing.status !== 'listed' || listing.remainingQuantity <= 0) {
-    body = <p className="text-sm text-slate-600">This listing is no longer open for claims.</p>;
+    body = <p className="text-sm text-stone-600">This listing is no longer open for claims.</p>;
   } else if (organization.isLoading) {
     body = null;
   } else if (organization.data?.verificationStatus !== 'approved') {
@@ -77,11 +77,11 @@ function RecipientClaimSection({ listing }: { listing: ListingDetail }) {
 
   return (
     <section aria-labelledby="claim-section-title" className="space-y-3 rounded-xl border border-emerald-200 bg-white p-5">
-      <h2 id="claim-section-title" className="text-base font-semibold text-slate-900">
+      <h2 id="claim-section-title" className="text-base font-medium text-stone-900">
         {openClaim ? 'Your claim' : 'Claim this food'}
       </h2>
       {justClaimed && !openClaim ? (
-        <p role="status" className="text-sm text-slate-600">
+        <p role="status" className="text-sm text-stone-600">
           Claim submitted. Updating...
         </p>
       ) : (
@@ -121,7 +121,7 @@ export function ListingDetailView({ listingId, notice }: { listingId: string; no
         {listing.donorVerified && <VerifiedBadge orgRole="donor" />}
         <RatingSummary stats={listing.donorStats} />
         {!listing.viewer.isOwner && (
-          <Link href={ROUTES.USER_PROFILE(listing.donorId)} className="text-xs font-medium text-emerald-700 underline">
+          <Link href={ROUTES.USER_PROFILE(listing.donorId)} className="text-xs font-medium text-stone-900 underline decoration-stone-900/30 underline-offset-4 transition-colors duration-150 ease-calm hover:decoration-stone-900">
             View donor profile
           </Link>
         )}
@@ -136,14 +136,14 @@ export function ListingDetailView({ listingId, notice }: { listingId: string; no
       <FormAlert variant="success" message={notice ?? null} />
 
       {listing.viewer.canManage && (
-        <section aria-label="Manage listing" className="rounded-xl border border-slate-200 bg-white p-4">
+        <section aria-label="Manage listing" className="rounded-xl border border-stone-200 bg-white p-4">
           <ListingActions
             listing={{ ...listing, ...listing.claimSummary }}
             showView={false}
             isOwner={listing.viewer.isOwner}
           />
           {listing.claimSummary && (
-            <p className="mt-3 text-xs text-slate-600">
+            <p className="mt-3 text-xs text-stone-600">
               {listing.claimSummary.pendingClaims} pending claim(s), {listing.claimSummary.acceptedClaims} accepted (
               {listing.claimSummary.acceptedQuantity} {unit} promised).
             </p>
@@ -168,9 +168,9 @@ export function ListingDetailView({ listingId, notice }: { listingId: string; no
       )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="text-base font-semibold text-slate-900">Food</h2>
-          {listing.description && <p className="text-sm text-slate-700">{listing.description}</p>}
+        <section className="space-y-3 rounded-xl border border-stone-200 bg-white p-5">
+          <h2 className="text-base font-medium text-stone-900">Food</h2>
+          {listing.description && <p className="text-sm text-stone-700">{listing.description}</p>}
           <DetailList
             items={[
               { label: 'Category', value: localizedName(listing.category, locale) },
@@ -187,8 +187,8 @@ export function ListingDetailView({ listingId, notice }: { listingId: string; no
           <TagList tags={dietaryLabels} />
         </section>
 
-        <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="text-base font-semibold text-slate-900">Timing</h2>
+        <section className="space-y-3 rounded-xl border border-stone-200 bg-white p-5">
+          <h2 className="text-base font-medium text-stone-900">Timing</h2>
           <DetailList
             items={[
               { label: 'Prepared at', value: date(listing.preparedAt) },
@@ -199,8 +199,8 @@ export function ListingDetailView({ listingId, notice }: { listingId: string; no
           />
         </section>
 
-        <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5 lg:col-span-2">
-          <h2 className="text-base font-semibold text-slate-900">Pickup location</h2>
+        <section className="space-y-3 rounded-xl border border-stone-200 bg-white p-5 lg:col-span-2">
+          <h2 className="text-base font-medium text-stone-900">Pickup location</h2>
           {listing.privateLocation ? (
             <DetailList
               items={[
@@ -213,12 +213,12 @@ export function ListingDetailView({ listingId, notice }: { listingId: string; no
               ]}
             />
           ) : (
-            <div className="space-y-2 text-sm text-slate-700">
+            <div className="space-y-2 text-sm text-stone-700">
               <p className="flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                <MapPin strokeWidth={1.5} className="h-4 w-4 text-stone-500" aria-hidden="true" />
                 {localizedName(listing.area, locale)} (approximate area)
               </p>
-              <p className="flex items-start gap-2 text-xs text-slate-600">
+              <p className="flex items-start gap-2 text-xs text-stone-600">
                 <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 The exact pickup address is shared once the donor accepts your claim.
               </p>

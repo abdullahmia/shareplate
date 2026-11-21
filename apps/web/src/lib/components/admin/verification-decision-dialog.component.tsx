@@ -15,19 +15,19 @@ const DECISION_COPY: Record<
   { title: string; description: string; confirm: string; variant: 'default' | 'destructive' }
 > = {
   approved: {
-    title: 'Approve Organization?',
+    title: 'Approve organization?',
     description: 'The organization gets the Verified badge and recipients can start claiming food.',
     confirm: 'Approve',
     variant: 'default',
   },
   info_requested: {
-    title: 'Request More Information?',
+    title: 'Request more information?',
     description: 'The organization will see your note exactly as written and can resubmit.',
     confirm: 'Send Request',
     variant: 'default',
   },
   rejected: {
-    title: 'Reject Organization?',
+    title: 'Reject organization?',
     description: 'The organization will see your reason and cannot claim food unless it resubmits.',
     confirm: 'Reject',
     variant: 'destructive',

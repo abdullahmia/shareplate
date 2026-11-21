@@ -61,13 +61,13 @@ export function NotificationsBell() {
         aria-haspopup="true"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+        className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-stone-900/12 bg-white text-stone-700 transition-colors duration-150 ease-calm hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
       >
-        <Bell className="h-4 w-4" aria-hidden="true" />
+        <Bell strokeWidth={1.5} className="h-4 w-4" aria-hidden="true" />
         {unread > 0 && (
           <span
             data-testid="notification-badge"
-            className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white"
+            className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-medium tabular-nums text-white ring-2 ring-white"
           >
             {unread > 99 ? '99+' : unread}
           </span>
@@ -77,15 +77,15 @@ export function NotificationsBell() {
         <div
           role="region"
           aria-label="Recent notifications"
-          className="absolute right-0 z-40 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-2 shadow-lg"
+          className="absolute right-0 z-40 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-stone-900/8 bg-white p-2 shadow-[0_8px_24px_rgb(0_0_0/0.08)]"
         >
           <div className="flex items-center justify-between px-2 pb-2">
-            <p className="text-sm font-semibold text-slate-900">Notifications</p>
+            <p className="text-sm font-medium text-stone-900">Notifications</p>
             {unread > 0 && (
               <button
                 type="button"
                 onClick={() => markAll.mutate()}
-                className="text-xs font-medium text-emerald-700 hover:underline"
+                className="text-xs font-medium text-stone-900 underline decoration-stone-900/30 underline-offset-4 transition-colors duration-150 ease-calm hover:decoration-stone-900"
               >
                 Mark all as read
               </button>
@@ -100,12 +100,12 @@ export function NotificationsBell() {
               ))}
             </ul>
           ) : (
-            <p className="px-2 py-6 text-center text-sm text-slate-500">You are all caught up.</p>
+            <p className="px-2 py-6 text-center text-sm text-stone-500">No new notifications</p>
           )}
           <Link
             href={ROUTES.NOTIFICATIONS}
             onClick={() => setOpen(false)}
-            className="mt-2 block rounded-lg px-2 py-2 text-center text-sm font-medium text-emerald-700 hover:bg-slate-50"
+            className="mt-2 block rounded-lg px-2 py-2 text-center text-sm font-medium text-stone-900 transition-colors duration-150 ease-calm hover:bg-stone-100"
           >
             View all notifications
           </Link>

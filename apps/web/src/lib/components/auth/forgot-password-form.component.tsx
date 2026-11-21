@@ -6,7 +6,7 @@ import {
   type PasswordResetConfirmInput,
   type PasswordResetRequestInput,
 } from '@shareplate/validations';
-import { ArrowLeft, AtSign, Check, CheckCircle2, KeyRound, Lock, ShieldEllipsis } from 'lucide-react';
+import { ArrowLeft, AtSign, Check, CheckCircle2, KeyRound, Lock } from 'lucide-react';
 import Link from 'next/link';
 import * as React from 'react';
 import { FormAlert } from '@/lib/components/common/form-alert.component';
@@ -15,6 +15,7 @@ import { ROUTES } from '@/lib/constants/routes.constants';
 import { useZodForm } from '@/lib/hooks/use-zod-form.hook';
 import { usePasswordResetConfirm } from '@/lib/services/auth/use-password-reset-confirm.service';
 import { usePasswordResetRequest } from '@/lib/services/auth/use-password-reset-request.service';
+import { buttonClassName } from '@/lib/ui/button.ui';
 import { cn } from '@/lib/utils/cn.utils';
 import { extractFormErrorMessage } from '@/lib/utils/form-errors.utils';
 import {
@@ -45,24 +46,17 @@ function StepIndicator({ step }: { step: Step }) {
           <li key={item.key} className="flex flex-1 items-center gap-3" aria-current={current ? 'step' : undefined}>
             <span
               className={cn(
-                'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold transition-colors duration-300',
-                done && 'bg-emerald-600 text-white',
-                current && 'bg-emerald-100 text-emerald-800 ring-2 ring-emerald-500',
-                !done && !current && 'bg-slate-100 text-slate-500',
+                'flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-xs font-medium transition-colors duration-150 ease-calm',
+                done && 'bg-emerald-700 text-white',
+                current && 'bg-stone-900 text-white',
+                !done && !current && 'border border-stone-900/12 text-stone-500',
               )}
             >
               {done ? <Check aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={3} /> : index + 1}
             </span>
-            <span className={cn('text-sm font-medium', current || done ? 'text-slate-900' : 'text-slate-500')}>{item.label}</span>
+            <span className={cn('text-sm font-medium', current || done ? 'text-stone-900' : 'text-stone-500')}>{item.label}</span>
             {index < STEPS.length - 1 ? (
-              <span aria-hidden="true" className="relative h-0.5 flex-1 overflow-hidden rounded-full bg-slate-200">
-                <span
-                  className={cn(
-                    'absolute inset-y-0 left-0 rounded-full bg-emerald-500 transition-[width] duration-500',
-                    done ? 'w-full' : 'w-0',
-                  )}
-                />
-              </span>
+              <span aria-hidden="true" className={cn('h-px flex-1', done ? 'bg-emerald-700' : 'bg-stone-900/12')} />
             ) : null}
           </li>
         );
@@ -120,19 +114,19 @@ export function ForgotPasswordForm() {
       <div className="text-center">
         <span
           aria-hidden="true"
-          className="animate-pop-in mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 ring-8 ring-emerald-50"
+          className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-700"
         >
-          <CheckCircle2 className="h-8 w-8" />
+          <CheckCircle2 strokeWidth={1.5} className="h-6 w-6" />
         </span>
-        <h1 className="animate-pop-in mt-6 font-display text-3xl font-bold tracking-tight text-slate-900 [animation-delay:80ms]">
+        <h1 className="mt-6 font-display text-3xl font-medium text-stone-900">
           Password updated
         </h1>
-        <p role="status" className="animate-pop-in mt-2 text-[15px] text-slate-600 [animation-delay:140ms]">
+        <p role="status" className="mt-3 text-[15px] leading-6 text-stone-600">
           {successMessage}
         </p>
         <Link
           href={ROUTES.LOGIN}
-          className="animate-pop-in group mt-8 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 text-[15px] font-semibold text-white shadow-lg shadow-emerald-700/20 transition duration-200 [animation-delay:200ms] hover:-translate-y-0.5 hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2"
+          className={cn(buttonClassName({ size: 'lg' }), 'mt-8 w-full')}
         >
           Continue to sign in
         </Link>
@@ -144,18 +138,16 @@ export function ForgotPasswordForm() {
     <div>
       {step === 'request' ? (
         <AuthHeader
-          icon={KeyRound}
           title="Forgot your password?"
-          description="No worries. Enter the email or phone number on your account and we'll send you a reset code."
+          description="Enter the email or phone number on your account and we'll send you a reset code."
         />
       ) : (
         <AuthHeader
-          icon={ShieldEllipsis}
           title="Set a new password"
           description={
             sentTo ? (
               <>
-                Enter the code we sent to <span className="font-semibold text-slate-900">{sentTo}</span> and choose a
+                Enter the code we sent to <span className="font-medium text-stone-900">{sentTo}</span> and choose a
                 new password.
               </>
             ) : (
@@ -177,11 +169,11 @@ export function ForgotPasswordForm() {
             method="post"
             onSubmit={requestForm.handleSubmit(onRequestSubmit)}
             noValidate
-            className="animate-pop-in space-y-5"
+            className="space-y-5"
           >
             <FormTextField
               id="reset-identifier"
-              label="Email or Phone Number"
+              label="Email or phone number"
               placeholder="you@example.com or +88017..."
               autoComplete="username"
               startIcon={<AtSign />}
@@ -190,7 +182,7 @@ export function ForgotPasswordForm() {
               {...requestForm.register('identifier')}
             />
             <AuthSubmitButton loading={requestMutation.isPending} loadingLabel="Sending..." disabled={requestMutation.isPending}>
-              Send Reset Code
+              Send reset code
             </AuthSubmitButton>
           </form>
         ) : (
@@ -199,11 +191,11 @@ export function ForgotPasswordForm() {
             method="post"
             onSubmit={confirmForm.handleSubmit(onConfirmSubmit)}
             noValidate
-            className="animate-pop-in space-y-5"
+            className="space-y-5"
           >
             <FormTextField
               id="reset-token"
-              label="Reset Token or 6-Digit OTP"
+              label="Reset token or 6-digit OTP"
               placeholder="Enter token or OTP"
               autoComplete="one-time-code"
               startIcon={<KeyRound />}
@@ -224,9 +216,9 @@ export function ForgotPasswordForm() {
               <PasswordStrengthMeter password={newPassword} />
             </div>
             <AuthSubmitButton loading={confirmMutation.isPending} loadingLabel="Updating..." disabled={confirmMutation.isPending}>
-              Confirm New Password
+              Confirm new password
             </AuthSubmitButton>
-            <p className="text-center text-sm text-slate-600">
+            <p className="text-center text-sm text-stone-600">
               Wrong account?{' '}
               <button
                 type="button"

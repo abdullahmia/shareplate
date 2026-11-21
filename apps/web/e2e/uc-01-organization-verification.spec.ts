@@ -74,30 +74,30 @@ test('UC-01: recipient verification from registration to first claim', async ({
 
   await test.step('Recipient registers', async () => {
     await page.goto('/register');
-    await page.getByRole('tab', { name: 'Recipient Organization' }).click();
-    await page.getByLabel('Organization / Contact Name').fill(recipient.orgName);
-    await page.getByLabel('Email Address').fill(recipient.email);
+    await page.getByRole('tab', { name: 'Recipient organization' }).click();
+    await page.getByLabel('Organization / contact name').fill(recipient.orgName);
+    await page.getByLabel('Email address').fill(recipient.email);
     await page.getByLabel('Password (minimum 8 characters)').fill(recipient.password);
     await page.locator('#register-terms').check();
-    await page.getByRole('button', { name: 'Create Account & Send OTP' }).click();
+    await page.getByRole('button', { name: 'Create account & send OTP' }).click();
 
     await expect(page).toHaveURL(/\/verify-otp\?identifier=/);
-    await expect(page.getByLabel('Email or Phone Number')).toHaveValue(recipient.email);
+    await expect(page.getByLabel('Email or phone number')).toHaveValue(recipient.email);
   });
 
   await test.step('Recipient verifies the sign-up OTP and signs in', async () => {
     // With the API's development code no email is sent; otherwise issue a real OTP
     const otp = DEV_OTP_CODE ?? (await generateSignupOtp(recipient.email, recipient.password));
-    await page.getByLabel('6-Digit Verification Code (OTP)').fill(otp);
-    await page.getByRole('button', { name: 'Verify & Activate Account' }).click();
+    await page.getByLabel('6-digit verification code').fill(otp);
+    await page.getByRole('button', { name: 'Verify & activate account' }).click();
 
     if (DEV_OTP_CODE) {
       // The development code activates the account without signing in
       await expect(page).toHaveURL(/\/login\?verified=1$/);
       await expect(page.getByText('Account verified. Sign in to continue.')).toBeVisible();
-      await page.getByLabel('Email or Phone Number').fill(recipient.email);
+      await page.getByLabel('Email or phone number').fill(recipient.email);
       await page.getByLabel('Password').fill(recipient.password);
-      await page.getByRole('button', { name: 'Sign In' }).click();
+      await page.getByRole('button', { name: 'Sign in' }).click();
     }
 
     await expect(page).toHaveURL(/\/dashboard$/);
@@ -106,14 +106,14 @@ test('UC-01: recipient verification from registration to first claim', async ({
 
   await test.step('Recipient completes organization onboarding', async () => {
     await page.goto('/verification');
-    await page.getByLabel('Organization Name').fill(recipient.orgName);
-    await page.getByLabel('Organization Type').selectOption('shelter');
-    await page.getByLabel('Registration Number').fill(`NGO-E2E-${Date.now()}`);
-    await page.getByLabel('Estimated Beneficiaries (people served)').fill('120');
-    await page.getByLabel('Contact Person').fill('Rahima Begum');
-    await page.getByLabel('Contact Phone').fill('+8801711000000');
+    await page.getByLabel('Organization name').fill(recipient.orgName);
+    await page.getByLabel('Organization type').selectOption('shelter');
+    await page.getByLabel('Registration number').fill(`NGO-E2E-${Date.now()}`);
+    await page.getByLabel('Estimated beneficiaries (people served)').fill('120');
+    await page.getByLabel('Contact person').fill('Rahima Begum');
+    await page.getByLabel('Contact phone').fill('+8801711000000');
     await page.getByLabel('Address').fill('House 12, Road 5, Dhanmondi, Dhaka');
-    await page.getByRole('button', { name: 'Continue to Documents' }).click();
+    await page.getByRole('button', { name: 'Continue to documents' }).click();
   });
 
   await test.step('Recipient uploads the registration certificate and submits', async () => {
@@ -124,8 +124,8 @@ test('UC-01: recipient verification from registration to first claim', async ({
       buffer: samplePdf(),
     });
     await expect(page.getByText(CERTIFICATE)).toBeVisible();
-    await page.getByRole('button', { name: 'Review Submission' }).click();
-    await page.getByRole('button', { name: 'Submit for Verification' }).click();
+    await page.getByRole('button', { name: 'Review submission' }).click();
+    await page.getByRole('button', { name: 'Submit for verification' }).click();
 
     await expect(statusBanner(page)).toContainText('Pending review');
     await expect(page.getByText(/failed to upload/i)).toHaveCount(0);
@@ -133,7 +133,7 @@ test('UC-01: recipient verification from registration to first claim', async ({
 
   await test.step('Claiming is blocked while the organization is unverified (FR-11)', async () => {
     await page.goto('/dashboard');
-    await expect(page.getByRole('button', { name: 'Claim Food' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Claim food' })).toBeDisabled();
     await expect(statusBanner(page)).toContainText('claiming food stays disabled');
 
     const response = await submitClaim(request, await accessToken(page));
@@ -147,9 +147,9 @@ test('UC-01: recipient verification from registration to first claim', async ({
 
   await test.step('Administrator signs in', async () => {
     await adminPage.goto('/login');
-    await adminPage.getByLabel('Email or Phone Number').fill(admin.email);
+    await adminPage.getByLabel('Email or phone number').fill(admin.email);
     await adminPage.getByLabel('Password').fill(admin.password);
-    await adminPage.getByRole('button', { name: 'Sign In' }).click();
+    await adminPage.getByRole('button', { name: 'Sign in' }).click();
     await expect(adminPage).toHaveURL(/\/dashboard$/);
   });
 
@@ -209,7 +209,7 @@ test('UC-01: recipient verification from registration to first claim', async ({
     await page.reload();
     await expect(statusBanner(page)).toContainText('Organization verified');
     await expect(statusBanner(page).getByText('Verified', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Claim Food' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Claim food' })).toHaveCount(0);
 
     const response = await submitClaim(request, await accessToken(page));
     expect(response.status()).toBe(201);

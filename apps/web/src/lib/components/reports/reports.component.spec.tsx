@@ -78,14 +78,14 @@ describe('Spec 08 Frontend Tests', () => {
 
       expect(screen.getByLabelText('What happened?')).toHaveValue('food_safety_or_quality');
       fireEvent.change(screen.getByLabelText('Describe the problem'), { target: { value: 'The rice smelled spoiled when opened' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Send Report' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
       expect(await screen.findByText('Add at least one photo of the food problem')).toBeInTheDocument();
       expect(fetchMock).not.toHaveBeenCalled();
 
       const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'spoiled.png', { type: 'image/png' });
       fireEvent.change(screen.getByLabelText(/Photos \(at least 1 required/), { target: { files: [file] } });
       expect(await screen.findByAltText('Evidence photo 1')).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Send Report' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
 
       expect(await screen.findByText('Thank you. Your report was sent to the Shareplate team for review.')).toBeInTheDocument();
       const report = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/reports'))!;
@@ -121,7 +121,7 @@ describe('Spec 08 Frontend Tests', () => {
       expect(screen.getByText('4.5')).toBeInTheDocument();
       expect(screen.getByText('7')).toBeInTheDocument();
       expect(screen.getByText('“Great food”')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Report User' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Report user' })).toBeInTheDocument();
     });
 
     it('does not offer reporting yourself', async () => {
@@ -129,7 +129,7 @@ describe('Spec 08 Frontend Tests', () => {
       vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(profile)));
       renderWithClient(<PublicProfileCard userId={DONOR_ID} />);
       await screen.findByRole('heading', { name: /Kacchi Bhai Ltd/ });
-      expect(screen.queryByRole('button', { name: 'Report User' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Report user' })).not.toBeInTheDocument();
     });
   });
 
@@ -173,11 +173,11 @@ describe('Spec 08 Frontend Tests', () => {
       expect(await screen.findByAltText('Evidence photo 1')).toHaveAttribute('src', 'https://signed.example/p.jpg');
       expect(screen.getAllByText('Priority').length).toBeGreaterThan(0);
       fireEvent.click(screen.getByLabelText(/Suspend user/));
-      fireEvent.click(screen.getByRole('button', { name: 'Review Decision' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Review decision' }));
       expect(await screen.findByText('Outcome notes are required (at least 5 characters)')).toBeInTheDocument();
 
       fireEvent.change(screen.getByLabelText(/Outcome notes/), { target: { value: 'Confirmed spoiled food with photo' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Review Decision' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Review decision' }));
       const dialog = screen.getByRole('dialog');
       expect(dialog).toHaveTextContent('Kacchi Bhai will be signed out and blocked immediately');
       fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm: Suspend user' }));

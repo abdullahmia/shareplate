@@ -1,5 +1,6 @@
 'use client';
 
+import { Flag } from 'lucide-react';
 import * as React from 'react';
 import { EmptyState } from '@/lib/components/common/empty-state.component';
 import { ErrorState } from '@/lib/components/common/error-state.component';
@@ -21,13 +22,14 @@ export function MyReportsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="My Reports" subtitle="Problems you reported to the Shareplate team and their outcome." />
+      <PageHeader title="My reports" subtitle="Problems you reported to the Shareplate team and their outcome." />
       {isLoading ? (
         <LoadingSkeleton rows={3} />
       ) : isError || !data ? (
         <ErrorState message={extractFormErrorMessage(error, 'Could not load your reports')} onRetry={() => void refetch()} />
       ) : data.items.length === 0 ? (
         <EmptyState
+          icon={Flag}
           title="No reports yet"
           description="Use “Report a problem” on a listing, claim or profile if something goes wrong."
         />
@@ -37,16 +39,16 @@ export function MyReportsPage() {
             {data.items.map((report) => {
               const meta = REPORT_STATUS_META[report.status];
               return (
-                <li key={report.id} className="space-y-1.5 rounded-xl border border-slate-200 bg-white p-4">
+                <li key={report.id} className="space-y-1.5 rounded-xl border border-stone-200 bg-white p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-slate-900">
+                    <p className="text-sm font-medium text-stone-900">
                       {REPORT_CATEGORY_LABELS[report.category]}
-                      {report.targetLabel ? <span className="font-normal text-slate-600"> · {report.targetLabel}</span> : null}
+                      {report.targetLabel ? <span className="font-normal text-stone-600"> · {report.targetLabel}</span> : null}
                     </p>
                     <Badge variant={meta.variant}>{meta.label}</Badge>
                   </div>
-                  <p className="text-sm text-slate-700">{report.description}</p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-sm text-stone-700">{report.description}</p>
+                  <p className="text-xs text-stone-500">
                     Sent {formatLocalDateTime(report.createdAt, locale)}
                     {report.evidenceCount > 0 ? ` · ${report.evidenceCount} photo${report.evidenceCount === 1 ? '' : 's'}` : ''}
                     {report.reviewedAt && (report.status === 'resolved' || report.status === 'dismissed')

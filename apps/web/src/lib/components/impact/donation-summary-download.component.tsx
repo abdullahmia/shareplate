@@ -38,11 +38,11 @@ export function DonationSummaryDownload() {
     error ?? (download.isError ? extractFormErrorMessage(download.error, 'Could not create the PDF. Try again.') : null);
 
   return (
-    <section aria-labelledby="donation-summary-title" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
-      <h2 id="donation-summary-title" className="text-base font-semibold text-slate-900">
+    <section aria-labelledby="donation-summary-title" className="rounded-xl border border-stone-200 bg-white p-4 sm:p-6">
+      <h2 id="donation-summary-title" className="text-base font-medium text-stone-900">
         Donation summary (PDF)
       </h2>
-      <p className="mt-1 text-sm text-slate-600">
+      <p className="mt-1 text-sm text-stone-600">
         Every confirmed handover in the period with the Recipient organization, its registration number, quantity
         and estimated meals. Up to one year per summary.
       </p>
@@ -57,7 +57,7 @@ export function DonationSummaryDownload() {
         </div>
         <Button type="submit" disabled={download.isPending}>
           <Download className="h-4 w-4" aria-hidden />
-          {download.isPending ? 'Preparing PDF…' : 'Download PDF Summary'}
+          {download.isPending ? 'Preparing PDF…' : 'Download PDF summary'}
         </Button>
       </form>
       <div aria-live="polite" className="mt-2 min-h-5 text-sm">

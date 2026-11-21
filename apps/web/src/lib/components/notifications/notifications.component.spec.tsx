@@ -144,7 +144,7 @@ describe('Spec 07 Frontend Notification Tests', () => {
       expect(screen.queryByLabelText('New claim on my listing: SMS')).not.toBeInTheDocument();
       expect(screen.getByText('New claim on my listing: SMS not available')).toBeInTheDocument();
 
-      const save = screen.getByRole('button', { name: 'Save Settings' });
+      const save = screen.getByRole('button', { name: 'Save settings' });
       expect(save).toBeDisabled();
       fireEvent.click(screen.getByLabelText('Claim accepted: SMS'));
       fireEvent.click(save);

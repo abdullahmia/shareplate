@@ -67,9 +67,9 @@ async function signIn(page: Page, email: string, password: string, landing = /\/
   await page.goto('/login');
   // Wait for hydration: a click before React attaches handlers would submit the form natively
   await page.waitForLoadState('networkidle');
-  await page.getByLabel('Email or Phone Number').fill(email);
+  await page.getByLabel('Email or phone number').fill(email);
   await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Sign In' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(landing);
 }
 
@@ -90,7 +90,7 @@ test('UC-06: food safety report, admin suspension, donor blocked', async ({ brow
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByLabel('What happened?')).toHaveValue('food_safety_or_quality');
     await dialog.getByLabel('Describe the problem').fill('The biryani smelled sour and two children felt sick.');
-    await dialog.getByRole('button', { name: 'Send Report' }).click();
+    await dialog.getByRole('button', { name: 'Send report' }).click();
     await expect(dialog.getByText('Add at least one photo of the food problem')).toBeVisible();
 
     await dialog.getByLabel(/Photos \(at least 1 required/).setInputFiles({
@@ -99,7 +99,7 @@ test('UC-06: food safety report, admin suspension, donor blocked', async ({ brow
       buffer: samplePng(),
     });
     await expect(dialog.getByAltText('Evidence photo 1')).toBeVisible();
-    await dialog.getByRole('button', { name: 'Send Report' }).click();
+    await dialog.getByRole('button', { name: 'Send report' }).click();
     await expect(dialog.getByText('Thank you. Your report was sent to the Shareplate team for review.')).toBeVisible();
   });
 
@@ -123,14 +123,14 @@ test('UC-06: food safety report, admin suspension, donor blocked', async ({ brow
     // The signed link actually serves the private image
     await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 
-    await adminPage.getByRole('button', { name: 'Start Review' }).click();
+    await adminPage.getByRole('button', { name: 'Start review' }).click();
     await expect(adminPage.getByText('Under review')).toBeVisible();
   });
 
   await test.step('Admin suspends the donor with outcome notes (FR-46, UI-6)', async () => {
     await adminPage.getByLabel(/Suspend user/).check();
     await adminPage.getByLabel(/Outcome notes/).fill('Photo confirms spoiled food; children fell ill. Suspended pending review.');
-    await adminPage.getByRole('button', { name: 'Review Decision' }).click();
+    await adminPage.getByRole('button', { name: 'Review decision' }).click();
     const confirm = adminPage.getByRole('dialog');
     await expect(confirm).toContainText('will be signed out and blocked immediately');
     await confirm.getByRole('button', { name: 'Confirm: Suspend user' }).click();

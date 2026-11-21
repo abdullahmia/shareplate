@@ -59,7 +59,7 @@ export function OrganizationStatusView({ organization }: { organization: MyOrgan
             addressLine: organization.addressLine,
             estimatedBeneficiaries: organization.estimatedBeneficiaries ?? undefined,
           }}
-          submitLabel={updateMutation.isPending ? 'Resubmitting...' : 'Save & Resubmit for Review'}
+          submitLabel={updateMutation.isPending ? 'Resubmitting...' : 'Save & resubmit for review'}
           isSubmitting={updateMutation.isPending}
           onSubmit={async ({ orgRole: _orgRole, ...values }) => {
             try {
@@ -77,23 +77,23 @@ export function OrganizationStatusView({ organization }: { organization: MyOrgan
           }
         />
       ) : (
-        <FormSection title="Submitted Details">
+        <FormSection title="Submitted details">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-lg font-semibold text-slate-900">{organization.name}</h3>
+            <h3 className="text-lg font-medium text-stone-900">{organization.name}</h3>
             {organization.verifiedBadge && <VerifiedBadge orgRole={organization.orgRole} />}
           </div>
           <DetailList
             items={[
               { label: 'Type', value: ORGANIZATION_TYPE_LABELS[organization.orgType] },
-              { label: 'Registration Number', value: organization.registrationNumber },
-              { label: 'Contact Person', value: organization.contactPersonName },
-              { label: 'Contact Phone', value: organization.contactPhone },
+              { label: 'Registration number', value: organization.registrationNumber },
+              { label: 'Contact person', value: organization.contactPersonName },
+              { label: 'Contact phone', value: organization.contactPhone },
               { label: 'Address', value: organization.addressLine },
               { label: 'Submitted', value: formatLocalDateTime(organization.createdAt, locale) },
               ...(organization.reviewedAt
                 ? [
                     {
-                      label: 'Last Reviewed',
+                      label: 'Last reviewed',
                       value: formatLocalDateTime(organization.reviewedAt, locale),
                     },
                   ]
@@ -109,8 +109,8 @@ export function OrganizationStatusView({ organization }: { organization: MyOrgan
       )}
 
       <FormSection
-        title="Supporting Documents"
-        description="Stored privately; visible only to your organization and Shareplat administrators (NFR-12)."
+        title="Supporting documents"
+        description="Stored privately; visible only to your organization and Shareplat administrators."
       >
         <DocumentList
           items={organization.documents.map((doc) => ({

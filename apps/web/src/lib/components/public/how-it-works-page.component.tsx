@@ -59,20 +59,20 @@ export function HowItWorksPage() {
         />
 
         <div {...tabPanelProps(TABS_ID, role)} className="rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700">
-          <ol className="relative space-y-6 border-l-2 border-emerald-200 pl-6 sm:pl-8">
+          <ol className="relative space-y-8 border-l border-stone-900/12 pl-8 sm:pl-10">
             {steps.map((step, index) => (
               <li key={step.title} className="relative">
                 <span
                   aria-hidden="true"
-                  className="absolute -left-[2.35rem] top-0 flex h-8 w-8 items-center justify-center rounded-full bg-emerald-700 text-sm font-bold text-white sm:-left-[2.85rem]"
+                  className="absolute -left-12 top-0 flex h-8 w-8 items-center justify-center rounded-full border border-stone-900/12 bg-white font-mono text-sm font-medium tabular-nums text-stone-700 sm:-left-14"
                 >
                   {formatNumber(index + 1, locale)}
                 </span>
-                <p className="text-sm font-semibold uppercase tracking-wide text-emerald-800">
+                <p className="text-sm text-stone-500">
                   {interpolate(t.stepLabel, { number: index + 1 }, locale)}
                 </p>
-                <h2 className="mt-1 text-xl font-semibold text-slate-900">{step.title}</h2>
-                <p className="mt-2 leading-relaxed text-slate-700">{step.body}</p>
+                <h2 className="mt-1 font-display text-xl font-medium text-stone-900">{step.title}</h2>
+                <p className="mt-2 text-[15px] leading-7 text-stone-600">{step.body}</p>
               </li>
             ))}
           </ol>
@@ -84,13 +84,13 @@ export function HowItWorksPage() {
         </div>
       </div>
 
-      <section aria-labelledby="handover-heading" className="flex gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-6">
-        <KeyRound aria-hidden="true" className="h-8 w-8 shrink-0 text-amber-800" />
+      <section aria-labelledby="handover-heading" className="flex gap-4 rounded-xl bg-paper p-6">
+        <KeyRound aria-hidden="true" strokeWidth={1.5} className="mt-0.5 h-5 w-5 shrink-0 text-stone-500" />
         <div>
-          <h2 id="handover-heading" className="text-lg font-semibold text-amber-950">
+          <h2 id="handover-heading" className="text-base font-medium text-stone-900">
             {t.handoverHeading}
           </h2>
-          <p className="mt-1 leading-relaxed text-amber-950">{t.handoverBody}</p>
+          <p className="mt-2 text-[15px] leading-7 text-stone-700">{t.handoverBody}</p>
         </div>
       </section>
     </div>

@@ -90,8 +90,8 @@ export function HandoverCodeInput({ value, onChange, disabled, invalid }: Handov
           onKeyDown={(e) => handleKeyDown(index, e)}
           onFocus={(e) => e.target.select()}
           className={cn(
-            'h-12 w-10 rounded-lg border bg-white text-center font-mono text-xl font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600 disabled:opacity-50 sm:h-14 sm:w-12',
-            invalid ? 'border-red-400' : 'border-slate-300',
+            'h-12 w-10 rounded-lg border bg-white text-center font-mono text-xl font-medium tabular-nums text-stone-900 shadow-[inset_0_-2px_0_rgb(28_25_23/0.06)] transition-colors duration-150 ease-calm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/30 disabled:opacity-50 sm:h-14 sm:w-12',
+            invalid ? 'border-red-400' : 'border-stone-300',
           )}
         />
       ))}

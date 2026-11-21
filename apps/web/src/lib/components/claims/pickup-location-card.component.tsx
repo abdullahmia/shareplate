@@ -1,6 +1,7 @@
 import { MapPin, Navigation, Phone } from 'lucide-react';
 import * as React from 'react';
 import type { HandoverDetails } from '@/lib/types/claims.types';
+import { buttonClassName } from '@/lib/ui/button.ui';
 
 /** Google Maps directions to the exact pickup pin, which opens the maps app on phones. */
 export function directionsUrl(lat: number, lng: number) {
@@ -19,14 +20,14 @@ export function PickupLocationCard({
   donorName: string;
 }) {
   return (
-    <section aria-labelledby="pickup-location-title" className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
-      <h2 id="pickup-location-title" className="flex items-center gap-2 text-base font-semibold text-slate-900">
-        <MapPin className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+    <section aria-labelledby="pickup-location-title" className="space-y-3 rounded-xl border border-stone-200 bg-white p-5">
+      <h2 id="pickup-location-title" className="flex items-center gap-2 text-base font-medium text-stone-900">
+        <MapPin strokeWidth={1.5} className="h-4 w-4 text-stone-500" aria-hidden="true" />
         Pickup location
       </h2>
-      <p className="text-sm font-medium text-slate-900">{pickup.exactAddress}</p>
+      <p className="text-sm font-medium text-stone-900">{pickup.exactAddress}</p>
       {pickup.pickupInstructions && (
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-stone-700">
           <span className="font-medium">Instructions: </span>
           {pickup.pickupInstructions}
         </p>
@@ -34,7 +35,7 @@ export function PickupLocationCard({
       <div className="flex flex-wrap gap-2">
         <a
           href={`tel:${pickup.contactPhone.replace(/[\s-]/g, '')}`}
-          className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 hover:bg-slate-50"
+          className={buttonClassName({ variant: 'outline' })}
         >
           <Phone className="h-4 w-4" aria-hidden="true" />
           Call {donorName} ({pickup.contactPhone})
@@ -43,7 +44,7 @@ export function PickupLocationCard({
           href={directionsUrl(pickup.lat, pickup.lng)}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-10 items-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-medium text-white hover:bg-emerald-700"
+          className={buttonClassName()}
         >
           <Navigation className="h-4 w-4" aria-hidden="true" />
           Open in Maps

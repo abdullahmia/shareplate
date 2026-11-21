@@ -38,7 +38,7 @@ describe('Spec 04 Frontend Listing Tests', () => {
       render(<ListingTimingStep onBack={vi.fn()} onSubmit={onSubmit} />);
 
       expect(screen.getByText('Food safety guidelines')).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Continue to Pickup' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Continue to pickup' }));
 
       expect(
         await screen.findByText('Please confirm the food is safe and fresh before publishing.'),
@@ -46,7 +46,7 @@ describe('Spec 04 Frontend Listing Tests', () => {
       expect(onSubmit).not.toHaveBeenCalled();
 
       fireEvent.click(screen.getByLabelText(/I confirm this food is safe/));
-      fireEvent.click(screen.getByRole('button', { name: 'Continue to Pickup' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Continue to pickup' }));
 
       await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
       const values = onSubmit.mock.calls[0]![0];
@@ -62,7 +62,7 @@ describe('Spec 04 Frontend Listing Tests', () => {
         target: { value: toDateTimeLocalValue(inHours(6)) },
       });
       fireEvent.click(screen.getByLabelText(/I confirm this food is safe/));
-      fireEvent.click(screen.getByRole('button', { name: 'Continue to Pickup' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Continue to pickup' }));
 
       expect(
         await screen.findByText('Pickup window must end on or before food expiry time'),
@@ -110,7 +110,7 @@ describe('Spec 04 Frontend Listing Tests', () => {
       render(
         <ListingLocationStep
           referenceData={referenceData}
-          submitLabel="Publish Listing"
+          submitLabel="Publish listing"
           isSubmitting={false}
           errorMsg={null}
           onBack={vi.fn()}
@@ -133,7 +133,7 @@ describe('Spec 04 Frontend Listing Tests', () => {
       fireEvent.change(screen.getByLabelText('Contact phone for pickup'), {
         target: { value: '+8801711000000' },
       });
-      fireEvent.click(screen.getByRole('button', { name: 'Publish Listing' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Publish listing' }));
 
       await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
       expect(onSubmit.mock.calls[0]![0]).toMatchObject({ areaId: AREA_ID, lat: 23.7461, lng: 90.3742 });

@@ -3,7 +3,7 @@ import * as React from 'react';
 import { LegalPage } from '@/lib/components/public/legal-page.component';
 
 export const metadata: Metadata = {
-  title: 'Terms of Use',
+  title: 'Terms of use',
   description: 'The rules for using Shareplat, including donor responsibility for food safety.',
 };
 

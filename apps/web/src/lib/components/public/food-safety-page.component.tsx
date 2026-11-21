@@ -12,11 +12,11 @@ import { PublicPageIntro } from './public-page-intro.component';
 
 /** One icon and tone per guideline section, in dictionary order; "Never list" is the warning. */
 const SECTION_STYLES = [
-  { icon: CircleCheck, tone: 'text-emerald-700' },
-  { icon: Thermometer, tone: 'text-sky-700' },
-  { icon: Tag, tone: 'text-violet-700' },
+  { icon: CircleCheck, tone: 'text-stone-500' },
+  { icon: Thermometer, tone: 'text-stone-500' },
+  { icon: Tag, tone: 'text-stone-500' },
   { icon: CircleX, tone: 'text-red-700' },
-  { icon: Truck, tone: 'text-slate-700' },
+  { icon: Truck, tone: 'text-stone-500' },
 ];
 const PROHIBITED_SECTION_INDEX = 3;
 
@@ -43,16 +43,16 @@ export function FoodSafetyPage() {
               key={section.heading}
               aria-labelledby={headingId}
               className={cn(
-                'rounded-xl border bg-white p-5 shadow-sm',
-                index === PROHIBITED_SECTION_INDEX ? 'border-red-200' : 'border-slate-200',
+                'rounded-xl border bg-white p-6',
+                index === PROHIBITED_SECTION_INDEX ? 'border-red-700/20' : 'border-stone-900/8',
                 index === foodSafety.sections.length - 1 && foodSafety.sections.length % 2 === 1 && 'md:col-span-2',
               )}
             >
-              <h2 id={headingId} className="flex items-center gap-2 text-lg font-semibold text-slate-900">
-                <Icon aria-hidden="true" className={cn('h-5 w-5 shrink-0', style.tone)} />
+              <h2 id={headingId} className="flex items-center gap-2 text-base font-medium text-stone-900">
+                <Icon aria-hidden="true" strokeWidth={1.5} className={cn('h-[18px] w-[18px] shrink-0', style.tone)} />
                 {section.heading}
               </h2>
-              <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-slate-700 marker:text-slate-500">
+              <ul className="mt-4 list-disc space-y-2 pl-5 text-sm leading-6 text-stone-700 marker:text-stone-400">
                 {section.items.map((item) => (
                   <li key={item}>{item}</li>
                 ))}
@@ -62,20 +62,20 @@ export function FoodSafetyPage() {
         })}
       </div>
 
-      <section aria-labelledby="food-safety-responsibility" className="rounded-xl bg-slate-100 p-6">
-        <h2 id="food-safety-responsibility" className="text-lg font-semibold text-slate-900">
+      <section aria-labelledby="food-safety-responsibility" className="rounded-xl bg-paper p-6">
+        <h2 id="food-safety-responsibility" className="text-lg font-medium text-stone-900">
           {foodSafety.responsibilityHeading}
         </h2>
-        <p className="mt-2 leading-relaxed text-slate-700">{foodSafety.responsibility}</p>
+        <p className="mt-2 leading-relaxed text-stone-700">{foodSafety.responsibility}</p>
       </section>
 
       <section
         id="report"
         aria-labelledby="food-safety-report"
-        className="scroll-mt-24 rounded-xl border border-red-200 bg-red-50 p-6"
+        className="scroll-mt-24 rounded-xl border border-red-700/15 bg-red-50 p-6"
       >
-        <h2 id="food-safety-report" className="flex items-center gap-2 text-lg font-semibold text-red-900">
-          <CircleAlert aria-hidden="true" className="h-5 w-5 shrink-0" />
+        <h2 id="food-safety-report" className="flex items-center gap-2 text-lg font-medium text-red-900">
+          <CircleAlert aria-hidden="true" strokeWidth={1.5} className="h-[18px] w-[18px] shrink-0" />
           {foodSafety.reportHeading}
         </h2>
         <p className="mt-2 leading-relaxed text-red-950">{foodSafety.reportBody}</p>

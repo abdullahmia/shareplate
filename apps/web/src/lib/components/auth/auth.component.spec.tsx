@@ -23,7 +23,7 @@ describe('Spec 02 Frontend Auth & RBAC Tests', () => {
     renderWithProviders(<RegisterForm />);
 
     expect(screen.getByText('Food Donor')).toBeInTheDocument();
-    expect(screen.getByText('Recipient Organization')).toBeInTheDocument();
+    expect(screen.getByText('Recipient organization')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /create account & send otp/i }));
 
@@ -46,11 +46,11 @@ describe('Spec 02 Frontend Auth & RBAC Tests', () => {
     vi.stubGlobal('fetch', fetchMock);
     renderWithProviders(<RegisterForm />);
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Recipient Organization' }));
-    fireEvent.change(screen.getByLabelText('Organization / Contact Name'), {
+    fireEvent.click(screen.getByRole('tab', { name: 'Recipient organization' }));
+    fireEvent.change(screen.getByLabelText('Organization / contact name'), {
       target: { value: 'Asha Shelter' },
     });
-    fireEvent.change(screen.getByLabelText('Email Address'), {
+    fireEvent.change(screen.getByLabelText('Email address'), {
       target: { value: 'asha@shareplate.org' },
     });
     // Typed and cleared, as a user would
@@ -84,7 +84,7 @@ describe('Spec 02 Frontend Auth & RBAC Tests', () => {
   it('renders destructive DeactivateAccountDialog confirmation modal (FR-07, UI-6)', () => {
     renderWithProviders(<DeactivateAccountDialog open={true} onOpenChange={() => {}} />);
 
-    expect(screen.getByText('Deactivate Your Account?')).toBeInTheDocument();
+    expect(screen.getByText('Deactivate your account?')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /confirm deactivation/i })).toBeInTheDocument();
   });
 

@@ -6,7 +6,7 @@ import * as React from 'react';
 import { FormAlert } from '@/lib/components/common/form-alert.component';
 import { ROUTES } from '@/lib/constants/routes.constants';
 import { useTogglePauseListing } from '@/lib/services/listings/use-manage-listing.service';
-import { Button } from '@/lib/ui/button.ui';
+import { Button, buttonClassName } from '@/lib/ui/button.ui';
 import { cn } from '@/lib/utils/cn.utils';
 import { extractFormErrorMessage } from '@/lib/utils/form-errors.utils';
 import { CancelListingDialog } from './cancel-listing-dialog.component';
@@ -25,8 +25,7 @@ export interface ListingActionsProps {
   isOwner?: boolean;
 }
 
-const linkClass =
-  'inline-flex h-8 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 hover:bg-slate-50';
+const linkClass = buttonClassName({ variant: 'outline', size: 'sm' });
 
 /** Quick actions for a donor listing: view, edit, pause/resume, cancel, repeat (FR-18, FR-20). */
 export function ListingActions({ listing, showView = true, isOwner = true }: ListingActionsProps) {
@@ -83,7 +82,7 @@ export function ListingActions({ listing, showView = true, isOwner = true }: Lis
             href={ROUTES.REPEAT_LISTING(listing.id)}
             className={cn(linkClass, 'border-emerald-300 text-emerald-800 hover:bg-emerald-50')}
           >
-            Repeat Listing
+            Repeat listing
           </Link>
         )}
       </div>
