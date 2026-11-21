@@ -1,6 +1,7 @@
 'use client';
 
 import type { VerificationDecision } from '@shareplate/common';
+import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import * as React from 'react';
 import { DetailList } from '@/lib/components/common/detail-list.component';
@@ -30,11 +31,11 @@ type ReviewDocument = VerificationDetail['documents'][number];
 
 function DocumentPreview({ document }: { document: ReviewDocument | undefined }) {
   if (!document) {
-    return <p className="text-sm text-slate-500">No documents were uploaded.</p>;
+    return <p className="text-sm text-stone-500">No documents were uploaded.</p>;
   }
   if (document.purgedAt) {
     return (
-      <p className="text-sm text-slate-500">
+      <p className="text-sm text-stone-500">
         This document was deleted after its 1-year retention period (Sec 6.3).
       </p>
     );
@@ -53,20 +54,20 @@ function DocumentPreview({ document }: { document: ReviewDocument | undefined })
         <iframe
           title={`Preview of ${document.fileName}`}
           src={document.signedUrl}
-          className="h-[65vh] w-full rounded-lg border border-slate-200 bg-slate-50"
+          className="h-[65vh] w-full rounded-lg border border-stone-200 bg-stone-50"
         />
       ) : (
         <img
           src={document.signedUrl}
           alt={`${DOCUMENT_TYPE_LABELS[document.documentType]}: ${document.fileName}`}
-          className="max-h-[65vh] w-full rounded-lg border border-slate-200 bg-slate-50 object-contain"
+          className="max-h-[65vh] w-full rounded-lg border border-stone-200 bg-stone-50 object-contain"
         />
       )}
       <a
         href={document.signedUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-xs font-medium text-emerald-700 underline"
+        className="text-xs font-medium text-stone-900 underline decoration-stone-900/30 underline-offset-4 transition-colors duration-150 ease-calm hover:decoration-stone-900"
       >
         Open in a new tab (link expires in 15 minutes)
       </a>
@@ -103,19 +104,20 @@ export function VerificationReview({ organizationId }: { organizationId: string 
     <div className="space-y-6">
       <Link
         href={ROUTES.ADMIN.VERIFICATIONS}
-        className="text-sm font-medium text-slate-600 hover:text-slate-900"
+        className="inline-flex items-center gap-1.5 rounded-sm text-sm text-stone-600 transition-colors duration-150 ease-calm hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
       >
-        ← Back to verification queue
+        <ArrowLeft aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
+        Back to verification queue
       </Link>
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">{data.name}</h1>
+            <h1 className="text-2xl font-medium tracking-tight text-stone-900">{data.name}</h1>
             <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
             {data.verifiedBadge && <VerifiedBadge orgRole={data.orgRole} />}
           </div>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-stone-600">
             {ORGANIZATION_TYPE_LABELS[data.orgType]} ·{' '}
             {data.orgRole === 'recipient' ? 'Recipient organization' : 'Business donor'} · Submitted{' '}
             {formatLocalDateTime(data.createdAt, locale)}
@@ -124,7 +126,7 @@ export function VerificationReview({ organizationId }: { organizationId: string 
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => setDecision('approved')}>Approve</Button>
           <Button variant="outline" onClick={() => setDecision('info_requested')}>
-            Request Info
+            Request info
           </Button>
           <Button variant="destructive" onClick={() => setDecision('rejected')}>
             Reject
@@ -136,35 +138,35 @@ export function VerificationReview({ organizationId }: { organizationId: string 
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         <div className="space-y-6 lg:col-span-2">
-          <FormSection title="Organization Details">
+          <FormSection title="Organization details">
             <DetailList
               items={[
-                { label: 'Registration Number', value: data.registrationNumber },
-                { label: 'Contact Person', value: data.contactPersonName },
-                { label: 'Contact Phone', value: data.contactPhone },
+                { label: 'Registration number', value: data.registrationNumber },
+                { label: 'Contact person', value: data.contactPersonName },
+                { label: 'Contact phone', value: data.contactPhone },
                 { label: 'Address', value: data.addressLine },
                 ...(data.estimatedBeneficiaries
-                  ? [{ label: 'Estimated Beneficiaries', value: data.estimatedBeneficiaries }]
+                  ? [{ label: 'Estimated beneficiaries', value: data.estimatedBeneficiaries }]
                   : []),
               ]}
             />
           </FormSection>
 
           {data.owner && (
-            <FormSection title="Submitted By">
+            <FormSection title="Submitted by">
               <DetailList
                 items={[
                   { label: 'Name', value: data.owner.name },
                   { label: 'Email', value: data.owner.email ?? '—' },
                   { label: 'Phone', value: data.owner.phone ?? '—' },
-                  { label: 'Account Status', value: data.owner.status },
+                  { label: 'Account status', value: data.owner.status },
                 ]}
               />
             </FormSection>
           )}
 
           {data.reviewedAt && (
-            <FormSection title="Last Decision">
+            <FormSection title="Last decision">
               <DetailList
                 items={[
                   { label: 'Decision', value: statusMeta.label },
@@ -192,13 +194,13 @@ export function VerificationReview({ organizationId }: { organizationId: string 
                         'rounded-lg border px-3 py-1.5 text-left text-xs',
                         active
                           ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
-                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
+                          : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50',
                       )}
                     >
                       <span className="block font-medium">
                         {DOCUMENT_TYPE_LABELS[doc.documentType]}
                       </span>
-                      <span className="text-slate-500">
+                      <span className="text-stone-500">
                         {doc.fileName} · {formatFileSize(doc.fileSizeBytes)}
                       </span>
                     </button>

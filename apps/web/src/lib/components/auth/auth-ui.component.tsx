@@ -1,42 +1,24 @@
 'use client';
 
-import { ArrowRight, Eye, EyeOff, Loader2, type LucideIcon } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import * as React from 'react';
 import { FormTextField, type FormTextFieldProps } from '@/lib/components/common/form-text-field.component';
 import { Button, type ButtonProps } from '@/lib/ui/button.ui';
 import { cn } from '@/lib/utils/cn.utils';
 
-/** Taller, softer inputs used on every authentication screen. */
+/** Taller inputs used on every authentication screen. */
 export const authInputClass =
-  'h-12 rounded-xl border-slate-200 bg-slate-50/60 px-4 text-[15px] shadow-sm shadow-slate-900/[0.02] transition focus-visible:border-emerald-500 focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-emerald-500/15 aria-[invalid=true]:border-red-300 aria-[invalid=true]:bg-red-50/40';
+  'h-12 rounded-lg border-stone-300 bg-white px-4 text-[15px] transition-colors duration-150 ease-calm focus-visible:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600/25 aria-[invalid=true]:border-red-400';
 
 export const authLinkClass =
-  'rounded font-semibold text-emerald-700 underline-offset-4 transition-colors hover:text-emerald-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600';
+  'rounded-sm font-medium text-stone-900 underline decoration-stone-900/25 underline-offset-4 transition-colors duration-150 ease-calm hover:decoration-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600';
 
-/** Icon badge, heading and lead text at the top of an auth screen. */
-export function AuthHeader({
-  icon: Icon,
-  title,
-  description,
-}: {
-  icon: LucideIcon;
-  title: string;
-  description?: React.ReactNode;
-}) {
+/** Heading and lead text at the top of an auth screen. */
+export function AuthHeader({ title, description }: { title: string; description?: React.ReactNode }) {
   return (
     <div className="mb-8">
-      <span
-        aria-hidden="true"
-        className="animate-pop-in flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-600/25"
-      >
-        <Icon className="h-6 w-6" />
-      </span>
-      <h1 className="animate-pop-in mt-6 font-display text-3xl font-bold tracking-tight text-slate-900 [animation-delay:80ms] sm:text-[2rem]">
-        {title}
-      </h1>
-      {description ? (
-        <p className="animate-pop-in mt-2 text-[15px] leading-relaxed text-slate-600 [animation-delay:140ms]">{description}</p>
-      ) : null}
+      <h1 className="font-display text-3xl font-medium text-stone-900 sm:tracking-[-0.01em]">{title}</h1>
+      {description ? <p className="mt-3 text-[15px] leading-6 text-stone-600">{description}</p> : null}
     </div>
   );
 }
@@ -50,24 +32,14 @@ export function AuthSubmitButton({
   ...props
 }: ButtonProps & { loading?: boolean; loadingLabel: string }) {
   return (
-    <Button
-      type="submit"
-      className={cn(
-        'group h-12 w-full rounded-xl text-[15px] font-semibold shadow-lg shadow-emerald-700/20 transition duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-emerald-700/25 active:translate-y-0',
-        className,
-      )}
-      {...props}
-    >
+    <Button type="submit" size="lg" className={cn('w-full', className)} {...props}>
       {loading ? (
         <>
-          <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+          <Loader2 aria-hidden="true" strokeWidth={1.5} className="h-4 w-4 animate-spin" />
           {loadingLabel}
         </>
       ) : (
-        <>
-          {children}
-          <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
-        </>
+        children
       )}
     </Button>
   );
@@ -75,25 +47,16 @@ export function AuthSubmitButton({
 
 /** Outlined secondary action matching the auth inputs. */
 export function AuthSecondaryButton({ className, ...props }: ButtonProps) {
-  return (
-    <Button
-      variant="outline"
-      className={cn(
-        'h-12 w-full rounded-xl border-slate-200 text-[15px] font-semibold text-slate-700 shadow-sm transition duration-200 hover:border-slate-300 hover:bg-slate-50',
-        className,
-      )}
-      {...props}
-    />
-  );
+  return <Button variant="outline" size="lg" className={cn('w-full', className)} {...props} />;
 }
 
 /** "or" separator between sign-in methods. */
 export function AuthDivider({ label }: { label: string }) {
   return (
-    <div className="relative my-6 flex items-center gap-4 text-xs font-medium uppercase tracking-wider text-slate-400">
-      <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-r from-transparent to-slate-200" />
+    <div className="my-6 flex items-center gap-4 text-[13px] text-stone-500">
+      <span aria-hidden="true" className="h-px flex-1 bg-stone-900/8" />
       {label}
-      <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-l from-transparent to-slate-200" />
+      <span aria-hidden="true" className="h-px flex-1 bg-stone-900/8" />
     </div>
   );
 }
@@ -117,9 +80,13 @@ export const PasswordField = React.forwardRef<HTMLInputElement, Omit<FormTextFie
             aria-label={visible ? 'Hide characters' : 'Show characters'}
             aria-pressed={visible}
             aria-controls={props.id}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="flex h-9 w-9 items-center justify-center rounded-md text-stone-500 transition-colors duration-150 ease-calm hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
           >
-            {visible ? <EyeOff aria-hidden="true" className="h-[18px] w-[18px]" /> : <Eye aria-hidden="true" className="h-[18px] w-[18px]" />}
+            {visible ? (
+              <EyeOff aria-hidden="true" strokeWidth={1.5} className="h-[18px] w-[18px]" />
+            ) : (
+              <Eye aria-hidden="true" strokeWidth={1.5} className="h-[18px] w-[18px]" />
+            )}
           </button>
         }
         {...props}
@@ -157,13 +124,13 @@ export function PasswordStrengthMeter({ password }: { password: string }) {
           <span
             key={segment}
             className={cn(
-              'h-1.5 rounded-full transition-colors duration-300',
-              segment <= Math.max(score, 1) ? level.bar : 'bg-slate-200',
+              'h-1 rounded-full transition-colors duration-150 ease-calm',
+              segment <= Math.max(score, 1) ? level.bar : 'bg-stone-200',
             )}
           />
         ))}
       </div>
-      <p className={cn('w-16 text-right text-xs font-semibold', level.text)}>{level.label}</p>
+      <p className={cn('w-16 text-right text-xs font-medium', level.text)}>{level.label}</p>
     </div>
   );
 }

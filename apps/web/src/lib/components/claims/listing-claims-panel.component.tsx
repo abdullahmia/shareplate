@@ -40,21 +40,21 @@ function ClaimRow({ claim, canRespond }: { claim: Claim; canRespond: boolean }) 
   };
 
   return (
-    <li className="space-y-2 rounded-lg border border-slate-200 p-3">
+    <li className="space-y-2 rounded-lg border border-stone-200 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <Link href={ROUTES.USER_PROFILE(claim.recipientId)} className="font-semibold text-slate-900 hover:underline">
+          <Link href={ROUTES.USER_PROFILE(claim.recipientId)} className="font-medium text-stone-900 hover:underline">
             {claim.organization.name}
           </Link>
           {claim.organization.verified && <VerifiedBadge orgRole="recipient" />}
           <ClaimStatusBadge status={claim.status} />
         </div>
-        <span className="text-sm font-medium text-slate-900">
+        <span className="text-sm font-medium text-stone-900">
           {claim.quantity} {unit}
         </span>
       </div>
       <RatingSummary stats={claim.organization.stats} />
-      <dl className="grid grid-cols-1 gap-1 text-xs text-slate-600 sm:grid-cols-2">
+      <dl className="grid grid-cols-1 gap-1 text-xs text-stone-600 sm:grid-cols-2">
         <div>
           <dt className="inline">Pickup: </dt>
           <dd className="inline">
@@ -68,9 +68,9 @@ function ClaimRow({ claim, canRespond }: { claim: Claim; canRespond: boolean }) 
           </dd>
         </div>
       </dl>
-      {claim.noteToDonor && <p className="text-xs italic text-slate-700">“{claim.noteToDonor}”</p>}
+      {claim.noteToDonor && <p className="text-xs italic text-stone-700">“{claim.noteToDonor}”</p>}
       {claim.reason && claim.status !== 'claimed' && (
-        <p className="text-xs text-slate-500">Reason: {claim.reason.replaceAll('_', ' ')}</p>
+        <p className="text-xs text-stone-500">Reason: {claim.reason.replaceAll('_', ' ')}</p>
       )}
       <FormAlert variant="error" message={errorMsg} />
       <div className="flex flex-wrap items-center gap-2">
@@ -86,12 +86,12 @@ function ClaimRow({ claim, canRespond }: { claim: Claim; canRespond: boolean }) 
         )}
         {claim.status === 'accepted' && canRespond && (
           <Button size="sm" onClick={() => setHandoverOpen(true)}>
-            Enter Handover Code
+            Enter handover code
           </Button>
         )}
         <Link
           href={ROUTES.CLAIM_DETAIL(claim.id)}
-          className="text-xs font-medium text-emerald-700 underline"
+          className="text-xs font-medium text-stone-900 underline decoration-stone-900/30 underline-offset-4 transition-colors duration-150 ease-calm hover:decoration-stone-900"
           aria-label={`View claim by ${claim.organization.name}`}
         >
           View claim
@@ -105,7 +105,7 @@ function ClaimRow({ claim, canRespond }: { claim: Claim; canRespond: boolean }) 
         onOpenChange={setDeclineOpen}
         title="Decline this claim?"
         description={`${claim.organization.name} will be notified that their claim was declined.`}
-        confirmLabel="Decline Claim"
+        confirmLabel="Decline claim"
         pendingLabel="Declining..."
         onConfirm={(reason) => decline.mutateAsync({ id: claim.id, body: { reason } })}
       />
@@ -118,8 +118,8 @@ export function ListingClaimsPanel({ listingId, canRespond }: { listingId: strin
   const { data: claims, isLoading, isError, error, refetch } = useGetListingClaims(listingId);
 
   return (
-    <section aria-labelledby="listing-claims-title" className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
-      <h2 id="listing-claims-title" className="text-base font-semibold text-slate-900">
+    <section aria-labelledby="listing-claims-title" className="space-y-3 rounded-xl border border-stone-200 bg-white p-5">
+      <h2 id="listing-claims-title" className="text-base font-medium text-stone-900">
         Claims {claims ? `(${claims.length})` : ''}
       </h2>
       {isLoading ? (

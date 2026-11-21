@@ -14,10 +14,10 @@ export function NavLink({ href, label }: { href: string; label: string }) {
       href={href}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'flex items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+        'flex h-9 items-center rounded-lg px-3 text-sm transition-colors duration-150 ease-calm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600',
         active
-          ? 'bg-emerald-50 text-emerald-800'
-          : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900',
+          ? 'bg-stone-100 font-medium text-stone-900 shadow-[inset_0_0_0_1px_rgb(28_25_23/0.06)]'
+          : 'text-stone-600 hover:bg-stone-50 hover:text-stone-900',
       )}
     >
       {label}

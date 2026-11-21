@@ -23,18 +23,18 @@ export function DocumentList({
   emptyMessage?: string;
 }) {
   if (items.length === 0) {
-    return <p className="text-sm text-slate-500">{emptyMessage}</p>;
+    return <p className="text-sm text-stone-500">{emptyMessage}</p>;
   }
 
   return (
-    <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200">
+    <ul className="divide-y divide-stone-200 rounded-lg border border-stone-200">
       {items.map((item) => (
         <li key={item.key} className="flex items-center justify-between gap-3 px-3 py-2.5">
           <div className="flex min-w-0 items-center gap-3">
-            <FileText className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
+            <FileText className="h-5 w-5 shrink-0 text-stone-400" aria-hidden="true" />
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-slate-900">{item.fileName}</p>
-              <p className="text-xs text-slate-500">
+              <p className="truncate text-sm font-medium text-stone-900">{item.fileName}</p>
+              <p className="text-xs text-stone-500">
                 {DOCUMENT_TYPE_LABELS[item.documentType]} · {formatFileSize(item.fileSizeBytes)}
                 {item.note && ` · ${item.note}`}
               </p>

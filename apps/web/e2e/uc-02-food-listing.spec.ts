@@ -25,7 +25,7 @@ function listingCard(page: Page) {
 async function confirmSafetyAndContinue(page: Page) {
   await expect(page.getByRole('heading', { name: 'Food safety guidelines' })).toBeVisible();
   await page.getByLabel(/I confirm this food is safe/).check();
-  await page.getByRole('button', { name: 'Continue to Pickup' }).click();
+  await page.getByRole('button', { name: 'Continue to pickup' }).click();
 }
 
 test('UC-02: donor posts, manages and repeats a food listing', async ({ page }) => {
@@ -33,9 +33,9 @@ test('UC-02: donor posts, manages and repeats a food listing', async ({ page }) 
 
   await test.step('Donor signs in', async () => {
     await page.goto('/login');
-    await page.getByLabel('Email or Phone Number').fill(donor.email);
+    await page.getByLabel('Email or phone number').fill(donor.email);
     await page.getByLabel('Password').fill(donor.password);
-    await page.getByRole('button', { name: 'Sign In' }).click();
+    await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
   });
 
@@ -51,11 +51,11 @@ test('UC-02: donor posts, manages and repeats a food listing', async ({ page }) 
       { name: 'tray-2.png', mimeType: 'image/png', buffer: samplePng() },
     ]);
     await expect(page.getByRole('list', { name: 'Uploaded photos' }).getByRole('img')).toHaveCount(2);
-    await page.getByRole('button', { name: 'Continue to Safety & Timing' }).click();
+    await page.getByRole('button', { name: 'Continue to safety & timing' }).click();
   });
 
   await test.step('Step 2: safety confirmation is mandatory (NFR-22)', async () => {
-    await page.getByRole('button', { name: 'Continue to Pickup' }).click();
+    await page.getByRole('button', { name: 'Continue to pickup' }).click();
     await expect(page.getByText('Please confirm the food is safe and fresh before publishing')).toBeVisible();
     await confirmSafetyAndContinue(page);
   });
@@ -66,7 +66,7 @@ test('UC-02: donor posts, manages and repeats a food listing', async ({ page }) 
     await expect(page.getByText('Pin set to the centre of Dhanmondi')).toBeVisible();
     await page.getByLabel('Exact pickup address').fill('House 12, Road 5, Dhanmondi, Dhaka');
     await page.getByLabel('Contact phone for pickup').fill('+8801711000000');
-    await page.getByRole('button', { name: 'Publish Listing' }).click();
+    await page.getByRole('button', { name: 'Publish listing' }).click();
 
     await expect(page).toHaveURL(/\/listings\/[0-9a-f-]{36}\?published=1$/);
     await expect(page.getByText('Your listing is live')).toBeVisible();
@@ -110,18 +110,18 @@ test('UC-02: donor posts, manages and repeats a food listing', async ({ page }) 
   });
 
   await test.step('Donor repeats the listing as a template (FR-20)', async () => {
-    await listingCard(page).getByRole('link', { name: 'Repeat Listing' }).click();
+    await listingCard(page).getByRole('link', { name: 'Repeat listing' }).click();
     await expect(page).toHaveURL(/\/listings\/new\?template=/);
     await expect(page.getByLabel('Title')).toHaveValue(title);
     await expect(page.getByRole('list', { name: 'Uploaded photos' }).getByRole('img')).toHaveCount(2);
-    await page.getByRole('button', { name: 'Continue to Safety & Timing' }).click();
+    await page.getByRole('button', { name: 'Continue to safety & timing' }).click();
 
     // Safety is confirmed afresh for every listing
     await expect(page.getByLabel(/I confirm this food is safe/)).not.toBeChecked();
     await confirmSafetyAndContinue(page);
 
     await expect(page.getByLabel('Exact pickup address')).toHaveValue('House 12, Road 5, Dhanmondi, Dhaka');
-    await page.getByRole('button', { name: 'Publish Listing' }).click();
+    await page.getByRole('button', { name: 'Publish listing' }).click();
     await expect(page.getByText('Your listing is live')).toBeVisible();
 
     const repeatedId = new URL(page.url()).pathname.split('/').pop()!;

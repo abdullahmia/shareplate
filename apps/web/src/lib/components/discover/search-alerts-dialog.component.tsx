@@ -49,8 +49,8 @@ export function SearchAlertsDialog({ open, onOpenChange, criteria, criteriaSumma
       description="Get notified when new food matching your search is posted."
     >
       <div className="space-y-4">
-        <div className="space-y-2 rounded-lg bg-slate-50 p-3">
-          <p className="text-xs text-slate-600">Current search: {criteriaSummary}</p>
+        <div className="space-y-2 rounded-lg bg-stone-50 p-3">
+          <p className="text-xs text-stone-600">Current search: {criteriaSummary}</p>
           <FormTextField
             id="search-alert-name"
             label="Alert name"
@@ -60,19 +60,19 @@ export function SearchAlertsDialog({ open, onOpenChange, criteria, criteriaSumma
             onChange={(e) => setName(e.target.value)}
           />
           <Button size="sm" disabled={name.trim().length < 2 || create.isPending} onClick={() => void save()}>
-            {create.isPending ? 'Saving...' : 'Save Alert'}
+            {create.isPending ? 'Saving...' : 'Save alert'}
           </Button>
         </div>
         <FormAlert variant={message?.variant} message={message?.text} />
         <div>
-          <h3 className="mb-2 text-sm font-semibold text-slate-900">Your alerts</h3>
+          <h3 className="mb-2 text-sm font-medium text-stone-900">Your alerts</h3>
           {alerts.data && alerts.data.length > 0 ? (
-            <ul aria-label="Saved search alerts" className="divide-y divide-slate-200 rounded-lg border border-slate-200">
+            <ul aria-label="Saved search alerts" className="divide-y divide-stone-200 rounded-lg border border-stone-200">
               {alerts.data.map((alert) => (
                 <li key={alert.id} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
                   <span>
-                    <span className="font-medium text-slate-900">{alert.name}</span>
-                    <span className="block text-xs text-slate-500">
+                    <span className="font-medium text-stone-900">{alert.name}</span>
+                    <span className="block text-xs text-stone-500">
                       {alert.dietaryTags.length ? alert.dietaryTags.join(', ') : 'Any food'} · within {alert.maxDistanceKm} km
                     </span>
                   </span>
@@ -89,7 +89,7 @@ export function SearchAlertsDialog({ open, onOpenChange, criteria, criteriaSumma
               ))}
             </ul>
           ) : (
-            <p className="text-xs text-slate-500">{alerts.isLoading ? 'Loading...' : 'No saved alerts yet.'}</p>
+            <p className="text-xs text-stone-500">{alerts.isLoading ? 'Loading...' : 'No saved alerts yet.'}</p>
           )}
         </div>
       </div>

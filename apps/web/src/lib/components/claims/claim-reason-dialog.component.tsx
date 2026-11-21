@@ -59,7 +59,7 @@ export function ClaimReasonDialog({
         />
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Go Back
+            Go back
           </Button>
           <Button variant="destructive" disabled={pending} onClick={() => void handleConfirm()}>
             {pending ? pendingLabel : confirmLabel}

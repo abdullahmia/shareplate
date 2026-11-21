@@ -1,7 +1,7 @@
 'use client';
 
 import { loginSchema, type LoginInput } from '@shareplate/validations';
-import { AtSign, Clock, Lock, LogIn } from 'lucide-react';
+import { AtSign, Clock, Lock } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
@@ -99,28 +99,27 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
   return (
     <div>
       <AuthHeader
-        icon={LogIn}
-        title="Welcome back"
+        title="Sign in to Shareplat"
         description="Sign in to keep surplus food moving to the people who need it."
       />
 
-      <AuthSecondaryButton onClick={() => void handleGoogleSignIn()} className="animate-pop-in [animation-delay:200ms]">
+      <AuthSecondaryButton onClick={() => void handleGoogleSignIn()} >
         <GoogleIcon />
         Continue with Google
       </AuthSecondaryButton>
 
       <AuthDivider label="or sign in with email" />
 
-      <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="animate-pop-in space-y-5 [animation-delay:260ms]">
+      <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
         {lockedMinutes !== null && (
           <div
             role="alert"
-            className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900"
+            className="flex gap-3 rounded-lg border border-amber-700/15 bg-amber-50 p-4 text-sm text-amber-900"
           >
             <Clock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <span>
               Account temporarily locked after 5 failed attempts. Please wait {lockedMinutes} minute(s)
-              or reset your password (FR-06).
+              or reset your password.
             </span>
           </div>
         )}
@@ -138,7 +137,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
 
         <FormTextField
           id="login-identifier"
-          label="Email or Phone Number"
+          label="Email or phone number"
           placeholder="you@example.com or +88017..."
           autoComplete="username"
           startIcon={<AtSign />}
@@ -163,11 +162,11 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
         />
 
         <AuthSubmitButton loading={loginMutation.isPending} loadingLabel="Signing in..." disabled={pending}>
-          Sign In
+          Sign in
         </AuthSubmitButton>
       </form>
 
-      <p className="mt-8 text-center text-sm text-slate-600">
+      <p className="mt-8 text-center text-sm text-stone-600">
         New to Shareplat?{' '}
         <Link href={ROUTES.REGISTER} className={authLinkClass}>
           Create an account

@@ -18,7 +18,7 @@ export function EditListingPage({ listingId }: { listingId: string }) {
   const router = useRouter();
   const { data: listing, isLoading, isError, error, refetch } = useGetListing(listingId);
 
-  const header = <PageHeader title="Edit Listing" subtitle="Changes are visible to recipients right away." />;
+  const header = <PageHeader title="Edit listing" subtitle="Changes are visible to recipients right away." />;
   if (isLoading) return <LoadingSkeleton rows={5} />;
   if (isError || !listing) {
     return (
@@ -35,7 +35,7 @@ export function EditListingPage({ listingId }: { listingId: string }) {
           title="This listing can't be edited"
           description="Only active, paused or fully claimed listings that you own can be changed."
           action={
-            <Link href={ROUTES.LISTING_DETAIL(listing.id)} className="text-sm font-medium text-emerald-700 underline">
+            <Link href={ROUTES.LISTING_DETAIL(listing.id)} className="text-sm font-medium text-stone-900 underline decoration-stone-900/30 underline-offset-4 transition-colors duration-150 ease-calm hover:decoration-stone-900">
               Back to listing
             </Link>
           }

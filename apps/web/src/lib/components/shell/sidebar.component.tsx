@@ -6,11 +6,11 @@ import { NavList } from './nav-list.component';
 
 export function Sidebar() {
   return (
-    <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white p-4 md:flex md:flex-col">
-      <div className="mb-6 px-2">
+    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-stone-900/8 bg-white px-3 md:flex md:flex-col">
+      <div className="flex h-16 items-center px-3">
         <BrandMark />
       </div>
-      <div className="flex-1">
+      <div className="flex-1 overflow-y-auto py-4">
         <NavList />
       </div>
     </aside>

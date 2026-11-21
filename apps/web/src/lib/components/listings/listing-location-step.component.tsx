@@ -124,9 +124,9 @@ export function ListingLocationStep({
           error={errors.exactAddress?.message}
           {...register('exactAddress')}
         />
-        <div className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="flex items-center gap-2 text-sm text-slate-700" role="status">
-            <MapPin className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+        <div className="flex flex-col gap-2 rounded-lg border border-stone-200 bg-stone-50 p-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="flex items-center gap-2 text-sm text-stone-700" role="status">
+            <MapPin strokeWidth={1.5} className="h-4 w-4 shrink-0 text-stone-500" aria-hidden="true" />
             {pinSource ? pinLabel[pinSource] : 'No pin yet — choose an area or use your location'}
           </p>
           <Button variant="outline" size="sm" disabled={locating} onClick={useDeviceLocation}>

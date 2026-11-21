@@ -9,7 +9,7 @@ export interface TablePaginationProps {
 
 export function TablePagination({ page, totalPages, onPageChange }: TablePaginationProps) {
   return (
-    <div className="flex items-center justify-between pt-4 text-sm text-slate-600">
+    <div className="flex items-center justify-between pt-4 text-sm text-stone-600">
       <span>
         Page {page} of {Math.max(1, totalPages)}
       </span>

@@ -2,7 +2,7 @@
 
 import { DONOR_TYPES } from '@shareplate/common';
 import { registerSchema, type RegisterInput } from '@shareplate/validations';
-import { Building2, Check, HandHeart, Lock, Mail, Phone, Store, UserPlus, type LucideIcon } from 'lucide-react';
+import { Building2, Check, HandHeart, Lock, Mail, Phone, Store, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
@@ -34,7 +34,7 @@ type Role = 'donor' | 'recipient';
 
 const ROLE_OPTIONS: { value: Role; label: string; description: string; icon: LucideIcon }[] = [
   { value: 'donor', label: 'Food Donor', description: 'Share surplus meals and groceries', icon: Store },
-  { value: 'recipient', label: 'Recipient Organization', description: 'Claim food for the people you serve', icon: HandHeart },
+  { value: 'recipient', label: 'Recipient organization', description: 'Claim food for the people you serve', icon: HandHeart },
 ];
 
 /** Blank optional contact fields mean "not provided", not an empty (invalid) value. */
@@ -73,7 +73,7 @@ function RolePicker({ value, onChange }: { value: Role; onChange: (role: Role) =
 
   return (
     <div className="space-y-2">
-      <p id={`${baseId}-label`} className="text-sm font-medium text-slate-700">
+      <p id={`${baseId}-label`} className="text-sm font-medium text-stone-700">
         I am registering as a:
       </p>
       <div
@@ -98,35 +98,35 @@ function RolePicker({ value, onChange }: { value: Role; onChange: (role: Role) =
               tabIndex={active ? 0 : -1}
               onClick={() => onChange(option.value)}
               className={cn(
-                'group relative flex flex-col items-start gap-3 rounded-2xl border p-4 text-left transition duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/25',
+                'group relative flex flex-col items-start gap-3 rounded-xl border p-4 text-left transition-colors duration-150 ease-calm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600',
                 active
-                  ? 'border-emerald-500 bg-emerald-50/70 shadow-md shadow-emerald-700/10'
-                  : 'border-slate-200 bg-white hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md hover:shadow-slate-900/5',
+                  ? 'border-emerald-700/40 bg-emerald-50/60 shadow-[inset_0_0_0_1px_rgb(4_120_87/0.25)]'
+                  : 'border-stone-900/12 bg-white hover:border-stone-900/20 hover:bg-stone-50',
               )}
             >
               <span
                 aria-hidden="true"
                 className={cn(
-                  'flex h-10 w-10 items-center justify-center rounded-xl transition-colors duration-200',
-                  active ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-500 group-hover:text-slate-700',
+                  'flex h-8 w-8 items-center justify-center transition-colors duration-150 ease-calm',
+                  active ? 'text-emerald-800' : 'text-stone-500 group-hover:text-stone-700',
                 )}
               >
-                <Icon className="h-5 w-5" />
+                <Icon strokeWidth={1.5} className="h-5 w-5" />
               </span>
               <span
                 aria-hidden="true"
                 className={cn(
-                  'absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full border transition duration-200',
-                  active ? 'scale-100 border-emerald-600 bg-emerald-600 text-white' : 'scale-90 border-slate-300 bg-white text-transparent',
+                  'absolute right-4 top-4 flex h-4 w-4 items-center justify-center rounded-full border transition-colors duration-150 ease-calm',
+                  active ? 'border-emerald-700 bg-emerald-700 text-white' : 'border-stone-300 bg-white text-transparent',
                 )}
               >
-                <Check className="h-3 w-3" strokeWidth={3} />
+                <Check className="h-2.5 w-2.5" strokeWidth={3} />
               </span>
               <span>
-                <span id={`${baseId}-${option.value}-title`} className="block text-sm font-semibold text-slate-900">
+                <span id={`${baseId}-${option.value}-title`} className="block text-sm font-medium text-stone-900">
                   {option.label}
                 </span>
-                <span id={`${baseId}-${option.value}-desc`} className="mt-0.5 block text-xs leading-snug text-slate-500">
+                <span id={`${baseId}-${option.value}-desc`} className="mt-0.5 block text-xs leading-snug text-stone-500">
                   {option.description}
                 </span>
               </span>
@@ -187,12 +187,11 @@ export function RegisterForm({ onSuccess, defaultRole = 'donor' }: RegisterFormP
   return (
     <div>
       <AuthHeader
-        icon={UserPlus}
         title="Create your account"
-        description="Free for food donors and recipient organizations. It takes about a minute."
+        description="Free for food donors and recipient organizations."
       />
 
-      <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="animate-pop-in space-y-5 [animation-delay:200ms]">
+      <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
         <RolePicker value={selectedRole} onChange={(role) => setValue('role', role)} />
 
         <FormAlert variant="error" message={serverError} />
@@ -205,7 +204,7 @@ export function RegisterForm({ onSuccess, defaultRole = 'donor' }: RegisterFormP
 
         <FormTextField
           id="register-name"
-          label={selectedRole === 'recipient' ? 'Organization / Contact Name' : 'Full Name or Business Name'}
+          label={selectedRole === 'recipient' ? 'Organization / contact name' : 'Full name or business name'}
           placeholder="e.g. Green Kitchen or Asha Foundation"
           autoComplete="name"
           startIcon={<Building2 />}
@@ -217,7 +216,7 @@ export function RegisterForm({ onSuccess, defaultRole = 'donor' }: RegisterFormP
         {selectedRole === 'donor' && (
           <FormSelectField
             id="register-donor-type"
-            label="Donor Type"
+            label="Donor type"
             className={cn(authInputClass, 'cursor-pointer')}
             options={DONOR_TYPES.map((t) => ({
               value: t,
@@ -232,7 +231,7 @@ export function RegisterForm({ onSuccess, defaultRole = 'donor' }: RegisterFormP
           <FormTextField
             id="register-email"
             type="email"
-            label="Email Address"
+            label="Email address"
             placeholder="name@organization.org"
             autoComplete="email"
             startIcon={<Mail />}
@@ -270,24 +269,23 @@ export function RegisterForm({ onSuccess, defaultRole = 'donor' }: RegisterFormP
         <div className="space-y-1">
           <label
             htmlFor="register-terms"
-            className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 text-sm text-slate-700 transition-colors has-[:checked]:border-emerald-300 has-[:checked]:bg-emerald-50/60"
+            className="flex cursor-pointer items-start gap-3 rounded-lg border border-stone-900/12 p-4 text-sm leading-6 text-stone-700 transition-colors duration-150 ease-calm has-[:checked]:border-emerald-700/30 has-[:checked]:bg-emerald-50/50"
           >
             <input
               id="register-terms"
               type="checkbox"
-              className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 accent-emerald-600 focus:ring-emerald-600"
+              className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-stone-300 accent-emerald-600 focus:ring-emerald-600"
               {...register('termsAccepted')}
             />
             <span>
               I agree to the{' '}
               <Link href={ROUTES.PUBLIC.TERMS} className={authLinkClass}>
-                Terms of Use
+                Terms of use
               </Link>{' '}
               and{' '}
               <Link href={ROUTES.PUBLIC.PRIVACY} className={authLinkClass}>
-                Privacy Policy
-              </Link>{' '}
-              (NFR-13).
+                Privacy policy
+              </Link>.
             </span>
           </label>
           {errors.termsAccepted && (
@@ -302,14 +300,14 @@ export function RegisterForm({ onSuccess, defaultRole = 'donor' }: RegisterFormP
           loadingLabel="Creating account..."
           disabled={isSubmitting || registerMutation.isPending}
         >
-          Create Account & Send OTP
+          Create account & send OTP
         </AuthSubmitButton>
       </form>
 
-      <p className="mt-8 text-center text-sm text-slate-600">
+      <p className="mt-8 text-center text-sm text-stone-600">
         Already have an account?{' '}
         <Link href={ROUTES.LOGIN} className={authLinkClass}>
-          Sign In
+          Sign in
         </Link>
       </p>
     </div>

@@ -10,7 +10,7 @@ import { useUiStore } from '@/lib/stores/ui.store';
 import { interpolate, toIntlLocale } from '@/lib/utils/i18n.utils';
 
 const linkClass =
-  'rounded text-sm text-slate-700 hover:text-emerald-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700';
+  'rounded-sm text-sm text-stone-600 transition-colors duration-150 ease-calm hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700';
 
 /** Footer of every public page: all FR-58 pages, support contact and the food-safety disclaimer. */
 export function PublicFooter() {
@@ -20,10 +20,10 @@ export function PublicFooter() {
 
   const column = (headingId: string, heading: string, links: PublicLink[]) => (
     <nav aria-labelledby={headingId}>
-      <h2 id={headingId} className="text-sm font-semibold text-slate-900">
+      <h2 id={headingId} className="text-sm font-medium text-stone-900">
         {heading}
       </h2>
-      <ul className="mt-3 space-y-2">
+      <ul className="mt-4 space-y-3">
         {links.map((link) => (
           <li key={link.href}>
             <Link href={link.href} className={linkClass}>
@@ -36,17 +36,17 @@ export function PublicFooter() {
   );
 
   return (
-    <footer className="border-t border-slate-200 bg-slate-50">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+    <footer className="border-t border-stone-900/8 bg-paper">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
         <div className="space-y-3">
           <BrandMark />
-          <p className="text-sm text-slate-600">{footer.tagline}</p>
+          <p className="text-sm text-stone-600">{footer.tagline}</p>
         </div>
         {column('footer-explore', footer.exploreHeading, PUBLIC_FOOTER_LINKS.explore)}
         {column('footer-legal', footer.legalHeading, PUBLIC_FOOTER_LINKS.legal)}
         <div>
-          <h2 className="text-sm font-semibold text-slate-900">{footer.supportHeading}</h2>
-          <ul className="mt-3 space-y-2">
+          <h2 className="text-sm font-medium text-stone-900">{footer.supportHeading}</h2>
+          <ul className="mt-4 space-y-3">
             <li>
               <Link href={ROUTES.PUBLIC.CONTACT} className={linkClass}>
                 {publicNav.contact}
@@ -66,8 +66,8 @@ export function PublicFooter() {
           </ul>
         </div>
       </div>
-      <div className="border-t border-slate-200">
-        <div className="mx-auto max-w-6xl space-y-2 px-4 py-6 text-xs text-slate-600 sm:px-6">
+      <div className="border-t border-stone-900/8">
+        <div className="mx-auto max-w-6xl space-y-2 px-4 py-6 text-xs leading-5 text-stone-500 sm:px-6">
           <p>{footer.disclaimer}</p>
           <p>
             {interpolate(footer.copyright, {

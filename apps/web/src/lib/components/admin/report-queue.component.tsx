@@ -17,6 +17,7 @@ import { useGetAdminReports } from '@/lib/services/reports/use-reports.service';
 import { useUiStore } from '@/lib/stores/ui.store';
 import type { AdminReport } from '@/lib/types/reports.types';
 import { Badge } from '@/lib/ui/badge.ui';
+import { buttonClassName } from '@/lib/ui/button.ui';
 import { formatLocalDateTime } from '@/lib/utils/date.utils';
 import { extractFormErrorMessage } from '@/lib/utils/form-errors.utils';
 
@@ -59,11 +60,11 @@ export function ReportQueue() {
                 Priority
               </Badge>
             )}
-            <Link href={ROUTES.ADMIN.REPORT_DETAIL(row.id)} className="font-medium text-slate-900 hover:text-emerald-700 hover:underline">
+            <Link href={ROUTES.ADMIN.REPORT_DETAIL(row.id)} className="font-medium text-stone-900 hover:text-stone-900 underline decoration-stone-900/30 underline-offset-4 transition-colors duration-150 ease-calm hover:decoration-stone-900">
               {REPORT_CATEGORY_LABELS[row.category]}
             </Link>
           </div>
-          <p className="line-clamp-1 max-w-xs text-xs text-slate-500">{row.description}</p>
+          <p className="line-clamp-1 max-w-xs text-xs text-stone-500">{row.description}</p>
         </div>
       ),
     },
@@ -71,16 +72,16 @@ export function ReportQueue() {
       key: 'target',
       header: 'Against',
       render: (row: AdminReport) => (
-        <span className="text-slate-700">
+        <span className="text-stone-700">
           {row.targetUserName ?? '—'}
-          {row.targetLabel && row.targetType !== 'user' && <span className="block text-xs text-slate-500">{row.targetLabel}</span>}
+          {row.targetLabel && row.targetType !== 'user' && <span className="block text-xs text-stone-500">{row.targetLabel}</span>}
         </span>
       ),
     },
     {
       key: 'reporter',
       header: 'Reported by',
-      render: (row: AdminReport) => <span className="text-slate-700">{row.reporter.name}</span>,
+      render: (row: AdminReport) => <span className="text-stone-700">{row.reporter.name}</span>,
     },
     {
       key: 'evidence',
@@ -106,7 +107,7 @@ export function ReportQueue() {
       render: (row: AdminReport) => (
         <Link
           href={ROUTES.ADMIN.REPORT_DETAIL(row.id)}
-          className="inline-flex h-8 items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 hover:bg-slate-50"
+          className={buttonClassName({ variant: 'outline', size: 'sm' })}
         >
           Review
         </Link>
@@ -117,7 +118,7 @@ export function ReportQueue() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Issue & Food Safety Reports"
+        title="Issue and food-safety reports"
         subtitle="Open reports first, food safety problems at the top, oldest first."
       />
       <div className="flex flex-wrap gap-2">

@@ -66,18 +66,18 @@ export function UserDirectory() {
           <button
             type="button"
             onClick={() => setSelectedId(row.id)}
-            className="text-left font-medium text-slate-900 hover:text-emerald-700 hover:underline"
+            className="text-left font-medium text-stone-900 hover:text-stone-900 underline decoration-stone-900/30 underline-offset-4 transition-colors duration-150 ease-calm hover:decoration-stone-900"
           >
             {row.name}
           </button>
-          <p className="truncate text-xs text-slate-500">{row.email ?? row.phone ?? 'No contact on file'}</p>
+          <p className="truncate text-xs text-stone-500">{row.email ?? row.phone ?? 'No contact on file'}</p>
         </div>
       ),
     },
     {
       key: 'role',
       header: 'Role',
-      render: (row: AdminUser) => <span className="text-slate-700">{ROLE_LABELS[row.role].en}</span>,
+      render: (row: AdminUser) => <span className="text-stone-700">{ROLE_LABELS[row.role].en}</span>,
     },
     {
       key: 'organization',
@@ -85,7 +85,7 @@ export function UserDirectory() {
       render: (row: AdminUser) =>
         row.organizationName ? (
           <div className="space-y-1">
-            <p className="text-slate-700">{row.organizationName}</p>
+            <p className="text-stone-700">{row.organizationName}</p>
             {row.organizationStatus && (
               <Badge variant={VERIFICATION_STATUS_META[row.organizationStatus].variant}>
                 {VERIFICATION_STATUS_META[row.organizationStatus].label}
@@ -93,7 +93,7 @@ export function UserDirectory() {
             )}
           </div>
         ) : (
-          <span className="text-slate-400">—</span>
+          <span className="text-stone-400">—</span>
         ),
     },
     {
@@ -109,7 +109,7 @@ export function UserDirectory() {
     {
       key: 'joined',
       header: 'Joined',
-      render: (row: AdminUser) => <span className="whitespace-nowrap text-slate-600">{formatLocalDateTime(row.createdAt, locale)}</span>,
+      render: (row: AdminUser) => <span className="whitespace-nowrap text-stone-600">{formatLocalDateTime(row.createdAt, locale)}</span>,
     },
     {
       key: 'action',
@@ -152,7 +152,7 @@ export function UserDirectory() {
         <ErrorState message={extractFormErrorMessage(error, 'Could not load users')} onRetry={() => void refetch()} />
       ) : (
         <>
-          <p className="text-sm text-slate-500" aria-live="polite">
+          <p className="text-sm text-stone-500" aria-live="polite">
             {data?.meta.totalItems ?? 0} account{data?.meta.totalItems === 1 ? '' : 's'}
           </p>
           <DataTable

@@ -13,7 +13,7 @@ export function RatingSummary({ stats, className }: { stats: ProfileStats | unde
   const isNew = ratingCount === 0 && completedHandovers === 0;
 
   return (
-    <span className={cn('inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-600', className)}>
+    <span className={cn('inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-stone-600', className)}>
       {isNew ? (
         <span>New on Shareplate</span>
       ) : (
@@ -23,7 +23,7 @@ export function RatingSummary({ stats, className }: { stats: ProfileStats | unde
               className="inline-flex items-center gap-0.5"
               aria-label={`Rated ${averageRating} out of 5 from ${ratingCount} rating${ratingCount === 1 ? '' : 's'}`}
             >
-              <span className="font-semibold text-slate-900" aria-hidden="true">
+              <span className="font-medium text-stone-900" aria-hidden="true">
                 {averageRating.toFixed(1)}
               </span>
               <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
@@ -31,7 +31,7 @@ export function RatingSummary({ stats, className }: { stats: ProfileStats | unde
             </span>
           )}
           <span className="inline-flex items-center gap-1">
-            <PackageCheck className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+            <PackageCheck strokeWidth={1.5} className="h-3.5 w-3.5 text-stone-500" aria-hidden="true" />
             {completedHandovers} handover{completedHandovers === 1 ? '' : 's'}
           </span>
         </>

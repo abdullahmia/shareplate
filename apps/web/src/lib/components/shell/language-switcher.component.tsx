@@ -24,14 +24,14 @@ export function LanguageSwitcher({ className }: { className?: string }) {
     <div
       role="group"
       aria-label={groupLabel}
-      className={cn('inline-flex items-center rounded-lg border border-slate-300 bg-white p-0.5', className)}
+      className={cn('inline-flex items-center rounded-lg border border-stone-300 bg-white p-0.5', className)}
     >
       {LANGUAGE_OPTIONS.map((option, index) => {
         const active = option.locale === locale;
         return (
           <React.Fragment key={option.locale}>
             {index > 0 && (
-              <span aria-hidden="true" className="px-0.5 text-slate-300">
+              <span aria-hidden="true" className="px-0.5 text-stone-300">
                 |
               </span>
             )}
@@ -42,8 +42,8 @@ export function LanguageSwitcher({ className }: { className?: string }) {
               aria-label={option.name === option.label ? undefined : option.name}
               onClick={() => setLocale(option.locale)}
               className={cn(
-                'min-h-8 min-w-10 rounded-md px-2 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600',
-                active ? 'bg-emerald-700 text-white' : 'text-slate-700 hover:bg-slate-100',
+                'min-h-8 min-w-10 rounded-md px-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600',
+                active ? 'bg-emerald-700 text-white' : 'text-stone-700 hover:bg-stone-100',
               )}
             >
               {option.label}

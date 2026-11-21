@@ -20,20 +20,21 @@ import { useGetVerificationQueue } from '@/lib/services/admin/use-get-verificati
 import { useUiStore } from '@/lib/stores/ui.store';
 import type { VerificationQueueItem } from '@/lib/types/organizations.types';
 import { Badge } from '@/lib/ui/badge.ui';
+import { buttonClassName } from '@/lib/ui/button.ui';
 import { formatLocalDateTime } from '@/lib/utils/date.utils';
 import { extractFormErrorMessage } from '@/lib/utils/form-errors.utils';
 
 const STATUS_FILTERS: { value: VerificationStatus | ''; label: string }[] = [
-  { value: 'pending', label: 'Pending Review' },
-  { value: 'info_requested', label: 'Info Requested' },
+  { value: 'pending', label: 'Pending review' },
+  { value: 'info_requested', label: 'Info requested' },
   { value: 'approved', label: 'Approved' },
   { value: 'rejected', label: 'Rejected' },
-  { value: '', label: 'All Statuses' },
+  { value: '', label: 'All statuses' },
 ];
 
 const ROLE_FILTERS: { value: OrganizationRole | ''; label: string }[] = [
-  { value: '', label: 'All Organizations' },
-  { value: 'recipient', label: 'Recipient Orgs' },
+  { value: '', label: 'All organizations' },
+  { value: 'recipient', label: 'Recipient orgs' },
   { value: 'donor', label: 'Business Donors' },
 ];
 
@@ -61,7 +62,7 @@ export function VerificationQueue() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={ROUTES.ADMIN.VERIFICATION_DETAIL(row.id)}
-            className="font-medium text-slate-900 hover:text-emerald-700 hover:underline"
+            className="font-medium text-stone-900 hover:text-stone-900 underline decoration-stone-900/30 underline-offset-4 transition-colors duration-150 ease-calm hover:decoration-stone-900"
           >
             {row.name}
           </Link>
@@ -73,9 +74,9 @@ export function VerificationQueue() {
       key: 'type',
       header: 'Type',
       render: (row: VerificationQueueItem) => (
-        <span className="text-slate-700">
+        <span className="text-stone-700">
           {ORGANIZATION_TYPE_LABELS[row.orgType]}
-          <span className="block text-xs text-slate-500">
+          <span className="block text-xs text-stone-500">
             {row.orgRole === 'recipient' ? 'Recipient' : 'Business donor'}
           </span>
         </span>
@@ -83,11 +84,11 @@ export function VerificationQueue() {
     },
     {
       key: 'owner',
-      header: 'Submitted By',
+      header: 'Submitted by',
       render: (row: VerificationQueueItem) => (
-        <span className="text-slate-700">
+        <span className="text-stone-700">
           {row.owner.name}
-          <span className="block text-xs text-slate-500">{row.owner.email ?? row.owner.phone}</span>
+          <span className="block text-xs text-stone-500">{row.owner.email ?? row.owner.phone}</span>
         </span>
       ),
     },
@@ -115,7 +116,7 @@ export function VerificationQueue() {
       render: (row: VerificationQueueItem) => (
         <Link
           href={ROUTES.ADMIN.VERIFICATION_DETAIL(row.id)}
-          className="inline-flex h-8 items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 hover:bg-slate-50"
+          className={buttonClassName({ variant: 'outline', size: 'sm' })}
         >
           Review
         </Link>
@@ -126,7 +127,7 @@ export function VerificationQueue() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Organization Verification Queue"
+        title="Organization verification queue"
         subtitle="Review recipient organizations and business donors, oldest submissions first."
       />
 

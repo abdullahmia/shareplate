@@ -59,10 +59,10 @@ export function ContactForm() {
       className="space-y-5"
     >
       <div>
-        <h2 id="contact-form-heading" className="text-xl font-semibold text-slate-900">
+        <h2 id="contact-form-heading" className="font-display text-xl font-medium text-stone-900">
           {t.formHeading}
         </h2>
-        <p className="mt-1 text-sm text-slate-600">{t.requiredNote}</p>
+        <p className="mt-1 text-sm text-stone-600">{t.requiredNote}</p>
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2">

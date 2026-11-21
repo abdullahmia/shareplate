@@ -79,15 +79,15 @@ export function DocumentDropzone({
           'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center text-sm transition-colors focus-within:ring-2 focus-within:ring-emerald-600',
           isDragging
             ? 'border-emerald-500 bg-emerald-50'
-            : 'border-slate-300 bg-slate-50 hover:bg-slate-100',
+            : 'border-stone-300 bg-stone-50 hover:bg-stone-100',
           disabled && 'cursor-not-allowed opacity-60',
         )}
       >
-        <Upload className="h-6 w-6 text-slate-500" aria-hidden="true" />
-        <span className="font-medium text-slate-800">
+        <Upload className="h-6 w-6 text-stone-500" aria-hidden="true" />
+        <span className="font-medium text-stone-800">
           {busyLabel ?? 'Drag & drop a file here, or click to browse'}
         </span>
-        <span className="text-xs text-slate-500">PDF, JPG or PNG — up to 10 MB</span>
+        <span className="text-xs text-stone-500">PDF, JPG or PNG — up to 10 MB</span>
         <input
           id={inputId}
           type="file"

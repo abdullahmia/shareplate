@@ -48,12 +48,12 @@ export function OrganizationVerificationPage() {
   const header =
     orgRole === 'recipient' ? (
       <PageHeader
-        title="Organization Verification"
+        title="Organization verification"
         subtitle="Verified organizations can claim surplus food. Submit your registration details and documents for review."
       />
     ) : (
       <PageHeader
-        title="Business Verification (Optional)"
+        title="Business verification (optional)"
         subtitle="Restaurants, hotels, caterers, groceries and companies can verify their business to earn a Verified badge."
       />
     );
@@ -61,12 +61,12 @@ export function OrganizationVerificationPage() {
   if (isAdmin) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Organization Verification" />
-        <p className="text-sm text-slate-600">
+        <PageHeader title="Organization verification" />
+        <p className="text-sm text-stone-600">
           Administrators review submissions in the{' '}
           <Link
             href={ROUTES.ADMIN.VERIFICATIONS}
-            className="font-medium text-emerald-700 underline"
+            className="font-medium text-stone-900 underline decoration-stone-900/30 underline-offset-4 transition-colors duration-150 ease-calm hover:decoration-stone-900"
           >
             verification queue
           </Link>

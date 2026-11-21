@@ -150,7 +150,7 @@ export function ClaimForm({ listing, defaults, onClaimed }: ClaimFormProps) {
       <FormAlert variant="error" message={errorMsg} />
       <div className="flex justify-end">
         <Button type="submit" disabled={createClaim.isPending} className="w-full sm:w-auto">
-          {createClaim.isPending ? 'Submitting...' : 'Submit Claim'}
+          {createClaim.isPending ? 'Submitting...' : 'Submit claim'}
         </Button>
       </div>
     </form>

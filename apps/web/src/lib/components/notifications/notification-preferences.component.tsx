@@ -63,14 +63,14 @@ export function NotificationPreferencesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Notification Settings"
+        title="Notification settings"
         subtitle="Choose how you hear about each event. In-app notifications are always on."
       />
       <form method="post" onSubmit={(e) => void save(e)} aria-label="Notification settings" className="space-y-4">
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white">
           <table className="w-full min-w-[520px] text-sm">
             <caption className="sr-only">Notification channels per event</caption>
-            <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <thead className="bg-stone-50 text-left text-[13px] font-medium text-stone-600">
               <tr>
                 <th scope="col" className="px-4 py-3">Event</th>
                 <th scope="col" className="px-4 py-3 text-center">In-app</th>
@@ -78,15 +78,15 @@ export function NotificationPreferencesPage() {
                 <th scope="col" className="px-4 py-3 text-center">SMS</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-stone-100">
               {draft.map((row) => {
                 const label = NOTIFICATION_EVENT_LABELS[row.eventType];
                 const name = locale === 'bn' ? label.bn : label.en;
                 return (
                   <tr key={row.eventType}>
                     <th scope="row" className="px-4 py-3 text-left font-normal">
-                      <span className="block font-medium text-slate-900">{name}</span>
-                      <span className="block text-xs text-slate-500">{label.description}</span>
+                      <span className="block font-medium text-stone-900">{name}</span>
+                      <span className="block text-xs text-stone-500">{label.description}</span>
                     </th>
                     <td className="px-4 py-3 text-center">
                       <input type="checkbox" checked disabled aria-label={`${name}: in-app (always on)`} className="h-4 w-4" />
@@ -110,7 +110,7 @@ export function NotificationPreferencesPage() {
                           className="h-4 w-4 accent-emerald-600"
                         />
                       ) : (
-                        <span className="text-xs text-slate-400" title="SMS is only sent for time-critical events">
+                        <span className="text-xs text-stone-400" title="SMS is only sent for time-critical events">
                           <span aria-hidden="true">—</span>
                           <span className="sr-only">{name}: SMS not available</span>
                         </span>
@@ -122,7 +122,7 @@ export function NotificationPreferencesPage() {
             </tbody>
           </table>
         </div>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-stone-500">
           SMS is only sent for time-critical events: an accepted claim and the 1-hour pickup reminder. Emails go to the
           address on your account and SMS to your phone number.
         </p>
@@ -130,7 +130,7 @@ export function NotificationPreferencesPage() {
         <FormAlert variant="success" message={saved && !dirty ? 'Notification settings saved.' : null} />
         <div className="flex justify-end">
           <Button type="submit" disabled={!dirty || update.isPending}>
-            {update.isPending ? 'Saving...' : 'Save Settings'}
+            {update.isPending ? 'Saving...' : 'Save settings'}
           </Button>
         </div>
       </form>

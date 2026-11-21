@@ -51,13 +51,13 @@ function KpiCard({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-      <p className="text-sm text-slate-600">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900 sm:text-3xl">
+    <div className="rounded-xl border border-stone-200 bg-white p-4 sm:p-5">
+      <p className="text-sm text-stone-600">{label}</p>
+      <p className="mt-1 text-2xl font-medium tabular-nums text-stone-900 sm:text-3xl">
         {value}
-        {unit ? <span className="ml-1 text-base font-medium text-slate-500">{unit}</span> : null}
+        {unit ? <span className="ml-1 text-base font-medium text-stone-500">{unit}</span> : null}
       </p>
-      {detail && <p className="mt-1 text-xs text-slate-500">{detail}</p>}
+      {detail && <p className="mt-1 text-xs text-stone-500">{detail}</p>}
       {children}
     </div>
   );
@@ -79,15 +79,15 @@ function QueueLink({
   return (
     <Link
       href={href}
-      className="group flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 hover:border-emerald-300 hover:bg-emerald-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+      className="group flex items-center gap-4 rounded-xl border border-stone-200 bg-white p-4 hover:border-emerald-300 hover:bg-emerald-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700">{icon}</span>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-stone-100 text-stone-700">{icon}</span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium text-slate-900">{label}</span>
-        <span className="block text-xs text-slate-500">{detail}</span>
+        <span className="block text-sm font-medium text-stone-900">{label}</span>
+        <span className="block text-xs text-stone-500">{detail}</span>
       </span>
-      <span className="text-2xl font-semibold tabular-nums text-slate-900">{count}</span>
-      <ChevronRight className="h-4 w-4 text-slate-400 group-hover:text-emerald-700" aria-hidden />
+      <span className="text-2xl font-medium tabular-nums text-stone-900">{count}</span>
+      <ChevronRight className="h-4 w-4 text-stone-400 group-hover:text-stone-700" aria-hidden />
     </Link>
   );
 }
@@ -95,14 +95,14 @@ function QueueLink({
 /** Time-to-claim against the 30-minute target (SRS Sec 1.3), told by icon and words, not colour alone. */
 function TargetStatus({ data }: { data: AdminAnalytics }) {
   if (data.avgTimeToClaimMinutes === null) {
-    return <p className="mt-2 text-xs text-slate-500">No claims on listings from this period yet.</p>;
+    return <p className="mt-2 text-xs text-stone-500">No claims on listings from this period yet.</p>;
   }
   const met = data.avgTimeToClaimMinutes <= data.timeToClaimTargetMinutes;
   const Icon = met ? CheckCircle2 : AlertTriangle;
   return (
     <p
       className={cn(
-        'mt-2 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium',
+        'mt-2 inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium',
         met ? 'bg-green-50 text-green-800' : 'bg-amber-50 text-amber-800',
       )}
     >
@@ -147,7 +147,7 @@ export function AdminDashboard() {
 
       <section aria-label="Filters" className="flex flex-col gap-3 lg:flex-row lg:items-end">
         <div className="space-y-1.5">
-          <span className="block text-sm font-medium text-slate-700">Period</span>
+          <span className="block text-sm font-medium text-stone-700">Period</span>
           <Tabs value={preset} onValueChange={(value) => setPreset(value as Preset)} tabs={PRESETS} />
         </div>
         {preset === 'custom' && (
@@ -163,10 +163,10 @@ export function AdminDashboard() {
           </div>
         )}
         <div className="space-y-1.5">
-          <span className="block text-sm font-medium text-slate-700">Area</span>
+          <span className="block text-sm font-medium text-stone-700">Area</span>
           <FilterSelect label="Filter by area" value={areaId} options={areaOptions} onChange={setAreaId} />
         </div>
-        <p className="text-sm text-slate-500 lg:ml-auto" aria-live="polite">
+        <p className="text-sm text-stone-500 lg:ml-auto" aria-live="polite">
           {rangeInvalid ? (
             <span role="alert" className="text-red-700">
               Choose a start date on or before the end date.

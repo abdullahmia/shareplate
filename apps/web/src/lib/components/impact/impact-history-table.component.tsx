@@ -42,10 +42,10 @@ export function ImpactHistoryTable({ items, role, locale }: ImpactHistoryTablePr
           <TableRow key={item.id}>
             <TableCell className="whitespace-nowrap">{format.format(new Date(item.completedAt))}</TableCell>
             <TableCell>
-              <Link href={ROUTES.CLAIM_DETAIL(item.claimId)} className="font-medium text-slate-900 hover:underline">
+              <Link href={ROUTES.CLAIM_DETAIL(item.claimId)} className="font-medium text-stone-900 hover:underline">
                 {item.listingTitle}
               </Link>
-              <span className="block text-xs text-slate-500">{localizedName(item.category, locale)}</span>
+              <span className="block text-xs text-stone-500">{localizedName(item.category, locale)}</span>
             </TableCell>
             <TableCell>
               {item.counterparty.userId ? (
@@ -56,7 +56,7 @@ export function ImpactHistoryTable({ items, role, locale }: ImpactHistoryTablePr
                 item.counterparty.name
               )}
               {item.counterparty.registrationNumber && (
-                <span className="block text-xs text-slate-500">Reg. No. {item.counterparty.registrationNumber}</span>
+                <span className="block text-xs text-stone-500">Reg. No. {item.counterparty.registrationNumber}</span>
               )}
             </TableCell>
             <TableCell className="whitespace-nowrap text-right tabular-nums">

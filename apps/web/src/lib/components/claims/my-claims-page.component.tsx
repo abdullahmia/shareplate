@@ -14,7 +14,7 @@ import { useGetMyClaims } from '@/lib/services/claims/use-get-claims.service';
 import { useSessionStore } from '@/lib/stores/session.store';
 import { useUiStore } from '@/lib/stores/ui.store';
 import type { Claim } from '@/lib/types/claims.types';
-import { Button } from '@/lib/ui/button.ui';
+import { Button, buttonClassName } from '@/lib/ui/button.ui';
 import { Tabs } from '@/lib/ui/tabs.ui';
 import { formatLocalDateTime } from '@/lib/utils/date.utils';
 import { extractFormErrorMessage } from '@/lib/utils/form-errors.utils';
@@ -41,17 +41,17 @@ function ClaimCard({ claim, viewer }: { claim: Claim; viewer: 'donor' | 'recipie
   };
 
   return (
-    <li className="space-y-2 rounded-xl border border-slate-200 bg-white p-4">
+    <li className="space-y-2 rounded-xl border border-stone-200 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href={ROUTES.CLAIM_DETAIL(claim.id)}
-          className="text-base font-semibold text-slate-900 hover:underline"
+          className="text-base font-medium text-stone-900 hover:underline"
         >
           {claim.listing.title}
         </Link>
         <ClaimStatusBadge status={claim.status} />
       </div>
-      <dl className="grid grid-cols-1 gap-1 text-xs text-slate-600 sm:grid-cols-2">
+      <dl className="grid grid-cols-1 gap-1 text-xs text-stone-600 sm:grid-cols-2">
         <div>
           <dt className="inline">{viewer === 'donor' ? 'Claimed by: ' : 'Donor: '}</dt>
           <dd className="inline">{viewer === 'donor' ? claim.organization.name : claim.listing.donorName}</dd>
@@ -74,7 +74,7 @@ function ClaimCard({ claim, viewer }: { claim: Claim; viewer: 'donor' | 'recipie
         </div>
       </dl>
       {claim.reason && !open && (
-        <p className="text-xs text-slate-500">Reason: {claim.reason.replaceAll('_', ' ')}</p>
+        <p className="text-xs text-stone-500">Reason: {claim.reason.replaceAll('_', ' ')}</p>
       )}
       <FormAlert variant="error" message={errorMsg} />
       {open && (
@@ -82,9 +82,9 @@ function ClaimCard({ claim, viewer }: { claim: Claim; viewer: 'donor' | 'recipie
           {claim.status === 'accepted' && (
             <Link
               href={ROUTES.CLAIM_DETAIL(claim.id)}
-              className="inline-flex h-8 items-center rounded-lg bg-emerald-600 px-3 text-xs font-medium text-white hover:bg-emerald-700"
+              className={buttonClassName({ size: 'sm' })}
             >
-              {viewer === 'donor' ? 'Confirm Handover' : 'Pickup & Handover Code'}
+              {viewer === 'donor' ? 'Confirm handover' : 'Pickup & handover code'}
             </Link>
           )}
           {viewer === 'donor' && claim.status === 'claimed' && (
@@ -93,7 +93,7 @@ function ClaimCard({ claim, viewer }: { claim: Claim; viewer: 'donor' | 'recipie
             </Button>
           )}
           <Button size="sm" variant="outline" className="text-red-700 hover:bg-red-50" onClick={() => setCancelOpen(true)}>
-            Cancel Claim
+            Cancel claim
           </Button>
         </div>
       )}
@@ -106,7 +106,7 @@ function ClaimCard({ claim, viewer }: { claim: Claim; viewer: 'donor' | 'recipie
             ? `The ${claim.quantity} ${unit} go back to the listing so others can claim them.`
             : 'The donor will be told you no longer need this food.'
         }
-        confirmLabel="Cancel Claim"
+        confirmLabel="Cancel claim"
         pendingLabel="Cancelling..."
         onConfirm={(reason) => cancel.mutateAsync({ id: claim.id, body: { reason } })}
       />
@@ -128,7 +128,7 @@ export function MyClaimsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={viewer === 'donor' ? 'Claims on My Listings' : 'My Claims'}
+        title={viewer === 'donor' ? 'Claims on my listings' : 'My claims'}
         subtitle={
           viewer === 'donor'
             ? 'Requests from verified organizations for your food.'
@@ -138,9 +138,9 @@ export function MyClaimsPage() {
           viewer === 'recipient' ? (
             <Link
               href={ROUTES.DISCOVER}
-              className="inline-flex h-10 items-center rounded-lg bg-emerald-600 px-4 text-sm font-medium text-white hover:bg-emerald-700"
+              className={buttonClassName()}
             >
-              Find Food
+              Find food
             </Link>
           ) : undefined
         }

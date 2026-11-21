@@ -33,15 +33,15 @@ export function FoodSafetyChecklist({ variant = 'page', children, className }: F
       aria-labelledby={titleId}
       className={cn(
         'space-y-3 rounded-xl border p-5',
-        compact ? 'border-amber-200 bg-amber-50' : 'border-emerald-200 bg-emerald-50/60 sm:p-6',
+        compact ? 'border-amber-700/15 bg-amber-50' : 'border-transparent bg-paper sm:p-6',
         className,
       )}
     >
       <div>
-        <h2 id={titleId} className={cn('font-semibold', compact ? 'text-base text-amber-950' : 'text-xl text-slate-900')}>
+        <h2 id={titleId} className={cn('font-medium', compact ? 'text-base text-amber-950' : 'font-display text-xl text-stone-900')}>
           {compact ? checklist.title : dictionary.foodSafety.checklistHeading}
         </h2>
-        <p className={cn('mt-1', compact ? 'text-xs text-amber-900' : 'text-sm text-slate-700')}>
+        <p className={cn('mt-1', compact ? 'text-xs text-amber-900' : 'text-sm text-stone-700')}>
           {compact ? checklist.intro : dictionary.foodSafety.checklistIntro}
           {compact && (
             <>
@@ -58,12 +58,12 @@ export function FoodSafetyChecklist({ variant = 'page', children, className }: F
           )}
         </p>
       </div>
-      <ul className={cn('space-y-2', compact ? 'text-sm text-amber-950' : 'text-base text-slate-800')}>
+      <ul className={cn('space-y-2', compact ? 'text-sm text-amber-950' : 'text-base text-stone-800')}>
         {checklist.rules.map((rule) => (
           <li key={rule} className="flex gap-2">
             <CircleCheck
               aria-hidden="true"
-              className={cn('mt-0.5 h-4 w-4 shrink-0', compact ? 'text-amber-800' : 'text-emerald-700')}
+              className={cn('mt-0.5 h-4 w-4 shrink-0', compact ? 'text-amber-800' : 'text-stone-500')}
             />
             <span>{rule}</span>
           </li>

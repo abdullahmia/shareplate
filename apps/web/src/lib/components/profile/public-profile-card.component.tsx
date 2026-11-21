@@ -33,14 +33,14 @@ export function PublicProfileCard({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-6">
-      <section aria-labelledby="profile-name" className="space-y-4 rounded-xl border border-slate-200 bg-white p-6">
+      <section aria-labelledby="profile-name" className="space-y-4 rounded-xl border border-stone-200 bg-white p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
-            <h1 id="profile-name" className="flex flex-wrap items-center gap-2 text-xl font-semibold text-slate-900">
+            <h1 id="profile-name" className="flex flex-wrap items-center gap-2 text-xl font-medium text-stone-900">
               {displayName}
               {profile.organization?.verified && <VerifiedBadge orgRole={profile.role === 'recipient' ? 'recipient' : 'donor'} />}
             </h1>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-stone-600">
               {profile.role === 'recipient' ? 'Recipient organization' : 'Food donor'}
               {profile.organization && profile.organization.name !== profile.name ? ` · ${profile.name}` : ''}
               {' · '}Member since {formatLocalDateTime(profile.memberSince, locale).split(',')[0]}
@@ -52,40 +52,40 @@ export function PublicProfileCard({ userId }: { userId: string }) {
           {canReport && (
             <ReportButton
               target={{ type: 'user', id: profile.id, label: displayName }}
-              label="Report User"
+              label="Report user"
             />
           )}
         </div>
         <dl className="grid grid-cols-2 gap-3 sm:max-w-md">
-          <div className="rounded-lg bg-slate-50 p-3">
-            <dt className="text-xs font-medium text-slate-500">Average rating</dt>
-            <dd className="mt-1 flex items-center gap-1 text-lg font-semibold text-slate-900">
+          <div className="rounded-lg bg-stone-50 p-3">
+            <dt className="text-xs font-medium text-stone-500">Average rating</dt>
+            <dd className="mt-1 flex items-center gap-1 text-lg font-medium text-stone-900">
               {averageRating !== null ? (
                 <>
                   {averageRating.toFixed(1)}
                   <Star className="h-4 w-4 fill-amber-400 text-amber-400" aria-hidden="true" />
-                  <span className="text-sm font-normal text-slate-600">({ratingCount})</span>
+                  <span className="text-sm font-normal text-stone-600">({ratingCount})</span>
                 </>
               ) : (
-                <span className="text-sm font-normal text-slate-600">No ratings yet</span>
+                <span className="text-sm font-normal text-stone-600">No ratings yet</span>
               )}
             </dd>
           </div>
-          <div className="rounded-lg bg-slate-50 p-3">
-            <dt className="text-xs font-medium text-slate-500">Completed handovers</dt>
-            <dd className="mt-1 text-lg font-semibold text-slate-900">{completedHandovers}</dd>
+          <div className="rounded-lg bg-stone-50 p-3">
+            <dt className="text-xs font-medium text-stone-500">Completed handovers</dt>
+            <dd className="mt-1 text-lg font-medium text-stone-900">{completedHandovers}</dd>
           </div>
         </dl>
       </section>
 
-      <section aria-labelledby="recent-ratings" className="space-y-3 rounded-xl border border-slate-200 bg-white p-6">
-        <h2 id="recent-ratings" className="text-base font-semibold text-slate-900">
+      <section aria-labelledby="recent-ratings" className="space-y-3 rounded-xl border border-stone-200 bg-white p-6">
+        <h2 id="recent-ratings" className="text-base font-medium text-stone-900">
           Recent ratings
         </h2>
         {profile.recentRatings.length === 0 ? (
           <EmptyState title="No ratings yet" description="Ratings appear after completed handovers." />
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-stone-100">
             {profile.recentRatings.map((rating, index) => (
               <li key={`${rating.createdAt}-${index}`} className="space-y-1 py-3">
                 <p className="flex flex-wrap items-center gap-2 text-sm">
@@ -94,14 +94,14 @@ export function PublicProfileCard({ userId }: { userId: string }) {
                       <Star
                         key={n}
                         aria-hidden="true"
-                        className={n <= rating.score ? 'h-4 w-4 fill-amber-400 text-amber-400' : 'h-4 w-4 text-slate-300'}
+                        className={n <= rating.score ? 'h-4 w-4 fill-amber-400 text-amber-400' : 'h-4 w-4 text-stone-300'}
                       />
                     ))}
                   </span>
-                  <span className="font-medium text-slate-900">{rating.raterName}</span>
-                  <span className="text-xs text-slate-500">{formatLocalDateTime(rating.createdAt, locale)}</span>
+                  <span className="font-medium text-stone-900">{rating.raterName}</span>
+                  <span className="text-xs text-stone-500">{formatLocalDateTime(rating.createdAt, locale)}</span>
                 </p>
-                {rating.comment && <p className="text-sm text-slate-700">“{rating.comment}”</p>}
+                {rating.comment && <p className="text-sm text-stone-700">“{rating.comment}”</p>}
               </li>
             ))}
           </ul>

@@ -16,28 +16,28 @@ export function ContactPage() {
       <PublicPageIntro title={contact.title} lead={contact.lead} />
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+        <div className="rounded-xl border border-stone-900/8 bg-white p-5 sm:p-8">
           <ContactForm />
         </div>
 
         <div className="space-y-6">
-          <section aria-labelledby="contact-support" className="rounded-2xl bg-emerald-50 p-6">
-            <h2 id="contact-support" className="flex items-center gap-2 text-lg font-semibold text-slate-900">
-              <Mail aria-hidden="true" className="h-5 w-5 text-emerald-700" />
+          <section aria-labelledby="contact-support" className="rounded-xl bg-paper p-6">
+            <h2 id="contact-support" className="flex items-center gap-2 text-base font-medium text-stone-900">
+              <Mail aria-hidden="true" strokeWidth={1.5} className="h-[18px] w-[18px] text-stone-500" />
               {contact.supportHeading}
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-700">{contact.supportBody}</p>
+            <p className="mt-2 text-sm leading-relaxed text-stone-700">{contact.supportBody}</p>
             <a
               href={`mailto:${envConfig.supportEmail}`}
-              className="mt-3 inline-block break-all rounded font-semibold text-emerald-800 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
+              className="mt-3 inline-block break-all rounded-sm font-medium text-stone-900 underline decoration-stone-900/25 underline-offset-4 transition-colors duration-150 ease-calm hover:decoration-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
             >
               {envConfig.supportEmail}
             </a>
           </section>
 
-          <section aria-labelledby="contact-emergency" className="rounded-2xl border border-red-200 bg-red-50 p-6">
-            <h2 id="contact-emergency" className="flex items-center gap-2 text-lg font-semibold text-red-900">
-              <Siren aria-hidden="true" className="h-5 w-5" />
+          <section aria-labelledby="contact-emergency" className="rounded-xl border border-red-700/15 bg-red-50 p-6">
+            <h2 id="contact-emergency" className="flex items-center gap-2 text-base font-medium text-red-900">
+              <Siren aria-hidden="true" strokeWidth={1.5} className="h-[18px] w-[18px]" />
               {contact.emergencyHeading}
             </h2>
             <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-red-950">

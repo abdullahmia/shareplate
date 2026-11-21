@@ -227,7 +227,7 @@ export function ListingWizard(props: ListingWizardProps) {
             </option>
           ))}
         </Select>
-        {template.isFetching && <p className="text-xs text-slate-600">Loading listing...</p>}
+        {template.isFetching && <p className="text-xs text-stone-600">Loading listing...</p>}
         {appliedTemplateId && !template.isFetching && (
           <p className="text-xs text-emerald-800">
             Details copied. Check the times and confirm food safety again before publishing.
@@ -247,10 +247,10 @@ export function ListingWizard(props: ListingWizardProps) {
               'rounded-lg border px-2 py-2 text-xs font-medium sm:px-3 sm:text-sm',
               idx === step && 'border-emerald-600 bg-emerald-50 text-emerald-800',
               idx < step && 'border-emerald-200 bg-white text-emerald-700',
-              idx > step && 'border-slate-200 bg-white text-slate-500',
+              idx > step && 'border-stone-200 bg-white text-stone-500',
             )}
           >
-            <span className="mr-1 font-semibold">{idx + 1}.</span>
+            <span className="mr-1 font-medium">{idx + 1}.</span>
             {label}
           </li>
         ))}
@@ -289,7 +289,7 @@ export function ListingWizard(props: ListingWizardProps) {
           referenceData={reference.data}
           defaultValues={locationDefaults}
           defaultPinSource={values.pinSource}
-          submitLabel={isEdit ? 'Save Changes' : 'Publish Listing'}
+          submitLabel={isEdit ? 'Save changes' : 'Publish listing'}
           isSubmitting={createMutation.isPending || updateMutation.isPending}
           errorMsg={errorMsg}
           onBack={() => setStep(1)}

@@ -7,7 +7,6 @@ import { ROUTES } from '@/lib/constants/routes.constants';
 import { useSessionStore } from '@/lib/stores/session.store';
 import { useUiStore } from '@/lib/stores/ui.store';
 import { Avatar } from '@/lib/ui/avatar.ui';
-import { Badge } from '@/lib/ui/badge.ui';
 
 export function UserMenu() {
   const user = useSessionStore((s) => s.user);
@@ -17,21 +16,22 @@ export function UserMenu() {
     return (
       <Link
         href={ROUTES.LOGIN}
-        className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-700"
+        className="inline-flex h-9 items-center rounded-lg bg-stone-900 px-3 text-sm font-medium text-white transition-colors duration-150 ease-calm hover:bg-stone-800"
       >
-        {locale === 'bn' ? 'লগইন' : 'Sign In'}
+        {locale === 'bn' ? 'লগইন' : 'Sign in'}
       </Link>
     );
   }
 
   return (
-    <Link href={ROUTES.PROFILE} className="inline-flex items-center gap-2.5">
+    <Link
+      href={ROUTES.PROFILE}
+      className="inline-flex items-center gap-2.5 rounded-lg p-1 pr-2 transition-colors duration-150 ease-calm hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+    >
       <Avatar name={user.name} />
       <div className="hidden text-left sm:block">
-        <p className="text-xs font-semibold text-slate-900">{user.name}</p>
-        <Badge variant="default" className="text-[10px]">
-          {ROLE_LABELS[user.role][locale]}
-        </Badge>
+        <p className="text-[13px] font-medium leading-4 text-stone-900">{user.name}</p>
+        <p className="text-xs leading-4 text-stone-500">{ROLE_LABELS[user.role][locale]}</p>
       </div>
     </Link>
   );

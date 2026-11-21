@@ -1,7 +1,7 @@
 'use client';
 
 import { RESOLUTION_ACTIONS, type ResolutionAction } from '@shareplate/common';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import * as React from 'react';
 import { DetailList } from '@/lib/components/common/detail-list.component';
@@ -90,15 +90,15 @@ function ResolutionForm({ report }: { report: AdminReportDetail }) {
   };
 
   return (
-    <section aria-labelledby="resolution-title" className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
-      <h2 id="resolution-title" className="text-base font-semibold text-slate-900">
+    <section aria-labelledby="resolution-title" className="space-y-4 rounded-xl border border-stone-200 bg-white p-5">
+      <h2 id="resolution-title" className="text-base font-medium text-stone-900">
         Outcome
       </h2>
       <form method="post" onSubmit={review} noValidate aria-label="Resolve report" className="space-y-4">
         <fieldset className="space-y-2">
           <legend className="sr-only">Outcome</legend>
           {DECISIONS.filter((d) => available(d.value, report)).map((option) => (
-            <label key={option.value} className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 p-3 hover:bg-slate-50">
+            <label key={option.value} className="flex cursor-pointer items-start gap-3 rounded-lg border border-stone-200 p-3 hover:bg-stone-50">
               <input
                 type="radio"
                 name="decision"
@@ -108,8 +108,8 @@ function ResolutionForm({ report }: { report: AdminReportDetail }) {
                 className="mt-1 accent-emerald-600"
               />
               <span>
-                <span className="block text-sm font-medium text-slate-900">{option.label}</span>
-                <span className="block text-xs text-slate-600">{option.description}</span>
+                <span className="block text-sm font-medium text-stone-900">{option.label}</span>
+                <span className="block text-xs text-stone-600">{option.description}</span>
               </span>
             </label>
           ))}
@@ -124,7 +124,7 @@ function ResolutionForm({ report }: { report: AdminReportDetail }) {
         />
         <FormAlert variant="error" message={errorMsg} />
         <div className="flex justify-end">
-          <Button type="submit">Review Decision</Button>
+          <Button type="submit">Review decision</Button>
         </div>
       </form>
       <Dialog
@@ -141,7 +141,7 @@ function ResolutionForm({ report }: { report: AdminReportDetail }) {
       >
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={() => setConfirming(false)}>
-            Go Back
+            Go back
           </Button>
           <Button
             variant={decision === 'dismiss' || decision === 'resolve_no_action' ? 'default' : 'destructive'}
@@ -176,8 +176,12 @@ export function ReportReview({ reportId }: { reportId: string }) {
 
   return (
     <div className="space-y-6">
-      <Link href={ROUTES.ADMIN.REPORTS} className="text-sm font-medium text-emerald-700 hover:underline">
-        ← Back to reports
+      <Link
+        href={ROUTES.ADMIN.REPORTS}
+        className="inline-flex items-center gap-1.5 rounded-sm text-sm text-stone-600 transition-colors duration-150 ease-calm hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+      >
+        <ArrowLeft aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
+        Back to reports
       </Link>
       <PageHeader
         title={REPORT_CATEGORY_LABELS[report.category]}
@@ -196,19 +200,19 @@ export function ReportReview({ reportId }: { reportId: string }) {
       />
 
       {report.status === 'open' && (
-        <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
-          <p className="flex-1 text-sm text-slate-700">Claim this report so other admins know you are on it.</p>
+        <div className="flex items-center gap-3 rounded-xl border border-stone-200 bg-white p-4">
+          <p className="flex-1 text-sm text-stone-700">Claim this report so other admins know you are on it.</p>
           <Button variant="outline" disabled={startReview.isPending} onClick={() => startReview.mutate(report.id)}>
-            Start Review
+            Start review
           </Button>
         </div>
       )}
 
-      <section aria-labelledby="report-details" className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
-        <h2 id="report-details" className="text-base font-semibold text-slate-900">
+      <section aria-labelledby="report-details" className="space-y-3 rounded-xl border border-stone-200 bg-white p-5">
+        <h2 id="report-details" className="text-base font-medium text-stone-900">
           What was reported
         </h2>
-        <p className="whitespace-pre-wrap text-sm text-slate-800">{report.description}</p>
+        <p className="whitespace-pre-wrap text-sm text-stone-800">{report.description}</p>
         <DetailList
           items={[
             { label: 'Reported by', value: `${report.reporter.name} (${report.reporter.role})${report.reporter.email ? ` · ${report.reporter.email}` : ''}` },
@@ -216,8 +220,8 @@ export function ReportReview({ reportId }: { reportId: string }) {
               label: 'Against',
               value: report.targetUser ? (
                 <span>
-                  {report.targetUser.name} ({report.targetUser.role}) · <span className="font-semibold">{report.targetUser.status}</span>
-                  <span className="block text-xs font-normal text-slate-500">
+                  {report.targetUser.name} ({report.targetUser.role}) · <span className="font-medium">{report.targetUser.status}</span>
+                  <span className="block text-xs font-normal text-stone-500">
                     {[report.targetUser.email, report.targetUser.phone].filter(Boolean).join(' · ')}
                     {report.targetUser.priorReports > 0 ? ` · ${report.targetUser.priorReports} other report(s)` : ''}
                   </span>
@@ -231,7 +235,7 @@ export function ReportReview({ reportId }: { reportId: string }) {
                   {
                     label: 'Listing',
                     value: (
-                      <Link href={ROUTES.LISTING_DETAIL(report.listing.id)} className="text-emerald-700 underline">
+                      <Link href={ROUTES.LISTING_DETAIL(report.listing.id)} className="text-stone-900 underline decoration-stone-900/30 underline-offset-4 transition-colors duration-150 ease-calm hover:decoration-stone-900">
                         {report.listing.title} ({report.listing.status})
                       </Link>
                     ),
@@ -244,39 +248,39 @@ export function ReportReview({ reportId }: { reportId: string }) {
         />
       </section>
 
-      <section aria-labelledby="evidence-title" className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
-        <h2 id="evidence-title" className="text-base font-semibold text-slate-900">
+      <section aria-labelledby="evidence-title" className="space-y-3 rounded-xl border border-stone-200 bg-white p-5">
+        <h2 id="evidence-title" className="text-base font-medium text-stone-900">
           Photo evidence ({report.evidence.length})
         </h2>
         {report.evidence.length === 0 ? (
-          <p className="text-sm text-slate-500">No photos attached.</p>
+          <p className="text-sm text-stone-500">No photos attached.</p>
         ) : (
           <ul aria-label="Evidence photos" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {report.evidence.map((photo, index) => (
-              <li key={photo.path} className="aspect-square overflow-hidden rounded-lg border bg-slate-50">
+              <li key={photo.path} className="aspect-square overflow-hidden rounded-lg border bg-stone-50">
                 {photo.url ? (
                   <a href={photo.url} target="_blank" rel="noopener noreferrer">
                     {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL */}
                     <img src={photo.url} alt={`Evidence photo ${index + 1}`} className="h-full w-full object-cover" />
                   </a>
                 ) : (
-                  <span className="flex h-full items-center justify-center text-xs text-slate-500">Unavailable</span>
+                  <span className="flex h-full items-center justify-center text-xs text-stone-500">Unavailable</span>
                 )}
               </li>
             ))}
           </ul>
         )}
-        <p className="text-xs text-slate-500">Links expire after 10 minutes; reload the page for fresh ones.</p>
+        <p className="text-xs text-stone-500">Links expire after 10 minutes; reload the page for fresh ones.</p>
       </section>
 
       {closed ? (
-        <section aria-label="Outcome" className="space-y-2 rounded-xl border border-slate-200 bg-white p-5 text-sm">
-          <p className="font-semibold text-slate-900">
+        <section aria-label="Outcome" className="space-y-2 rounded-xl border border-stone-200 bg-white p-5 text-sm">
+          <p className="font-medium text-stone-900">
             {report.status === 'dismissed' ? 'Dismissed' : `Resolved: ${RESOLUTION_ACTION_LABELS[report.resolutionAction ?? 'none']}`}
           </p>
-          {report.outcomeNotes && <p className="text-slate-700">{report.outcomeNotes}</p>}
+          {report.outcomeNotes && <p className="text-stone-700">{report.outcomeNotes}</p>}
           {report.reviewedAt && (
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-stone-500">
               By {report.reviewedBy?.name ?? 'an admin'} on {date(report.reviewedAt)}
             </p>
           )}

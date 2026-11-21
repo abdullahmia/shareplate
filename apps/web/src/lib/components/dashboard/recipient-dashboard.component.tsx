@@ -10,7 +10,7 @@ import { useGetMyImpact } from '@/lib/services/impact/use-impact.service';
 import { useDiscoverListings } from '@/lib/services/listings/use-discover-listings.service';
 import { useGetMyOrganization } from '@/lib/services/organizations/use-get-my-organization.service';
 import { useUiStore } from '@/lib/stores/ui.store';
-import { Button } from '@/lib/ui/button.ui';
+import { Button, buttonClassName } from '@/lib/ui/button.ui';
 import { Card, CardContent, CardHeader, CardTitle } from '@/lib/ui/card.ui';
 import { formatNumber } from '@/lib/utils/number.utils';
 
@@ -40,7 +40,7 @@ export function RecipientDashboard() {
           isVerified ? (
             <Link
               href={ROUTES.DISCOVER}
-              className="inline-flex h-10 items-center rounded-lg bg-emerald-600 px-4 text-sm font-medium text-white hover:bg-emerald-700"
+              className={buttonClassName()}
             >
               {dictionary.nav.discover}
             </Link>
@@ -48,12 +48,12 @@ export function RecipientDashboard() {
             <>
               <Link
                 href={ROUTES.DISCOVER}
-                className="inline-flex h-10 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 hover:bg-slate-50"
+                className={buttonClassName({ variant: 'outline' })}
               >
-                Browse Listings
+                Browse listings
               </Link>
               <Button disabled aria-describedby={CLAIM_BLOCKED_REASON_ID}>
-                Claim Food
+                Claim food
               </Button>
             </>
           )
@@ -68,30 +68,30 @@ export function RecipientDashboard() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardTitle>Available Listings</CardTitle>
+            <CardTitle className="text-stone-600">Available listings</CardTitle>
           </CardHeader>
-          <CardContent className="text-2xl font-bold text-slate-900">
-            <Link href={ROUTES.DISCOVER} className="hover:underline">
+          <CardContent className="font-display text-3xl font-medium tabular-nums text-stone-900">
+            <Link href={ROUTES.DISCOVER} className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
               {available.data?.meta.totalItems ?? '–'}
             </Link>
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Active Claims</CardTitle>
+            <CardTitle className="text-stone-600">Active claims</CardTitle>
           </CardHeader>
-          <CardContent className="text-2xl font-bold text-slate-900">
-            <Link href={ROUTES.CLAIMS} className="hover:underline">
+          <CardContent className="font-display text-3xl font-medium tabular-nums text-stone-900">
+            <Link href={ROUTES.CLAIMS} className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
               {openClaims.data?.meta.totalItems ?? '–'}
             </Link>
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>{dictionary.home.statsHandovers}</CardTitle>
+            <CardTitle className="text-stone-600">{dictionary.home.statsHandovers}</CardTitle>
           </CardHeader>
-          <CardContent className="text-2xl font-bold text-emerald-700">
-            <Link href={ROUTES.IMPACT} className="hover:underline">
+          <CardContent className="font-display text-3xl font-medium tabular-nums text-emerald-700">
+            <Link href={ROUTES.IMPACT} className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
               {impact.data ? formatNumber(impact.data.totalHandovers, locale) : '–'}
             </Link>
           </CardContent>

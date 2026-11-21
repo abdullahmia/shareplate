@@ -26,7 +26,7 @@ export function VerifiedBadge({ orgRole = 'recipient', className }: VerifiedBadg
       <span
         tabIndex={0}
         aria-describedby={tooltipId}
-        className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+        className="inline-flex items-center gap-1 rounded-md border border-emerald-700/15 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
       >
         <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
         Verified
@@ -34,7 +34,7 @@ export function VerifiedBadge({ orgRole = 'recipient', className }: VerifiedBadg
       <span
         role="tooltip"
         id={tooltipId}
-        className="pointer-events-none invisible absolute left-1/2 top-full z-20 mt-1.5 w-60 -translate-x-1/2 rounded-md bg-slate-900 px-2.5 py-1.5 text-xs font-normal text-white shadow-lg group-focus-within:visible group-hover:visible"
+        className="pointer-events-none invisible absolute left-1/2 top-full z-20 mt-1.5 w-60 -translate-x-1/2 rounded-md bg-stone-900 px-2.5 py-1.5 text-xs font-normal text-white shadow-lg group-focus-within:visible group-hover:visible"
       >
         {TOOLTIPS[orgRole]}
       </span>

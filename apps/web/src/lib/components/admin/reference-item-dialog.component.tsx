@@ -193,11 +193,11 @@ export function ReferenceItemDialog({ type, item, open, onOpenChange }: Referenc
                 error={errors[field.name]}
                 onChange={(e) => setField(field.name, e.target.value)}
               />
-              {field.hint && !errors[field.name] && <p className="mt-1 text-xs text-slate-500">{field.hint}</p>}
+              {field.hint && !errors[field.name] && <p className="mt-1 text-xs text-stone-500">{field.hint}</p>}
             </div>
           ))}
         </div>
-        <label className="flex items-center gap-2 text-sm text-slate-700">
+        <label className="flex items-center gap-2 text-sm text-stone-700">
           <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
           Active (offered to donors and in filters)
         </label>
@@ -206,7 +206,7 @@ export function ReferenceItemDialog({ type, item, open, onOpenChange }: Referenc
             Cancel
           </Button>
           <Button type="submit" disabled={save.isPending}>
-            {save.isPending ? 'Saving...' : item ? 'Save Changes' : `Add ${meta.singular}`}
+            {save.isPending ? 'Saving...' : item ? 'Save changes' : `Add ${meta.singular}`}
           </Button>
         </div>
       </form>

@@ -15,14 +15,14 @@ export function BrandMark({ variant = 'default' }: { variant?: 'default' | 'ligh
     <Link
       href={ROUTES.HOME}
       className={cn(
-        'inline-flex items-center gap-2 rounded-lg text-lg font-bold tracking-tight focus-visible:outline-none focus-visible:ring-2',
-        light ? 'text-white focus-visible:ring-white' : 'text-emerald-700 focus-visible:ring-emerald-700',
+        'inline-flex items-center gap-2.5 rounded-lg text-[17px] font-medium focus-visible:outline-none focus-visible:ring-2',
+        light ? 'text-white focus-visible:ring-white' : 'text-stone-900 focus-visible:ring-emerald-700',
       )}
     >
       <span
         aria-hidden="true"
         className={cn(
-          'flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold',
+          'flex h-7 w-7 items-center justify-center rounded-md text-xs font-medium',
           light ? 'bg-white text-emerald-800' : 'bg-emerald-700 text-white',
         )}
       >

@@ -53,9 +53,9 @@ async function signIn(page: Page, email: string, password: string) {
   await page.goto('/login');
   // Wait for hydration: a click before React attaches handlers would submit the form natively
   await page.waitForLoadState('networkidle');
-  await page.getByLabel('Email or Phone Number').fill(email);
+  await page.getByLabel('Email or phone number').fill(email);
   await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Sign In' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 }
 
@@ -114,7 +114,7 @@ test('Spec 07: live notification bell and claim chat', async ({ browser }) => {
     const email = page.getByLabel('Claim accepted: email');
     await expect(email).toBeChecked();
     await email.uncheck();
-    await page.getByRole('button', { name: 'Save Settings' }).click();
+    await page.getByRole('button', { name: 'Save settings' }).click();
     await expect(page.getByText('Notification settings saved.')).toBeVisible();
 
     const { data } = await supabaseAdmin

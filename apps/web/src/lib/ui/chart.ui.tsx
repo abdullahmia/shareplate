@@ -8,5 +8,5 @@ export function ChartContainer({
   className?: string;
   children: React.ReactNode;
 }) {
-  return <div className={cn('w-full rounded-xl border border-slate-200 p-4', className)}>{children}</div>;
+  return <div className={cn('w-full rounded-xl border border-stone-200 p-4', className)}>{children}</div>;
 }

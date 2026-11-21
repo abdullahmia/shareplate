@@ -8,6 +8,6 @@ export const ROLES: Record<Uppercase<UserRole>, UserRole> = {
 
 export const ROLE_LABELS: Record<UserRole, { en: string; bn: string }> = {
   donor: { en: 'Donor', bn: 'দাতা' },
-  recipient: { en: 'Recipient Organization', bn: 'গ্রহণকারী সংস্থা' },
+  recipient: { en: 'Recipient organization', bn: 'গ্রহণকারী সংস্থা' },
   admin: { en: 'Administrator', bn: 'অ্যাডমিনিস্ট্রেটর' },
 };

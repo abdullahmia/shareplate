@@ -34,9 +34,9 @@ async function signIn(page: Page, email: string, password: string) {
   await page.goto('/login');
   // Wait for hydration: a click before React attaches handlers would submit the form natively
   await page.waitForLoadState('networkidle');
-  await page.getByLabel('Email or Phone Number').fill(email);
+  await page.getByLabel('Email or phone number').fill(email);
   await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Sign In' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 }
 
@@ -67,10 +67,10 @@ test('UC-03/04: recipient discovers and claims food, donor accepts live', async 
   });
 
   await test.step('The map view shows approximate areas (FR-22, FR-17)', async () => {
-    await page.getByRole('tab', { name: 'Map View' }).click();
+    await page.getByRole('tab', { name: 'Map view' }).click();
     await expect(page.locator('.leaflet-container')).toBeVisible();
     await expect(page.locator('path.leaflet-interactive').first()).toBeVisible();
-    await page.getByRole('tab', { name: 'List View' }).click();
+    await page.getByRole('tab', { name: 'List view' }).click();
   });
 
   await test.step('Recipient submits a partial claim (FR-24)', async () => {
@@ -84,7 +84,7 @@ test('UC-03/04: recipient discovers and claims food, donor accepts live', async 
     await form.getByLabel('Collector name').fill('Rahim Uddin');
     await form.getByLabel('Collector phone').fill('+8801711111111');
     await form.getByLabel('Note to donor (optional)').fill('We will bring our own containers');
-    await form.getByRole('button', { name: 'Submit Claim' }).click();
+    await form.getByRole('button', { name: 'Submit claim' }).click();
 
     await expect(page.getByRole('heading', { name: 'Your claim' })).toBeVisible();
     await expect(page.getByText('Awaiting donor')).toBeVisible();
@@ -132,7 +132,7 @@ test('UC-03/04: recipient discovers and claims food, donor accepts live', async 
     expect(secret!.code_plain).toMatch(/^\d{6}$/);
   });
 
-  await test.step('The claim is listed under My Claims', async () => {
+  await test.step('The claim is listed under My claims', async () => {
     await page.goto('/claims');
     const card = page.getByRole('list', { name: 'Claims' }).getByRole('listitem').filter({ hasText: listing.title });
     await expect(card).toContainText('Accepted');

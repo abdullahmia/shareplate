@@ -17,7 +17,7 @@ export function ErrorState({
       role="alert"
       className="flex flex-col items-center justify-center rounded-xl border border-red-200 bg-red-50 p-6 text-center"
     >
-      <h3 className="text-base font-semibold text-red-900">{title}</h3>
+      <h3 className="text-base font-medium text-red-900">{title}</h3>
       <p className="mt-1 text-sm text-red-700">{message}</p>
       {onRetry && (
         <Button variant="outline" size="sm" onClick={onRetry} className="mt-4">

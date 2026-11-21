@@ -61,7 +61,7 @@ export const FormTextField = React.forwardRef<HTMLInputElement, FormTextFieldPro
             {startIcon ? (
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 left-0 flex w-11 items-center justify-center text-slate-400 transition-colors group-focus-within/field:text-emerald-600 [&>svg]:h-[18px] [&>svg]:w-[18px]"
+                className="pointer-events-none absolute inset-y-0 left-0 flex w-11 items-center justify-center text-stone-400 transition-colors group-focus-within/field:text-emerald-600 [&>svg]:h-[18px] [&>svg]:w-[18px]"
               >
                 {startIcon}
               </span>
@@ -73,7 +73,7 @@ export const FormTextField = React.forwardRef<HTMLInputElement, FormTextFieldPro
           input
         )}
         {hint && (
-          <p id={hintId} className="text-xs text-slate-600">
+          <p id={hintId} className="text-xs text-stone-600">
             {hint}
           </p>
         )}

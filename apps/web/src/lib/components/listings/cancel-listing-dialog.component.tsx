@@ -59,14 +59,14 @@ export function CancelListingDialog({ listing, open, onOpenChange }: CancelListi
         />
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Keep Listing
+            Keep listing
           </Button>
           <Button
             variant="destructive"
             disabled={cancelMutation.isPending}
             onClick={() => void handleConfirm()}
           >
-            {cancelMutation.isPending ? 'Cancelling...' : 'Cancel Listing'}
+            {cancelMutation.isPending ? 'Cancelling...' : 'Cancel listing'}
           </Button>
         </div>
       </div>

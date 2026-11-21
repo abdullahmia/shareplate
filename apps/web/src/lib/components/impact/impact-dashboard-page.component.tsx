@@ -22,11 +22,11 @@ const PAGE_SIZE = 10;
 
 function KpiCard({ label, value, unit }: { label: string; value: string; unit?: string }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-      <p className="text-sm text-slate-600">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900 sm:text-3xl">
+    <div className="rounded-xl border border-stone-200 bg-white p-4 sm:p-5">
+      <p className="text-sm text-stone-600">{label}</p>
+      <p className="mt-1 text-2xl font-medium tabular-nums text-stone-900 sm:text-3xl">
         {value}
-        {unit ? <span className="ml-1 text-base font-medium text-slate-500">{unit}</span> : null}
+        {unit ? <span className="ml-1 text-base font-medium text-stone-500">{unit}</span> : null}
       </p>
     </div>
   );
@@ -53,7 +53,7 @@ export function ImpactDashboardPage() {
   if (user && !isParty) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Impact & Handover History" />
+        <PageHeader title="Impact & handover history" />
         <EmptyState
           title="Impact history is for Donors and Recipients"
           description="Platform-wide totals are on the home page."
@@ -69,7 +69,7 @@ export function ImpactDashboardPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Impact & Handover History"
+        title="Impact & handover history"
         subtitle={
           isDonor
             ? 'The meals and food your donations provided, from every confirmed handover.'
@@ -116,7 +116,7 @@ export function ImpactDashboardPage() {
             Show all time
           </Button>
         )}
-        <p className="text-sm text-slate-500 sm:ml-auto" aria-live="polite">
+        <p className="text-sm text-stone-500 sm:ml-auto" aria-live="polite">
           {rangeInvalid ? (
             <span role="alert" className="text-red-700">
               The end date must be on or after the start date.
@@ -145,8 +145,8 @@ export function ImpactDashboardPage() {
 
           {isDonor && <DonationSummaryDownload />}
 
-          <section aria-labelledby="impact-history-title" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
-            <h2 id="impact-history-title" className="mb-3 text-base font-semibold text-slate-900">
+          <section aria-labelledby="impact-history-title" className="rounded-xl border border-stone-200 bg-white p-4 sm:p-6">
+            <h2 id="impact-history-title" className="mb-3 text-base font-medium text-stone-900">
               Completed handovers
             </h2>
             {data.history.items.length === 0 ? (

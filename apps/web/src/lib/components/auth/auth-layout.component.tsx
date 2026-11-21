@@ -6,6 +6,7 @@ import * as React from 'react';
 import { BrandMark } from '@/lib/components/shell/brand-mark.component';
 import { ROUTES } from '@/lib/constants/routes.constants';
 import { useUiStore } from '@/lib/stores/ui.store';
+import { cn } from '@/lib/utils/cn.utils';
 import { interpolate } from '@/lib/utils/i18n.utils';
 import { formatNumber } from '@/lib/utils/number.utils';
 
@@ -18,51 +19,35 @@ const PANEL_POINTS = [
 
 const SAMPLE_CODE = [4, 8, 2, 9];
 
-/** Dark, animated brand side of the split auth screen (large screens only). */
+/** Dark brand side of the split auth screen (large screens only). */
 function AuthBrandPanel() {
   const home = useUiStore((s) => s.dictionary.home);
   const locale = useUiStore((s) => s.locale);
 
   return (
-    <aside className="relative isolate hidden overflow-hidden bg-emerald-950 text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:justify-between lg:p-12 xl:p-16">
-      <div aria-hidden="true" className="bg-grid-light absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_at_top_left,black,transparent_75%)]" />
-      <div aria-hidden="true" className="animate-aurora absolute -left-24 -top-24 -z-10 h-96 w-96 rounded-full bg-emerald-500/35 blur-3xl" />
-      <div
-        aria-hidden="true"
-        className="animate-aurora absolute -bottom-32 -right-24 -z-10 h-[28rem] w-[28rem] rounded-full bg-lime-400/15 blur-3xl [animation-delay:-8s]"
-      />
-      <div
-        aria-hidden="true"
-        className="animate-aurora absolute left-1/3 top-1/2 -z-10 h-72 w-72 rounded-full bg-teal-400/15 blur-3xl [animation-delay:-4s]"
-      />
-
+    <aside className="hidden bg-night text-night-ink lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:justify-between lg:p-12 xl:p-16">
       <BrandMark variant="light" />
 
       <div className="max-w-md">
-        <p className="inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-200">
-          <span aria-hidden="true" className="relative flex h-2 w-2">
-            <span className="animate-pulse-ring absolute inline-flex h-full w-full rounded-full bg-emerald-300" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-300" />
-          </span>
-          {home.heroEyebrow}
+        <p
+          className={cn(
+            'font-display text-3xl font-medium xl:text-4xl',
+            locale === 'bn' ? 'leading-[1.35]' : 'leading-[1.15] tracking-[-0.02em]',
+          )}
+        >
+          {home.heroTitle}
         </p>
-        <p className="mt-6 font-display text-3xl font-bold leading-tight tracking-tight xl:text-4xl">{home.heroTitle}</p>
 
-        <ul className="mt-10 space-y-5">
+        <ul className="mt-10 space-y-6">
           {PANEL_POINTS.map(({ badge, icon: Icon }) => {
             const point = home.trustBadges[badge];
             if (!point) return null;
             return (
-              <li key={point.title} className="flex gap-4">
-                <span
-                  aria-hidden="true"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-emerald-200 ring-1 ring-inset ring-white/10"
-                >
-                  <Icon className="h-5 w-5" />
-                </span>
+              <li key={point.title} className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-4">
+                <Icon aria-hidden="true" strokeWidth={1.5} className="mt-0.5 h-[18px] w-[18px] text-night-ink-3" />
                 <div>
-                  <p className="font-semibold text-white">{point.title}</p>
-                  <p className="mt-0.5 text-sm leading-relaxed text-emerald-100/65">{point.body}</p>
+                  <p className="text-[15px] font-medium text-night-ink">{point.title}</p>
+                  <p className="mt-1 text-sm leading-6 text-night-ink-2">{point.body}</p>
                 </div>
               </li>
             );
@@ -70,25 +55,27 @@ function AuthBrandPanel() {
         </ul>
       </div>
 
-      {/* Decorative handover card */}
-      <div aria-hidden="true" className="animate-float w-fit">
-        <div className="flex items-center gap-5 rounded-2xl border border-white/10 bg-white/[0.06] p-4 pr-6 shadow-2xl shadow-black/20 backdrop-blur-md">
-          <div className="flex gap-1.5">
+      {/* The handover stub from the home page, as it looks once a pickup is confirmed */}
+      <div aria-hidden="true" className="w-fit rounded-xl border border-night-ink/10 bg-night-raised p-4 pr-6">
+        <div className="flex items-center gap-5">
+          <div className="flex gap-2">
             {SAMPLE_CODE.map((digit, index) => (
               <span
                 key={index}
-                className="flex h-10 w-9 items-center justify-center rounded-lg border border-white/15 bg-white/10 font-display text-lg font-bold"
+                className="flex h-10 w-9 items-center justify-center rounded-md border border-night-ink/12 bg-night font-mono text-lg font-medium tabular-nums text-night-ink shadow-[inset_0_-2px_0_rgb(239_233_222/0.06)]"
               >
                 {formatNumber(digit, locale)}
               </span>
             ))}
           </div>
           <div>
-            <p className="flex items-center gap-1.5 text-sm font-semibold text-emerald-200">
-              <CheckCircle2 className="h-4 w-4" />
+            <p className="flex items-center gap-1.5 text-sm font-medium text-emerald-300">
+              <CheckCircle2 strokeWidth={1.5} className="h-4 w-4" />
               {home.heroVisual.handoverDone}
             </p>
-            <p className="mt-0.5 text-xs text-emerald-100/60">{interpolate(home.heroVisual.mealsCounted, { meals: 25 }, locale)}</p>
+            <p className="mt-1 font-mono text-xs tabular-nums text-night-ink-3">
+              {interpolate(home.heroVisual.mealsCounted, { meals: 25 }, locale)}
+            </p>
           </div>
         </div>
       </div>
@@ -105,25 +92,22 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-white lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <AuthBrandPanel />
 
-      <div className="relative isolate flex min-h-screen flex-col overflow-hidden">
-        <div aria-hidden="true" className="bg-grid absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_60%_50%_at_100%_0%,black,transparent)]" />
-        <div aria-hidden="true" className="animate-aurora absolute -right-32 -top-32 -z-10 h-80 w-80 rounded-full bg-emerald-200/40 blur-3xl" />
-
-        <header className="flex items-center justify-between gap-4 px-5 py-5 sm:px-10">
+      <div className="flex min-h-screen flex-col">
+        <header className="flex h-16 items-center justify-between gap-4 px-5 sm:px-10">
           <span className="lg:invisible">
             <BrandMark />
           </span>
           <Link
             href={ROUTES.HOME}
-            className="group inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-stone-600 transition-colors duration-150 ease-calm hover:text-stone-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
           >
-            <ArrowLeft aria-hidden="true" className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+            <ArrowLeft aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
             Back to home
           </Link>
         </header>
 
-        <main id="main-content" tabIndex={-1} className="flex flex-1 items-center justify-center px-5 pb-16 pt-4 focus:outline-none sm:px-10">
-          <div className="w-full max-w-md">{children}</div>
+        <main id="main-content" tabIndex={-1} className="flex flex-1 items-center justify-center px-5 pb-16 pt-6 focus:outline-none sm:px-10">
+          <div className="w-full max-w-md animate-rise-in">{children}</div>
         </main>
       </div>
     </div>

@@ -56,24 +56,24 @@ export function OrganizationDetailsForm({
   return (
     <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
       <FormSection
-        title={isRecipient ? 'Organization Details' : 'Business Details'}
+        title={isRecipient ? 'Organization details' : 'Business details'}
         description={
           isRecipient
-            ? 'Tell us about your organization. Administrators use this to verify you before you can claim food (FR-09).'
-            : 'Verified businesses earn a Verified badge shown to recipient organizations (FR-13).'
+            ? 'Tell us about your organization. Administrators use this to verify you before you can claim food.'
+            : 'Verified businesses earn a Verified badge shown to recipient organizations.'
         }
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FormTextField
             id="org-name"
-            label={isRecipient ? 'Organization Name' : 'Business Name'}
+            label={isRecipient ? 'Organization name' : 'Business name'}
             placeholder={isRecipient ? 'Asha Shelter Home' : 'Kacchi Bhai Restaurant'}
             error={errors.name?.message}
             {...register('name')}
           />
           <FormSelectField
             id="org-type"
-            label={isRecipient ? 'Organization Type' : 'Business Type'}
+            label={isRecipient ? 'Organization type' : 'Business type'}
             options={orgTypes.map((type) => ({
               value: type,
               label: ORGANIZATION_TYPE_LABELS[type],
@@ -83,7 +83,7 @@ export function OrganizationDetailsForm({
           />
           <FormTextField
             id="org-registration-number"
-            label={isRecipient ? 'Registration Number' : 'Trade License Number'}
+            label={isRecipient ? 'Registration number' : 'Trade license number'}
             placeholder={
               isRecipient ? 'NGO Affairs Bureau / Social Welfare reg. no.' : 'TRAD/DNCC/012345/2024'
             }
@@ -93,7 +93,7 @@ export function OrganizationDetailsForm({
           {isRecipient && (
             <FormTextField
               id="org-beneficiaries"
-              label="Estimated Beneficiaries (people served)"
+              label="Estimated beneficiaries (people served)"
               type="number"
               min={1}
               inputMode="numeric"
@@ -105,20 +105,20 @@ export function OrganizationDetailsForm({
       </FormSection>
 
       <FormSection
-        title="Contact & Address"
-        description="Visible only to you and Shareplat administrators (NFR-12)."
+        title="Contact & address"
+        description="Visible only to you and Shareplat administrators."
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FormTextField
             id="org-contact-person"
-            label="Contact Person"
+            label="Contact person"
             autoComplete="name"
             error={errors.contactPersonName?.message}
             {...register('contactPersonName')}
           />
           <FormTextField
             id="org-contact-phone"
-            label="Contact Phone"
+            label="Contact phone"
             type="tel"
             autoComplete="tel"
             placeholder="+8801711000000"

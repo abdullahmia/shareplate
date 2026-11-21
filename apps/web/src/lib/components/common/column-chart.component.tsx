@@ -57,9 +57,9 @@ export function ColumnChart({ title, titleId, points, tableHeaders, formatAxis, 
   const peakIndex = max > 0 ? points.findIndex((p) => p.value === max) : -1;
 
   return (
-    <section aria-labelledby={titleId} className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
+    <section aria-labelledby={titleId} className="rounded-xl border border-stone-200 bg-white p-4 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 id={titleId} className="text-base font-semibold text-slate-900">
+        <h2 id={titleId} className="text-base font-medium text-stone-900">
           {title}
         </h2>
         <div className="flex flex-wrap items-center gap-3">
@@ -67,7 +67,7 @@ export function ColumnChart({ title, titleId, points, tableHeaders, formatAxis, 
           <button
             type="button"
             onClick={() => setShowTable((v) => !v)}
-            className="text-sm font-medium text-emerald-700 hover:underline"
+            className="text-sm font-medium text-stone-900 underline decoration-stone-900/30 underline-offset-4 transition-colors duration-150 ease-calm hover:decoration-stone-900"
             aria-pressed={showTable}
           >
             {showTable ? 'Show chart' : 'Show as table'}
@@ -103,7 +103,7 @@ export function ColumnChart({ title, titleId, points, tableHeaders, formatAxis, 
       ) : (
         <div className="flex gap-2">
           {/* Y axis */}
-          <div className="relative w-9 shrink-0 text-right text-xs text-slate-500" style={{ height: PLOT_HEIGHT }} aria-hidden>
+          <div className="relative w-9 shrink-0 text-right text-xs text-stone-500" style={{ height: PLOT_HEIGHT }} aria-hidden>
             {Array.from({ length: TICK_COUNT + 1 }, (_, i) => (
               <span key={i} className="absolute right-0 -translate-y-1/2 tabular-nums" style={{ top: PLOT_HEIGHT - (i / TICK_COUNT) * PLOT_HEIGHT }}>
                 {formatAxis(i * step)}
@@ -118,7 +118,7 @@ export function ColumnChart({ title, titleId, points, tableHeaders, formatAxis, 
                 <div
                   key={i}
                   aria-hidden
-                  className={cn('absolute inset-x-0 h-px', i === 0 ? 'bg-slate-300' : 'bg-slate-100')}
+                  className={cn('absolute inset-x-0 h-px', i === 0 ? 'bg-stone-300' : 'bg-stone-100')}
                   style={{ top: PLOT_HEIGHT - (i / TICK_COUNT) * PLOT_HEIGHT }}
                 />
               ))}
@@ -151,7 +151,7 @@ export function ColumnChart({ title, titleId, points, tableHeaders, formatAxis, 
                       {index === peakIndex && !isActive && (
                         <span
                           aria-hidden
-                          className="pointer-events-none absolute left-1/2 -translate-x-1/2 text-xs font-medium tabular-nums text-slate-700"
+                          className="pointer-events-none absolute left-1/2 -translate-x-1/2 text-xs font-medium tabular-nums text-stone-700"
                           style={{ bottom: height + 4 }}
                         >
                           {formatAxis(point.value)}
@@ -162,18 +162,18 @@ export function ColumnChart({ title, titleId, points, tableHeaders, formatAxis, 
                         <div
                           role="tooltip"
                           className={cn(
-                            'pointer-events-none absolute z-10 w-max max-w-48 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-lg',
+                            'pointer-events-none absolute z-10 w-max max-w-48 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs shadow-lg',
                             index < points.length / 2 ? 'left-0' : 'right-0',
                           )}
                           style={{ bottom: Math.min(height + 8, PLOT_HEIGHT - 8) }}
                         >
-                          <p className="font-semibold text-slate-900">{point.tooltipTitle}</p>
-                          <p className="mt-1 flex items-center gap-1.5 text-slate-700">
+                          <p className="font-medium text-stone-900">{point.tooltipTitle}</p>
+                          <p className="mt-1 flex items-center gap-1.5 text-stone-700">
                             <span aria-hidden className="h-2 w-2 rounded-sm bg-emerald-600" />
                             {point.tooltipValue}
                           </p>
                           {point.tooltipDetails?.map((line) => (
-                            <p key={line} className="text-slate-500">
+                            <p key={line} className="text-stone-500">
                               {line}
                             </p>
                           ))}
@@ -187,13 +187,13 @@ export function ColumnChart({ title, titleId, points, tableHeaders, formatAxis, 
 
             {/* X axis: labels are centred under their column and may be wider than it, so
                 callers thin them out (every nth point) on long series */}
-            <div className="mt-2 flex text-[11px] text-slate-500" aria-hidden>
+            <div className="mt-2 flex text-[11px] text-stone-500" aria-hidden>
               {points.map((point) => (
                 <span key={point.key} className="relative h-7 min-w-0 flex-1 leading-tight">
                   {point.axisLabel ? (
                     <span className="absolute left-1/2 top-0 -translate-x-1/2 whitespace-nowrap text-center">
                       {point.axisLabel}
-                      {point.axisSubLabel ? <span className="block text-slate-400">{point.axisSubLabel}</span> : null}
+                      {point.axisSubLabel ? <span className="block text-stone-400">{point.axisSubLabel}</span> : null}
                     </span>
                   ) : null}
                 </span>
@@ -202,7 +202,7 @@ export function ColumnChart({ title, titleId, points, tableHeaders, formatAxis, 
           </div>
         </div>
       )}
-      {max === 0 && !showTable && <p className="mt-3 text-center text-sm text-slate-500">{emptyMessage}</p>}
+      {max === 0 && !showTable && <p className="mt-3 text-center text-sm text-stone-500">{emptyMessage}</p>}
     </section>
   );
 }

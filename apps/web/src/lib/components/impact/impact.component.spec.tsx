@@ -110,7 +110,7 @@ describe('Spec 09 Frontend Tests', () => {
       vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(stats)));
       renderWithClient(<PublicImpactBanner />);
 
-      const banner = screen.getByRole('region', { name: 'Live community impact' });
+      const banner = screen.getByRole('region', { name: 'Shared on Shareplat so far' });
       expect(await within(banner).findByText('12,501')).toBeInTheDocument();
       expect(within(banner).getByText('4,801')).toBeInTheDocument();
       expect(within(banner).getByText('640')).toBeInTheDocument();
@@ -173,7 +173,7 @@ describe('Spec 09 Frontend Tests', () => {
       expect(screen.getByLabelText('Summary from')).toHaveValue(`${dhakaToday().slice(0, 4)}-01-01`);
       fireEvent.change(screen.getByLabelText('Summary from'), { target: { value: '2026-01-01' } });
       fireEvent.change(screen.getByLabelText('Summary to'), { target: { value: '2026-12-31' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Download PDF Summary' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Download PDF summary' }));
 
       expect(await screen.findByText('Your donation summary has been downloaded.')).toBeInTheDocument();
       const call = fetchMock.mock.calls.find((c) => String(c[0]).includes('/impact/me/receipt.pdf'))!;
@@ -190,7 +190,7 @@ describe('Spec 09 Frontend Tests', () => {
 
       fireEvent.change(screen.getByLabelText('Summary from'), { target: { value: '2025-01-01' } });
       fireEvent.change(screen.getByLabelText('Summary to'), { target: { value: '2026-06-30' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Download PDF Summary' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Download PDF summary' }));
 
       expect(await screen.findByRole('alert')).toHaveTextContent('A summary can cover at most 366 days');
       expect(fetchMock.mock.calls.some((c) => String(c[0]).includes('receipt.pdf'))).toBe(false);
@@ -216,7 +216,7 @@ describe('Spec 09 Frontend Tests', () => {
 
       const totals = await screen.findByRole('region', { name: 'Impact totals' });
       expect(within(totals).getByText('Meals received')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Download PDF Summary' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Download PDF summary' })).not.toBeInTheDocument();
       expect(within(screen.getByRole('table', { name: 'Completed handovers' })).getByText('Donor')).toBeInTheDocument();
     });
 

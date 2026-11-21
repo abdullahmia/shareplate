@@ -1,5 +1,6 @@
 'use client';
 
+import { Plus } from 'lucide-react';
 import Link from 'next/link';
 import * as React from 'react';
 import { EmptyState } from '@/lib/components/common/empty-state.component';
@@ -11,7 +12,7 @@ import { ROUTES } from '@/lib/constants/routes.constants';
 import { useGetMyListings } from '@/lib/services/listings/use-get-my-listings.service';
 import { useUiStore } from '@/lib/stores/ui.store';
 import type { MyListingItem } from '@/lib/types/listings.types';
-import { Button } from '@/lib/ui/button.ui';
+import { Button, buttonClassName } from '@/lib/ui/button.ui';
 import { Tabs } from '@/lib/ui/tabs.ui';
 import { formatLocalDateTime, formatRelativeToNow } from '@/lib/utils/date.utils';
 import { extractFormErrorMessage } from '@/lib/utils/form-errors.utils';
@@ -28,15 +29,14 @@ const EMPTY_MESSAGES: Record<Tab, string> = {
   inactive: 'No expired or cancelled listings.',
 };
 
-const newListingLinkClass =
-  'inline-flex h-10 items-center rounded-lg bg-emerald-600 px-4 text-sm font-medium text-white hover:bg-emerald-700';
+const newListingLinkClass = buttonClassName();
 
 function ListingCard({ listing }: { listing: MyListingItem }) {
   const locale = useUiStore((s) => s.locale);
   const isOpen = listing.status === 'listed' || listing.status === 'paused' || listing.status === 'fully_claimed';
 
   return (
-    <li className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row">
+    <li className="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-4 sm:flex-row">
       {listing.photos[0] ? (
         // eslint-disable-next-line @next/next/no-img-element -- storage URLs
         <img
@@ -45,19 +45,19 @@ function ListingCard({ listing }: { listing: MyListingItem }) {
           className="h-24 w-full shrink-0 rounded-lg object-cover sm:w-24"
         />
       ) : (
-        <div aria-hidden="true" className="hidden h-24 w-24 shrink-0 rounded-lg bg-slate-100 sm:block" />
+        <div aria-hidden="true" className="hidden h-24 w-24 shrink-0 rounded-lg bg-stone-100 sm:block" />
       )}
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={ROUTES.LISTING_DETAIL(listing.id)}
-            className="truncate text-base font-semibold text-slate-900 hover:underline"
+            className="truncate text-base font-medium text-stone-900 hover:underline"
           >
             {listing.title}
           </Link>
           <ListingStatusBadge status={listing.status} />
         </div>
-        <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-xs text-slate-600 sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-xs text-stone-600 sm:grid-cols-2">
           <div>
             <dt className="sr-only">Quantity</dt>
             <dd>
@@ -97,11 +97,12 @@ export function MyListingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="My Listings"
+        title="My listings"
         subtitle="Manage your posted food: edit, pause, cancel or post again."
         actions={
           <Link href={ROUTES.NEW_LISTING} className={newListingLinkClass}>
-            + Post Surplus Food
+            <Plus aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
+            Post surplus food
           </Link>
         }
       />
@@ -133,7 +134,7 @@ export function MyListingsPage() {
           action={
             tab === 'active' ? (
               <Link href={ROUTES.NEW_LISTING} className={newListingLinkClass}>
-                Post Surplus Food
+                Post surplus food
               </Link>
             ) : undefined
           }
@@ -146,7 +147,7 @@ export function MyListingsPage() {
             ))}
           </ul>
           {data.meta.totalPages > 1 && (
-            <div className="flex items-center justify-between text-sm text-slate-600">
+            <div className="flex items-center justify-between text-sm text-stone-600">
               <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
                 Previous
               </Button>

@@ -55,9 +55,9 @@ async function signIn(page: Page, email: string, password: string) {
   await page.goto('/login');
   // Wait for hydration: a click before React attaches handlers would submit the form natively
   await page.waitForLoadState('networkidle');
-  await page.getByLabel('Email or Phone Number').fill(email);
+  await page.getByLabel('Email or phone number').fill(email);
   await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Sign In' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 }
 
@@ -110,7 +110,7 @@ test('Spec 09: handover is counted on the impact dashboard and the PDF downloads
 
   await test.step('The donor downloads the donation summary PDF (FR-51)', async () => {
     const downloadPromise = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Download PDF Summary' }).click();
+    await page.getByRole('button', { name: 'Download PDF summary' }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/^shareplate-donation-summary-\d{4}-01-01-to-\d{4}-\d{2}-\d{2}\.pdf$/);
     const file = await readFile((await download.path())!);
@@ -136,8 +136,8 @@ test('Spec 09: handover is counted on the impact dashboard and the PDF downloads
 
 test('The home page shows live platform impact totals (FR-52)', async ({ page }) => {
   await page.goto('/');
-  const banner = page.getByRole('region', { name: 'Live community impact' });
-  await expect(banner).toContainText('Meals Shared');
+  const banner = page.getByRole('region', { name: 'Shared on Shareplat so far' });
+  await expect(banner).toContainText('Meals shared');
   // Values replace the "–" placeholders once the public totals load
   await expect(banner.getByText('–')).toHaveCount(0);
   await expect(banner.locator('p[aria-busy="false"]')).toHaveCount(4);

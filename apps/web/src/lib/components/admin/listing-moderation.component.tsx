@@ -18,7 +18,7 @@ import { useGetReferenceData } from '@/lib/services/reference-data/use-get-refer
 import { useUiStore } from '@/lib/stores/ui.store';
 import type { AdminListing } from '@/lib/types/admin.types';
 import { Badge } from '@/lib/ui/badge.ui';
-import { Button } from '@/lib/ui/button.ui';
+import { Button, buttonClassName } from '@/lib/ui/button.ui';
 import { formatLocalDateTime } from '@/lib/utils/date.utils';
 import { extractFormErrorMessage } from '@/lib/utils/form-errors.utils';
 import { formatNumber } from '@/lib/utils/number.utils';
@@ -62,10 +62,10 @@ export function ListingModeration() {
       header: 'Listing',
       render: (row: AdminListing) => (
         <div className="min-w-0 space-y-0.5">
-          <Link href={ROUTES.LISTING_DETAIL(row.id)} className="font-medium text-slate-900 hover:text-emerald-700 hover:underline">
+          <Link href={ROUTES.LISTING_DETAIL(row.id)} className="font-medium text-stone-900 hover:text-stone-900 underline decoration-stone-900/30 underline-offset-4 transition-colors duration-150 ease-calm hover:decoration-stone-900">
             {row.title}
           </Link>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-stone-500">
             {row.categoryName} · {row.area.nameEn}
           </p>
           {row.openReports > 0 && <Badge variant="warning">{row.openReports} open report{row.openReports === 1 ? '' : 's'}</Badge>}
@@ -76,7 +76,7 @@ export function ListingModeration() {
       key: 'donor',
       header: 'Donor',
       render: (row: AdminListing) => (
-        <Link href={ROUTES.USER_PROFILE(row.donor.id)} className="text-slate-700 hover:text-emerald-700 hover:underline">
+        <Link href={ROUTES.USER_PROFILE(row.donor.id)} className="text-stone-700 hover:text-stone-900 underline decoration-stone-900/30 underline-offset-4 transition-colors duration-150 ease-calm hover:decoration-stone-900">
           {row.donor.name}
         </Link>
       ),
@@ -85,9 +85,9 @@ export function ListingModeration() {
       key: 'quantity',
       header: 'Remaining',
       render: (row: AdminListing) => (
-        <span className="whitespace-nowrap tabular-nums text-slate-700">
+        <span className="whitespace-nowrap tabular-nums text-stone-700">
           {formatNumber(row.remainingQuantity, locale, 2)} / {formatNumber(row.quantity, locale, 2)} {row.unitName}
-          <span className="block text-xs text-slate-500">
+          <span className="block text-xs text-stone-500">
             {row.openClaims} open · {row.completedClaims} collected
           </span>
         </span>
@@ -102,7 +102,7 @@ export function ListingModeration() {
       key: 'dates',
       header: 'Posted / expires',
       render: (row: AdminListing) => (
-        <span className="whitespace-nowrap text-xs text-slate-600">
+        <span className="whitespace-nowrap text-xs text-stone-600">
           {formatLocalDateTime(row.createdAt, locale)}
           <span className="block">{formatLocalDateTime(row.expiresAt, locale)}</span>
         </span>
@@ -115,7 +115,7 @@ export function ListingModeration() {
         <div className="flex justify-end gap-2">
           <Link
             href={ROUTES.LISTING_DETAIL(row.id)}
-            className="inline-flex h-8 items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 hover:bg-slate-50"
+            className={buttonClassName({ variant: 'outline', size: 'sm' })}
             aria-label={`View ${row.title}`}
           >
             View
@@ -123,7 +123,7 @@ export function ListingModeration() {
           {isEditable(row.status) && row.completedClaims === 0 && (
             <Link
               href={ROUTES.EDIT_LISTING(row.id)}
-              className="inline-flex h-8 items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 hover:bg-slate-50"
+              className={buttonClassName({ variant: 'outline', size: 'sm' })}
               aria-label={`Edit ${row.title}`}
             >
               Edit
@@ -169,7 +169,7 @@ export function ListingModeration() {
         <ErrorState message={extractFormErrorMessage(error, 'Could not load listings')} onRetry={() => void refetch()} />
       ) : (
         <>
-          <p className="text-sm text-slate-500" aria-live="polite">
+          <p className="text-sm text-stone-500" aria-live="polite">
             {data?.meta.totalItems ?? 0} listing{data?.meta.totalItems === 1 ? '' : 's'}
           </p>
           <DataTable

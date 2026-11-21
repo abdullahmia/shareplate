@@ -38,7 +38,7 @@ export default function ListingMap({ listings, center, radiusKm }: ListingMapPro
   );
 
   return (
-    <div className="h-[28rem] overflow-hidden rounded-xl border border-slate-200" aria-label="Map of available food">
+    <div className="h-[28rem] overflow-hidden rounded-xl border border-stone-200" aria-label="Map of available food">
       <MapContainer center={center ? [center.lat, center.lng] : DHAKA_CENTER} zoom={12} className="h-full w-full">
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -70,11 +70,11 @@ export default function ListingMap({ listings, center, radiusKm }: ListingMapPro
           >
             <Popup>
               <div className="space-y-1">
-                <p className="font-semibold">{listing.title}</p>
+                <p className="font-medium">{listing.title}</p>
                 <p>
                   {listing.remainingQuantity} {listing.unit.nameEn} · approx. area
                 </p>
-                <Link href={ROUTES.LISTING_DETAIL(listing.id)} className="font-medium text-emerald-700 underline">
+                <Link href={ROUTES.LISTING_DETAIL(listing.id)} className="font-medium text-stone-900 underline decoration-stone-900/30 underline-offset-4 transition-colors duration-150 ease-calm hover:decoration-stone-900">
                   View & claim
                 </Link>
               </div>

@@ -18,7 +18,7 @@ export function ListingSummaryCard({ listing }: { listing: ListingSummary }) {
   const expiresInMinutes = (new Date(listing.expiresAt).getTime() - Date.now()) / 60_000;
 
   return (
-    <li className="flex gap-3 rounded-xl border border-slate-200 bg-white p-3">
+    <li className="flex gap-3 rounded-xl border border-stone-200 bg-white p-3">
       {listing.photos[0] ? (
         // eslint-disable-next-line @next/next/no-img-element -- storage URLs
         <img src={listing.photos[0]} alt="" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
@@ -29,21 +29,21 @@ export function ListingSummaryCard({ listing }: { listing: ListingSummary }) {
         <div className="flex items-start justify-between gap-2">
           <Link
             href={ROUTES.LISTING_DETAIL(listing.id)}
-            className="truncate font-semibold text-slate-900 hover:underline"
+            className="truncate font-medium text-stone-900 hover:underline"
           >
             {listing.title}
           </Link>
           <span
             className={
               expiresInMinutes < 120
-                ? 'shrink-0 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700'
-                : 'shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700'
+                ? 'shrink-0 rounded-md bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700'
+                : 'shrink-0 rounded-md bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700'
             }
           >
             Expires {formatRelativeToNow(listing.expiresAt)}
           </span>
         </div>
-        <p className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
+        <p className="flex flex-wrap items-center gap-1.5 text-xs text-stone-600">
           {listing.donorName}
           {listing.donorVerified && <VerifiedBadge orgRole="donor" />}
           <span aria-hidden="true">·</span>
@@ -56,11 +56,11 @@ export function ListingSummaryCard({ listing }: { listing: ListingSummary }) {
           )}
         </p>
         <RatingSummary stats={listing.donorStats} />
-        <p className="text-sm text-slate-800">
+        <p className="text-sm text-stone-800">
           {listing.remainingQuantity} {localizedName(listing.unit, locale)} ·{' '}
           {localizedName(listing.category, locale)}
         </p>
-        <p className="text-xs text-slate-600">
+        <p className="text-xs text-stone-600">
           Pickup {formatLocalDateTime(listing.pickupWindowStart, locale)} –{' '}
           {formatLocalDateTime(listing.pickupWindowEnd, locale)}
         </p>

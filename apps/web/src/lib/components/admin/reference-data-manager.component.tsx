@@ -35,7 +35,7 @@ const EXTRA_COLUMNS: Record<ReferenceDataType, DataTableColumn<AdminReferenceIte
       key: 'centre',
       header: 'Centre',
       render: (row) => (
-        <span className="whitespace-nowrap text-xs tabular-nums text-slate-600">
+        <span className="whitespace-nowrap text-xs tabular-nums text-stone-600">
           {(row as AdminArea).lat.toFixed(4)}, {(row as AdminArea).lng.toFixed(4)}
         </span>
       ),
@@ -70,8 +70,8 @@ export function ReferenceDataManager() {
       header: 'Name',
       render: (row) => (
         <div>
-          <p className="font-medium text-slate-900">{row.nameEn}</p>
-          <p lang="bn" className="text-xs text-slate-500">
+          <p className="font-medium text-stone-900">{row.nameEn}</p>
+          <p lang="bn" className="text-xs text-stone-500">
             {row.nameBn}
           </p>
         </div>
@@ -109,7 +109,7 @@ export function ReferenceDataManager() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Reference Data"
+        title="Reference data"
         subtitle="Food categories, allergen tags, units with meal conversion rates, and areas. Changes are live at once and recorded in the audit log."
       />
       <div className="flex flex-wrap items-center justify-between gap-3">

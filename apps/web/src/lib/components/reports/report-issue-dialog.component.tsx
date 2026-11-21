@@ -113,9 +113,9 @@ export function ReportIssueDialog({ target, open, onOpenChange, defaultCategory 
       {submitted ? (
         <div className="space-y-4">
           <FormAlert variant="success" message="Thank you. Your report was sent to the Shareplate team for review." />
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-stone-600">
             You will be notified when it is reviewed.{' '}
-            <Link href={ROUTES.MY_REPORTS} className="font-medium text-emerald-700 underline">
+            <Link href={ROUTES.MY_REPORTS} className="font-medium text-stone-900 underline decoration-stone-900/30 underline-offset-4 transition-colors duration-150 ease-calm hover:decoration-stone-900">
               View my reports
             </Link>
           </p>
@@ -155,13 +155,13 @@ export function ReportIssueDialog({ target, open, onOpenChange, defaultCategory 
                       // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL
                       <img src={photo.previewUrl} alt={`Evidence photo ${index + 1}`} className="h-full w-full object-cover" />
                     ) : (
-                      <span className="flex h-full items-center justify-center text-xs text-slate-500">Photo {index + 1}</span>
+                      <span className="flex h-full items-center justify-center text-xs text-stone-500">Photo {index + 1}</span>
                     )}
                     <button
                       type="button"
                       aria-label={`Remove photo ${index + 1}`}
                       onClick={() => setPhotos((current) => current.filter((p) => p.path !== photo.path))}
-                      className="absolute right-0.5 top-0.5 rounded-full bg-white/90 p-0.5 text-slate-700"
+                      className="absolute right-0.5 top-0.5 rounded-full bg-white/90 p-0.5 text-stone-700"
                     >
                       <X className="h-3 w-3" aria-hidden="true" />
                     </button>
@@ -172,7 +172,7 @@ export function ReportIssueDialog({ target, open, onOpenChange, defaultCategory 
             {photos.length < MAX_REPORT_EVIDENCE_PHOTOS && (
               <label
                 htmlFor="report-photos"
-                className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-800 hover:bg-slate-50"
+                className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-stone-300 bg-white px-3 text-sm font-medium text-stone-800 hover:bg-stone-50"
               >
                 <ImagePlus className="h-4 w-4" aria-hidden="true" />
                 {upload.isPending ? 'Uploading...' : 'Add photos'}
@@ -188,7 +188,7 @@ export function ReportIssueDialog({ target, open, onOpenChange, defaultCategory 
                 />
               </label>
             )}
-            <p className="text-xs text-slate-500">Photos are private: only the Shareplate team can see them.</p>
+            <p className="text-xs text-stone-500">Photos are private: only the Shareplate team can see them.</p>
           </div>
           <FormAlert variant="error" message={errorMsg} />
           <div className="flex justify-end gap-2 pt-2">
@@ -196,7 +196,7 @@ export function ReportIssueDialog({ target, open, onOpenChange, defaultCategory 
               Cancel
             </Button>
             <Button type="submit" variant="destructive" disabled={create.isPending || upload.isPending}>
-              {create.isPending ? 'Sending...' : 'Send Report'}
+              {create.isPending ? 'Sending...' : 'Send report'}
             </Button>
           </div>
         </form>

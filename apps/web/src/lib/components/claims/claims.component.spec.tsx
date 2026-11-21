@@ -92,7 +92,7 @@ describe('Spec 05 Frontend Claiming Tests', () => {
       const quantity = screen.getByLabelText(/Quantity/);
       expect(quantity).toHaveValue(20);
       fireEvent.change(quantity, { target: { value: '8' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Submit Claim' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Submit claim' }));
 
       await waitFor(() => expect(onClaimed).toHaveBeenCalled());
       const body = JSON.parse(fetchMock.mock.calls[0]![1]!.body as string);
@@ -106,7 +106,7 @@ describe('Spec 05 Frontend Claiming Tests', () => {
       renderWithClient(<ClaimForm listing={listing} defaults={{ collectorName: 'Rahim', collectorPhone: '+8801711111111' }} />);
 
       fireEvent.change(screen.getByLabelText(/Quantity/), { target: { value: '25' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Submit Claim' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Submit claim' }));
 
       expect(await screen.findByText('Only 20 Portions left')).toBeInTheDocument();
       expect(fetchMock).not.toHaveBeenCalled();
@@ -119,7 +119,7 @@ describe('Spec 05 Frontend Claiming Tests', () => {
       fireEvent.change(screen.getByLabelText('Estimated pickup time'), {
         target: { value: toDateTimeLocalValue(inHours(5)) },
       });
-      fireEvent.click(screen.getByRole('button', { name: 'Submit Claim' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Submit claim' }));
       expect(await screen.findByText('Choose a time within the pickup window')).toBeInTheDocument();
     });
 
@@ -134,7 +134,7 @@ describe('Spec 05 Frontend Claiming Tests', () => {
         ),
       );
       renderWithClient(<ClaimForm listing={listing} defaults={{ collectorName: 'Rahim', collectorPhone: '+8801711111111' }} />);
-      fireEvent.click(screen.getByRole('button', { name: 'Submit Claim' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Submit claim' }));
       expect(await screen.findByText('Only 2 portions left on this listing')).toBeInTheDocument();
     });
 
@@ -173,7 +173,7 @@ describe('Spec 05 Frontend Claiming Tests', () => {
       const dialog = screen.getByRole('dialog');
       expect(dialog).toHaveTextContent('Decline this claim?');
       fireEvent.change(screen.getByLabelText(/Reason/), { target: { value: 'Reserved for a partner' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Decline Claim' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Decline claim' }));
 
       await waitFor(() => {
         const call = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/decline'));

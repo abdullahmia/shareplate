@@ -246,15 +246,15 @@ describe('Spec 10 Frontend Tests', () => {
       );
       renderWithClient(<UserDirectory />);
 
-      fireEvent.click(await screen.findByRole('button', { name: 'Suspend or Ban' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Suspend or ban' }));
       const dialog = screen.getByRole('dialog', { name: 'Suspend Asha Shelter?' });
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Suspend Account' }));
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Suspend account' }));
       expect(await within(dialog).findByText('Reason must be at least 5 characters')).toBeInTheDocument();
       expect(api.calls('/suspend', 'POST')).toHaveLength(0);
 
       fireEvent.click(within(dialog).getByLabelText(/Ban/));
       fireEvent.change(within(dialog).getByLabelText(/Reason/), { target: { value: 'Repeated no-shows at pickups' } });
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Ban Account' }));
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Ban account' }));
       await waitFor(() => expect(api.calls('/suspend', 'POST')).toHaveLength(1));
       expect(api.bodyOf('/suspend', 'POST')).toEqual({ reason: 'Repeated no-shows at pickups', status: 'banned' });
     });
@@ -268,10 +268,10 @@ describe('Spec 10 Frontend Tests', () => {
       );
       renderWithClient(<UserDirectory />);
 
-      fireEvent.click(await screen.findByRole('button', { name: 'Reactivate Account' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Reactivate account' }));
       const dialog = screen.getByRole('dialog', { name: 'Reactivate Asha Shelter?' });
       fireEvent.change(within(dialog).getByLabelText(/Reason/), { target: { value: 'Appeal accepted after call' } });
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Reactivate Account' }));
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Reactivate account' }));
       await waitFor(() => expect(api.bodyOf('/reactivate', 'POST')).toEqual({ reason: 'Appeal accepted after call' }));
     });
   });
@@ -305,11 +305,11 @@ describe('Spec 10 Frontend Tests', () => {
       const dialog = screen.getByRole('dialog', { name: 'Remove this listing?' });
       expect(within(dialog).getByText('2 open claims will be cancelled and the recipients notified.')).toBeInTheDocument();
 
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Remove Listing' }));
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Remove listing' }));
       expect(await within(dialog).findByText('Reason must be at least 5 characters')).toBeInTheDocument();
 
       fireEvent.change(within(dialog).getByLabelText(/Reason/), { target: { value: 'Photos show unsafe storage' } });
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Remove Listing' }));
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Remove listing' }));
       await waitFor(() => expect(api.bodyOf(`/admin/listings/${LISTING_ID}`, 'DELETE')).toEqual({ reason: 'Photos show unsafe storage' }));
     });
   });
@@ -376,7 +376,7 @@ describe('Spec 10 Frontend Tests', () => {
       expect(dialog).toHaveTextContent('New conversion rates apply to handovers confirmed after saving.');
       expect(dialog).toHaveTextContent('Used by 30 listings.');
       fireEvent.change(within(dialog).getByLabelText('Meals per unit'), { target: { value: '3' } });
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Save Changes' }));
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
       await waitFor(() => expect(api.bodyOf('/units/unit-1', 'PATCH')).toEqual({ mealsPerUnit: 3 }));
     });
   });

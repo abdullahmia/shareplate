@@ -61,9 +61,9 @@ async function signIn(page: Page, email: string, password: string) {
   await page.goto('/login');
   // Wait for hydration: a click before React attaches handlers would submit the form natively
   await page.waitForLoadState('networkidle');
-  await page.getByLabel('Email or Phone Number').fill(email);
+  await page.getByLabel('Email or phone number').fill(email);
   await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Sign In' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 }
 
@@ -77,7 +77,7 @@ test('UC-05: recipient collects with the handover code, donor confirms, both rat
   await test.step('Recipient sees the unlocked address and handover code (FR-34, FR-35)', async () => {
     await signIn(page, recipient.email, recipient.password);
     await page.goto('/claims');
-    await page.getByRole('link', { name: 'Pickup & Handover Code' }).click();
+    await page.getByRole('link', { name: 'Pickup & handover code' }).click();
     await expect(page).toHaveURL(new RegExp(`/claims/${claimId}$`));
 
     await expect(page.getByRole('list', { name: 'Claim progress' }).locator('[aria-current="step"]')).toContainText('Accepted');
@@ -95,7 +95,7 @@ test('UC-05: recipient collects with the handover code, donor confirms, both rat
     const form = page.getByRole('form', { name: 'Collection details' });
     await form.getByLabel('Collector name').fill('Karim Mia');
     await form.getByLabel('Collector phone').fill('+8801722222222');
-    await form.getByRole('button', { name: 'Save Collection Details' }).click();
+    await form.getByRole('button', { name: 'Save collection details' }).click();
     await expect(page.getByText('Collection details saved. The donor can see them.')).toBeVisible();
   });
 
@@ -107,11 +107,11 @@ test('UC-05: recipient collects with the handover code, donor confirms, both rat
     await expect(collector).toContainText('+8801722222222');
     await expect(donorPage.getByLabel(/^Handover code \d/)).toHaveCount(0);
 
-    await donorPage.getByRole('button', { name: 'Enter Handover Code' }).click();
+    await donorPage.getByRole('button', { name: 'Enter handover code' }).click();
     const dialog = donorPage.getByRole('dialog');
     await dialog.getByLabel('Digit 1').fill(code);
     await expect(dialog.getByLabel('Digit 6')).toHaveValue(code[5]!);
-    await dialog.getByRole('button', { name: 'Confirm Handover' }).click();
+    await dialog.getByRole('button', { name: 'Confirm handover' }).click();
 
     await expect(donorPage.getByText('Handover complete')).toBeVisible();
     await expect(donorPage.getByRole('heading', { name: `Rate ${orgName}` })).toBeVisible();
@@ -126,11 +126,11 @@ test('UC-05: recipient collects with the handover code, donor confirms, both rat
   await test.step('Both parties rate each other (FR-43)', async () => {
     await page.getByRole('radio', { name: /5 stars/ }).click();
     await page.getByLabel('Comment (optional)').fill('Generous and on time');
-    await page.getByRole('button', { name: 'Submit Rating' }).click();
+    await page.getByRole('button', { name: 'Submit rating' }).click();
     await expect(page.getByText(`You rated ${donorName}`)).toBeVisible();
 
     await donorPage.getByRole('radio', { name: /4 stars/ }).click();
-    await donorPage.getByRole('button', { name: 'Submit Rating' }).click();
+    await donorPage.getByRole('button', { name: 'Submit rating' }).click();
     await expect(donorPage.getByText(`You rated ${orgName}`)).toBeVisible();
   });
 

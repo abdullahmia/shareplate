@@ -14,7 +14,7 @@ export function NavList() {
   const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(activeRole));
 
   return (
-    <nav aria-label="Main navigation" className="space-y-1">
+    <nav aria-label="Main navigation" className="space-y-0.5">
       {visibleItems.map((item) => (
         <NavLink key={item.href} href={item.href} label={dictionary.nav[item.key]} />
       ))}

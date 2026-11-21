@@ -16,7 +16,7 @@ import {
 } from '@/lib/services/notifications/use-notifications.service';
 import { useSessionStore } from '@/lib/stores/session.store';
 import type { AppNotification } from '@/lib/types/notifications.types';
-import { Button } from '@/lib/ui/button.ui';
+import { Button, buttonClassName } from '@/lib/ui/button.ui';
 import { Tabs } from '@/lib/ui/tabs.ui';
 import { extractFormErrorMessage } from '@/lib/utils/form-errors.utils';
 import { notificationHref } from '@/lib/utils/notification-link.utils';
@@ -52,7 +52,7 @@ export function NotificationCenter() {
           <div className="flex flex-wrap gap-2">
             <Link
               href={ROUTES.NOTIFICATION_SETTINGS}
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 hover:bg-slate-50"
+              className={buttonClassName({ variant: 'outline' })}
             >
               <Settings className="h-4 w-4" aria-hidden="true" />
               Settings
@@ -85,7 +85,7 @@ export function NotificationCenter() {
         />
       ) : (
         <>
-          <ul aria-label="Notifications" className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white p-2">
+          <ul aria-label="Notifications" className="divide-y divide-stone-100 rounded-xl border border-stone-200 bg-white p-2">
             {data.items.map((notification) => (
               <li key={notification.id}>
                 <NotificationItem notification={notification} onOpen={openNotification} />
@@ -93,7 +93,7 @@ export function NotificationCenter() {
             ))}
           </ul>
           {data.meta.totalPages > 1 && (
-            <div className="flex items-center justify-between text-sm text-slate-600">
+            <div className="flex items-center justify-between text-sm text-stone-600">
               <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
                 Previous
               </Button>

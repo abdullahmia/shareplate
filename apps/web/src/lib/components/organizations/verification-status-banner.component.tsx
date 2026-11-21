@@ -94,7 +94,7 @@ export function VerificationStatusBanner({
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
-          <h2 className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+          <h2 className="flex flex-wrap items-center gap-2 text-sm font-medium">
             {title}
             {organization?.verificationStatus === 'approved' && (
               <VerifiedBadge orgRole={organization.orgRole} />
@@ -105,7 +105,7 @@ export function VerificationStatusBanner({
           </p>
           {reviewNote && (
             <blockquote className="mt-2 rounded-lg border border-current/20 bg-white/70 px-3 py-2 text-sm">
-              <span className="block text-xs font-semibold uppercase tracking-wide opacity-80">
+              <span className="block text-xs font-medium opacity-80">
                 Administrator note
               </span>
               {reviewNote}
@@ -115,7 +115,7 @@ export function VerificationStatusBanner({
         {showAction && actionLabel && (
           <Link
             href={ROUTES.VERIFICATION}
-            className="inline-flex h-9 shrink-0 items-center rounded-lg bg-slate-900 px-3 text-sm font-medium text-white hover:bg-slate-800"
+            className="inline-flex h-9 shrink-0 items-center rounded-lg bg-stone-900 px-3 text-sm font-medium text-white hover:bg-stone-800"
           >
             {actionLabel}
           </Link>

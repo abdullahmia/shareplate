@@ -60,7 +60,7 @@ describe('Public pages (FR-58, UI-5, NFR-16)', () => {
       fireEvent.click(menuButton);
       const drawer = screen.getByRole('dialog', { name: 'Menu' });
       expect(within(drawer).getByRole('link', { name: 'Contact' })).toBeInTheDocument();
-      expect(within(drawer).getByRole('link', { name: 'Sign In' })).toBeInTheDocument();
+      expect(within(drawer).getByRole('link', { name: 'Sign in' })).toBeInTheDocument();
       expect(within(drawer).getByRole('button', { name: 'Close menu' })).toHaveFocus();
 
       fireEvent.keyDown(document, { key: 'Escape' });
@@ -97,7 +97,7 @@ describe('Public pages (FR-58, UI-5, NFR-16)', () => {
     it('shows the donor walkthrough first and switches tabs with the arrow keys', () => {
       render(<HowItWorksPage />);
 
-      const donorTab = screen.getByRole('tab', { name: 'For Donors' });
+      const donorTab = screen.getByRole('tab', { name: 'For donors' });
       expect(donorTab).toHaveAttribute('aria-selected', 'true');
       const panel = screen.getByRole('tabpanel');
       expect(panel).toHaveAttribute('aria-labelledby', donorTab.id);
@@ -105,7 +105,7 @@ describe('Public pages (FR-58, UI-5, NFR-16)', () => {
 
       fireEvent.keyDown(donorTab, { key: 'ArrowRight' });
 
-      const recipientTab = screen.getByRole('tab', { name: 'For Recipient Organizations' });
+      const recipientTab = screen.getByRole('tab', { name: 'For recipient organizations' });
       expect(recipientTab).toHaveAttribute('aria-selected', 'true');
       expect(recipientTab).toHaveFocus();
       expect(screen.getByRole('heading', { name: 'Verify your organization' })).toBeInTheDocument();
@@ -130,8 +130,8 @@ describe('Public pages (FR-58, UI-5, NFR-16)', () => {
       expect(screen.getByText(en.faq.noResults)).toBeInTheDocument();
 
       fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Food Safety' }));
-      expect(screen.getByRole('heading', { level: 2, name: 'Food Safety' })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Food safety' }));
+      expect(screen.getByRole('heading', { level: 2, name: 'Food safety' })).toBeInTheDocument();
       expect(screen.queryByRole('heading', { level: 2, name: 'General' })).not.toBeInTheDocument();
     });
 
@@ -146,7 +146,7 @@ describe('Public pages (FR-58, UI-5, NFR-16)', () => {
     it('shows the Terms version, the food-safety liability statement and a localized date', () => {
       render(<LegalPage document="terms" />);
 
-      expect(screen.getByRole('heading', { level: 1, name: 'Terms of Use' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: 'Terms of use' })).toBeInTheDocument();
       expect(screen.getByText(/Version 1\.0 · Effective November 21, 2026/)).toBeInTheDocument();
       expect(
         screen.getByText(

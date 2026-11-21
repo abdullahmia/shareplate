@@ -117,17 +117,17 @@ export function ListingTimingStep({ defaultValues, onBack, onSubmit }: ListingTi
             {...register('pickupWindowEnd')}
           />
         </div>
-        <label htmlFor="listing-auto-accept" className="flex items-start gap-2 text-sm text-slate-700">
+        <label htmlFor="listing-auto-accept" className="flex items-start gap-2 text-sm text-stone-700">
           <input
             id="listing-auto-accept"
             type="checkbox"
-            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600"
+            className="mt-0.5 h-4 w-4 rounded border-stone-300 text-emerald-600 focus:ring-emerald-600"
             {...register('autoAcceptFirstClaim')}
           />
           <span>
             Auto-accept the first claim from a verified organization
-            <span className="block text-xs text-slate-500">
-              Saves you reviewing claims one by one (FR-25).
+            <span className="block text-xs text-stone-500">
+              Saves you reviewing claims one by one.
             </span>
           </span>
         </label>
@@ -136,14 +136,14 @@ export function ListingTimingStep({ defaultValues, onBack, onSubmit }: ListingTi
       <FoodSafetyChecklist variant="compact">
         <label
           htmlFor="listing-safety-confirmed"
-          className="flex items-start gap-2 rounded-lg border border-amber-300 bg-white p-3 text-sm font-medium text-slate-900"
+          className="flex items-start gap-2 rounded-lg border border-amber-300 bg-white p-3 text-sm font-medium text-stone-900"
         >
           <input
             id="listing-safety-confirmed"
             type="checkbox"
             aria-invalid={Boolean(errors.safetyConfirmed)}
             aria-describedby={errors.safetyConfirmed ? 'listing-safety-error' : undefined}
-            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600"
+            className="mt-0.5 h-4 w-4 rounded border-stone-300 text-emerald-600 focus:ring-emerald-600"
             {...register('safetyConfirmed')}
           />
           <span>{safetyText.confirmLabel}</span>
@@ -159,7 +159,7 @@ export function ListingTimingStep({ defaultValues, onBack, onSubmit }: ListingTi
         <Button variant="outline" onClick={onBack}>
           Back
         </Button>
-        <Button type="submit">Continue to Pickup</Button>
+        <Button type="submit">Continue to pickup</Button>
       </div>
     </form>
   );
