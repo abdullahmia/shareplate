@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  adminAnalyticsQuerySchema,
+  adminListingsQuerySchema,
+  adminRemoveListingSchema,
+  adminSuspendUserSchema,
+  adminUsersQuerySchema,
   adminVerificationDecisionSchema,
+  auditLogQuerySchema,
+  REFERENCE_DATA_SCHEMAS,
+  referenceDataTypeSchema,
   adminVerificationQueueQuerySchema,
   confirmHandoverSchema,
   contactInquirySchema,
@@ -296,6 +304,45 @@ describe('@shareplate/validations schemas', () => {
       expect(impactReceiptQuerySchema.safeParse({ from: '2024-01-01', to: '2024-12-31' }).success).toBe(true);
       expect(impactReceiptQuerySchema.safeParse({ from: '2026-01-01', to: '2027-01-02' }).success).toBe(false);
       expect(impactReceiptQuerySchema.safeParse({ from: '2026-01-01' }).success).toBe(false);
+    });
+  });
+
+  describe('administration schemas (FR-53 to FR-57)', () => {
+    it('requires a moderation reason and limits sanctions to suspend or ban', () => {
+      expect(adminSuspendUserSchema.parse({ reason: '  Repeated no-shows  ' })).toEqual({
+        reason: 'Repeated no-shows',
+        status: 'suspended',
+      });
+      expect(adminSuspendUserSchema.safeParse({ reason: 'abc' }).success).toBe(false);
+      expect(adminSuspendUserSchema.safeParse({ reason: 'Repeated no-shows', status: 'active' }).success).toBe(false);
+      expect(adminRemoveListingSchema.safeParse({}).success).toBe(false);
+    });
+
+    it('drops empty search text and coerces pagination', () => {
+      expect(adminUsersQuerySchema.parse({ q: '  ', page: '2' })).toEqual({ q: undefined, page: 2, limit: 20 });
+      expect(adminUsersQuerySchema.safeParse({ role: 'superuser' }).success).toBe(false);
+      expect(adminListingsQuerySchema.safeParse({ status: 'closed', areaId: 'not-a-uuid' }).success).toBe(false);
+      expect(adminListingsQuerySchema.safeParse({ limit: '101' }).success).toBe(false);
+    });
+
+    it('keeps analytics ranges ordered and within 366 days', () => {
+      expect(adminAnalyticsQuerySchema.safeParse({}).success).toBe(true);
+      expect(adminAnalyticsQuerySchema.safeParse({ from: '2026-01-01', to: '2027-01-01' }).success).toBe(true);
+      expect(adminAnalyticsQuerySchema.safeParse({ from: '2026-01-01', to: '2027-01-02' }).success).toBe(false);
+      expect(adminAnalyticsQuerySchema.safeParse({ from: '2026-11-21', to: '2026-11-20' }).success).toBe(false);
+      expect(auditLogQuerySchema.safeParse({ from: '2026-02-30' }).success).toBe(false);
+    });
+
+    it('validates reference items per list', () => {
+      expect(referenceDataTypeSchema.safeParse('units').success).toBe(true);
+      expect(referenceDataTypeSchema.safeParse('cities').success).toBe(false);
+      const { categories, allergens, units, areas } = REFERENCE_DATA_SCHEMAS;
+      expect(categories.create.safeParse({ slug: 'a--b', nameEn: 'Ab', nameBn: 'ক' }).success).toBe(false);
+      expect(allergens.create.parse({ slug: 'NUTS', nameEn: 'Nuts', nameBn: 'বাদাম' }).slug).toBe('nuts');
+      expect(units.create.safeParse({ code: 'a-very-long-unit-code-x', nameEn: 'Long', nameBn: 'ক', mealsPerUnit: 1, kgPerUnit: 1 }).success).toBe(false);
+      expect(units.update.parse({ mealsPerUnit: '3.5' })).toEqual({ mealsPerUnit: 3.5 });
+      expect(areas.create.parse({ slug: 'bashundhara', nameEn: 'Bashundhara', nameBn: 'বসুন্ধরা', lat: 23.82, lng: 90.43 })).toMatchObject({ city: 'Dhaka', isActive: true });
+      expect(areas.update.safeParse({ lng: 100 }).success).toBe(false);
     });
   });
 

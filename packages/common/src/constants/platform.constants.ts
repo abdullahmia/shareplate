@@ -132,6 +132,18 @@ export const IMPACT_DEFAULT_CHART_MONTHS = 12;
 export const MAX_IMPACT_RECEIPT_DAYS = 366;
 
 /**
+ * Administration Console (FR-53 to FR-57)
+ */
+/** Target average time from posting a listing to its first claim (SRS Sec 1.3, FR-55). */
+export const TIME_TO_CLAIM_TARGET_MINUTES = 30;
+/** Days the analytics dashboard covers when no range is chosen. */
+export const ADMIN_ANALYTICS_DEFAULT_DAYS = 30;
+/** Longest period one analytics query may cover. */
+export const MAX_ADMIN_ANALYTICS_DAYS = 366;
+/** Up to this many days the analytics series is daily; longer ranges are weekly. */
+export const ADMIN_ANALYTICS_DAILY_MAX_DAYS = 62;
+
+/**
  * Content & Public Pages (FR-58)
  */
 /** Field length limits of a public contact inquiry; mirrored by `public.contact_inquiries`. */

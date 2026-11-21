@@ -1,7 +1,7 @@
 # Spec 10: Administration Console
 
 **SRS Reference:** Section 3.9 (FR-53 to FR-57), Section 6.1 (Audit Log, Reference data), NFR-19, NFR-20, UC-07  
-**Status:** Not Started  
+**Status:** Completed  
 **Dependencies:** [02-user-management-and-auth.md](./02-user-management-and-auth.md), [03-organization-verification.md](./03-organization-verification.md), [04-food-listing.md](./04-food-listing.md), [08-ratings-feedback-and-reporting.md](./08-ratings-feedback-and-reporting.md), [09-impact-tracking-and-reporting.md](./09-impact-tracking-and-reporting.md)
 
 ---
@@ -139,36 +139,46 @@ CREATE TABLE public.areas (
 ## 6. Implementation Todo Checklist
 
 ### Database
-- [ ] Write migration `0009_admin_audit_and_refdata.sql` creating `audit_logs`, `food_categories`, `allergen_tags`, and `areas`.
-- [ ] Add database trigger `prevent_audit_log_modification()` blocking `UPDATE` and `DELETE` on `public.audit_logs` (`NFR-20`).
-- [ ] Configure RLS policies for `audit_logs` and reference data tables.
+- [x] Write migration `0009_admin_audit_and_refdata.sql` creating `audit_logs`, `food_categories`, `allergen_tags`, and `areas`.
+  - *Implemented as `0010_admin_console.sql` (0009 was taken by Spec 09). The tables already existed (0001 reference data, 0003 `audit_logs`), so 0010 completes them: admin write policies, `measurement_units.created_at`, and trigram/analytics/audit indexes.*
+- [x] Add database trigger `prevent_audit_log_modification()` blocking `UPDATE` and `DELETE` on `public.audit_logs` (`NFR-20`).
+  - *Created in 0003; 0010 also blocks `TRUNCATE` and revokes insert/update/delete/truncate from `anon` and `authenticated`. Deletes are allowed only for rows older than 1 year (retention).*
+- [x] Configure RLS policies for `audit_logs` and reference data tables.
 
 ### Backend (`apps/api`)
-- [ ] Create `AuditLogService` and inject it across all Admin endpoints (`verifications`, `users`, `listings`, `reports`, `reference-data`) (`FR-56`).
-- [ ] Implement Admin User management endpoints (`GET /api/v1/admin/users`, `suspend`, `reactivate`) (`FR-53`).
-- [ ] Implement Admin Listing moderation endpoints (`GET`, `PATCH`, `DELETE /api/v1/admin/listings/:id`) (`FR-54`).
-- [ ] Implement Admin Analytics SQL aggregation query (`GET /api/v1/admin/analytics`) computing:
+- [x] Create `AuditLogService` and inject it across all Admin endpoints (`verifications`, `users`, `listings`, `reports`, `reference-data`) (`FR-56`).
+  - *One writer, `recordAuditLog(client, entry)` (`modules/audit/audit-log.ts`), runs inside each action's transaction; `AuditLogService` (global `AuditModule`) wraps it and serves the explorer. Existing services call the function directly (like `insertNotifications`) to avoid constructor churn. Each entry stores the target's name in `metadata.label`, so the trail stays readable after a user or listing is deleted.*
+- [x] Implement Admin User management endpoints (`GET /api/v1/admin/users`, `suspend`, `reactivate`) (`FR-53`).
+  - *Also `GET /admin/users/:id`. Suspend takes `status: 'suspended' | 'banned'` (default suspended). Suspension logic is shared with report resolutions (`modules/moderation/user-moderation.ts`): open listings, schedules and claims are cancelled with notices, accepted quantities return to listings, and the Supabase Auth ban revokes sessions. Reactivation lifts the ban. Admins cannot be sanctioned.*
+- [x] Implement Admin Listing moderation endpoints (`GET`, `PATCH`, `DELETE /api/v1/admin/listings/:id`) (`FR-54`).
+  - *`PATCH` and `DELETE` go through `ListingsService`, so donor and admin rules match. Admin edits are audited with a before/after diff of changed fields only; removal requires a reason, notifies the Donor and claimants ("removed by Shareplate moderation") and is audited as `listing.remove`.*
+- [x] Implement Admin Analytics SQL aggregation query (`GET /api/v1/admin/analytics`) computing:
   - `completion_rate = COUNT(closed handovers) / NULLIF(COUNT(listings), 0)`
   - `avg_time_to_claim_minutes = AVG(EXTRACT(EPOCH FROM (first_claim.created_at - listing.created_at)) / 60)` (`FR-55`, `Sec 1.3`).
-- [ ] Implement Reference Data public (`GET /api/v1/reference-data`) and admin CRUD endpoints (`FR-57`, `NFR-19`).
+  - *Completion rate is the share of listings posted in the period that had at least one completed handover (the formula above can exceed 100% when one listing has several handovers). Listing metrics follow the listings posted in the period; claims, handovers and meals count what happened in it. Dates are Dhaka calendar days (default last 30); the series is daily up to 62 days, weekly beyond; max 366 days. The response also carries `claimedWithinTargetPct` and the verification/report queue counts.*
+- [x] Implement Reference Data public (`GET /api/v1/reference-data`) and admin CRUD endpoints (`FR-57`, `NFR-19`).
+  - *`GET /admin/reference-data` (all items incl. inactive, with usage counts), `POST /admin/reference-data/:type`, `PATCH /admin/reference-data/:type/:id`. No delete: items are deactivated because listings and the ledger reference them. Duplicate slug/code → 409 field error; areas are validated inside Bangladesh.*
 
 ### Frontend (`apps/web`)
-- [ ] Build Admin Console layout shell with sidebar navigation (`Dashboard`, `Verifications`, `Reports`, `Users`, `Listings`, `Reference Data`, `Audit Logs`) (`UI-2`).
-- [ ] Build `/admin/dashboard` Analytics view with date and area filters (`FR-55`).
-- [ ] Build `/admin/users` and `/admin/listings` management tables and action modals (`FR-53`, `FR-54`, `UI-6`).
-- [ ] Build `/admin/reference-data` bilingual CRUD editor (`FR-57`).
-- [ ] Build `/admin/audit-logs` viewer (`FR-56`).
+- [x] Build Admin Console layout shell with sidebar navigation (`Dashboard`, `Verifications`, `Reports`, `Users`, `Listings`, `Reference Data`, `Audit Logs`) (`UI-2`).
+  - *The admin nav already existed; `/admin/dashboard` redirects to the role-aware `/dashboard`, where admins get the analytics view. Fixed the shell's content column (`min-w-0`) so wide tables scroll instead of widening the page on phones.*
+- [x] Build `/admin/dashboard` Analytics view with date and area filters (`FR-55`).
+  - *KPIs, time-to-claim against the 30-minute target (icon + words), queue quick-links and an activity chart (one metric at a time, table view). The chart is a shared `ColumnChart` component, also used by the Spec 09 impact chart.*
+- [x] Build `/admin/users` and `/admin/listings` management tables and action modals (`FR-53`, `FR-54`, `UI-6`).
+- [x] Build `/admin/reference-data` bilingual CRUD editor (`FR-57`).
+- [x] Build `/admin/audit-logs` viewer (`FR-56`).
 
 ---
 
 ## 7. Testing & Acceptance Criteria
 
 ### Unit & Integration Tests
-- [ ] **User Suspension & Reactivation (`FR-53`, `FR-56`):** Suspending a user sets `status = 'suspended'`, cancels their active listings/claims, prevents them from calling authenticated endpoints, and writes an `audit_logs` entry. Reactivating restores `status = 'active'`.
-- [ ] **Listing Moderation (`FR-54`, `FR-56`):** Admin removing a listing sets its status to `'cancelled'`, notifies the Donor, and records an `audit_logs` entry with the Admin's reason.
-- [ ] **Analytics Accuracy (`FR-55`):** `GET /api/v1/admin/analytics?from=...&to=...&areaId=...` accurately calculates completion rate and average time-to-claim in minutes for the specified area and date window.
-- [ ] **Audit Log Immutability (`FR-56`, `NFR-20`):** Attempting to `UPDATE` or `DELETE` a row in `public.audit_logs` throws a Postgres exception.
-- [ ] **Reference Data Management (`FR-57`, `NFR-19`):** Adding a new food category via `POST /api/v1/admin/reference-data/categories` makes it immediately selectable in the Donor listing wizard without redeploying code.
+- [x] **User Suspension & Reactivation (`FR-53`, `FR-56`):** Suspending a user sets `status = 'suspended'`, cancels their active listings/claims, prevents them from calling authenticated endpoints, and writes an `audit_logs` entry. Reactivating restores `status = 'active'`.
+- [x] **Listing Moderation (`FR-54`, `FR-56`):** Admin removing a listing sets its status to `'cancelled'`, notifies the Donor, and records an `audit_logs` entry with the Admin's reason.
+- [x] **Analytics Accuracy (`FR-55`):** `GET /api/v1/admin/analytics?from=...&to=...&areaId=...` accurately calculates completion rate and average time-to-claim in minutes for the specified area and date window.
+- [x] **Audit Log Immutability (`FR-56`, `NFR-20`):** Attempting to `UPDATE` or `DELETE` a row in `public.audit_logs` throws a Postgres exception.
+- [x] **Reference Data Management (`FR-57`, `NFR-19`):** Adding a new food category via `POST /api/v1/admin/reference-data/categories` makes it immediately selectable in the Donor listing wizard without redeploying code.
 
 ### E2E Tests (Playwright)
-- [ ] **UC-07 Full Flow:** Admin logs in -> filters Analytics Dashboard by area -> navigates to Reference Data and adds a new category -> suspends a flagged user -> verifies both actions appear in `/admin/audit-logs`.
+- [x] **UC-07 Full Flow:** Admin logs in -> filters Analytics Dashboard by area -> navigates to Reference Data and adds a new category -> suspends a flagged user -> verifies both actions appear in `/admin/audit-logs`.
+  - *`apps/web/e2e/uc-07-administration.spec.ts`. Unit tests: `apps/api/test/admin.spec.ts`, `apps/web/src/lib/components/admin/admin-console.component.spec.tsx`.*

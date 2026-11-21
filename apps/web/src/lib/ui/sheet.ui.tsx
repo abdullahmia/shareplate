@@ -8,6 +8,8 @@ export interface SheetProps {
   onOpenChange: (open: boolean) => void;
   title: string;
   children: React.ReactNode;
+  /** `sm` for navigation, `lg` for detail panels. */
+  size?: 'sm' | 'lg';
   /** Accessible name of the close button. */
   closeLabel?: string;
   /** Which edge the panel slides in from. */
@@ -31,6 +33,7 @@ export function Sheet({
   onOpenChange,
   title,
   children,
+  size = 'sm',
   closeLabel = 'Close panel',
   side = 'right',
   triggerRef,
@@ -92,9 +95,12 @@ export function Sheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="h-full w-full max-w-sm overflow-y-auto bg-white p-6 shadow-xl"
+        className={cn(
+          'h-full w-full overflow-y-auto bg-white p-6 shadow-xl',
+          size === 'lg' ? 'max-w-xl' : 'max-w-sm',
+        )}
       >
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex items-center justify-between gap-3">
           <h2 id={titleId} className="text-base font-semibold text-slate-900">
             {title}
           </h2>
@@ -102,7 +108,7 @@ export function Sheet({
             type="button"
             aria-label={closeLabel}
             onClick={() => onOpenChange(false)}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
           >
             <span aria-hidden="true">✕</span>
           </button>

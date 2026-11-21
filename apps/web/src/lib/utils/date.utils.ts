@@ -1,4 +1,4 @@
-import type { SupportedLocale } from '@shareplate/common';
+import { IMPACT_TIMEZONE, type SupportedLocale } from '@shareplate/common';
 
 export function formatLocalDateTime(
   isoDate: string | Date,
@@ -34,4 +34,24 @@ export function formatRelativeToNow(isoDate: string | Date, now: Date = new Date
   const minutes = abs % 60;
   const span = hours > 0 ? `${hours}h${minutes ? ` ${minutes}m` : ''}` : `${minutes}m`;
   return diffMinutes >= 0 ? `in ${span}` : `${span} ago`;
+}
+
+/** Today's calendar date in Dhaka (`YYYY-MM-DD`), the platform's reporting time zone. */
+export function dhakaToday(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: IMPACT_TIMEZONE }).format(now);
+}
+
+/** A `YYYY-MM-DD` date moved by whole days. */
+export function shiftCalendarDate(date: string, days: number): string {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** "21 Nov 2026" for a `YYYY-MM-DD` calendar date, without time zone shifts. */
+export function formatCalendarDate(date: string, locale: SupportedLocale = 'en'): string {
+  return new Intl.DateTimeFormat(locale === 'bn' ? 'bn-BD' : 'en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${date}T00:00:00Z`));
 }

@@ -11,6 +11,7 @@ import { ListingLifecycleJob } from './jobs/listing-lifecycle.job';
 import { NotificationJob } from './jobs/notification.job';
 import { RetentionJob } from './jobs/retention.job';
 import { AdminModule } from './modules/admin/admin.module';
+import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ClaimsModule } from './modules/claims/claims.module';
 import { HealthModule } from './modules/health/health.module';
@@ -29,6 +30,7 @@ import { UsersModule } from './modules/users/users.module';
 @Module({
   imports: [
     DatabaseModule,
+    AuditModule,
     ScheduleModule.forRoot(),
     ThrottlerModule.forRoot([
       {

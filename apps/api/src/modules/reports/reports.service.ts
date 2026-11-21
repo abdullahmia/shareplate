@@ -10,6 +10,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  type AuditTargetType,
   type AuthenticatedUser,
   ERROR_CODES,
   MAX_REPORT_EVIDENCE_PHOTOS,
@@ -29,10 +30,11 @@ import type {
   ResolveReportInput,
 } from '@shareplate/validations';
 import { randomUUID } from 'node:crypto';
-import type { PoolClient } from 'pg';
 import { type ImageUpload, prepareImageUpload } from '../../common/utils/image-upload.util';
 import { DatabaseService } from '../../database/database.service';
+import { recordAuditLog } from '../audit/audit-log';
 import { insertNotifications, type InAppNotification } from '../listings/listing-notifications';
+import { removeListing, restrictUser, setAuthBan } from '../moderation/user-moderation';
 
 type Timestamp = string | Date;
 
@@ -99,12 +101,6 @@ const CATEGORY_LABELS: Record<ReportCategory, { en: string; bn: string }> = {
   fake_organization: { en: 'a fake organization', bn: 'ভুয়া প্রতিষ্ঠান' },
   other: { en: 'a problem', bn: 'একটি সমস্যা' },
 };
-
-/** Listing statuses a moderation action can still stop. */
-const ACTIVE_LISTING_STATUSES = ['listed', 'paused', 'fully_claimed'];
-
-/** Indefinite Supabase Auth ban, so a suspended or banned user's refresh tokens stop working. */
-const AUTH_BAN_DURATION = '876000h';
 
 interface ResolvedTarget {
   userId: string | null;
@@ -330,7 +326,12 @@ export class ReportsService {
 
       const category = CATEGORY_LABELS[report.category];
       const notifications: InAppNotification[] = [];
-      const audit: { action: string; targetType: string; targetId: string; metadata: object }[] = [];
+      const audit: {
+        action: string;
+        targetType: AuditTargetType;
+        targetId: string;
+        metadata: Record<string, unknown>;
+      }[] = [];
       let sanctioned: string | null = null;
       let effects: Record<string, unknown> = {};
 
@@ -338,12 +339,12 @@ export class ReportsService {
         if (!report.target_listing_id) {
           throw this.validation('resolutionAction', 'This report has no listing to remove');
         }
-        effects = await this.removeListing(client, report.target_listing_id, notifications);
+        effects = await removeListing(client, report.target_listing_id, notifications);
         audit.push({
           action: 'listing.remove',
           targetType: 'listing',
           targetId: report.target_listing_id,
-          metadata: { reportId, ...effects },
+          metadata: { label: report.target_listing_title, reportId, ...effects },
         });
       }
 
@@ -358,13 +359,14 @@ export class ReportsService {
 
       if ((action === 'user_suspended' || action === 'user_banned') && report.target_user_id) {
         const status = action === 'user_suspended' ? 'suspended' : 'banned';
-        effects = await this.restrictUser(client, report.target_user_id, status, notifications);
+        effects = await restrictUser(client, report.target_user_id, status, notifications);
         sanctioned = report.target_user_id;
         audit.push({
           action: action === 'user_suspended' ? 'user.suspend' : 'user.ban',
           targetType: 'user',
           targetId: report.target_user_id,
           metadata: {
+            label: report.target_user_name,
             reportId,
             before: { status: report.target_user_status },
             after: { status },
@@ -443,196 +445,21 @@ export class ReportsService {
         },
       });
       for (const entry of audit) {
-        await client.query(
-          `INSERT INTO public.audit_logs (
-             actor_id, action, target_type, target_id, reason, metadata, ip_address
-           )
-           VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7)`,
-          [
-            admin.id,
-            entry.action,
-            entry.targetType,
-            entry.targetId,
-            input.outcomeNotes,
-            JSON.stringify(entry.metadata),
-            ipAddress,
-          ],
-        );
+        await recordAuditLog(client, {
+          actorId: admin.id,
+          action: entry.action,
+          targetType: entry.targetType,
+          targetId: entry.targetId,
+          reason: input.outcomeNotes,
+          metadata: entry.metadata,
+          ipAddress,
+        });
       }
       return sanctioned;
     });
 
-    if (sanctionedUserId) await this.revokeSessions(sanctionedUserId);
+    if (sanctionedUserId) await setAuthBan(this.databaseService, sanctionedUserId, true, this.logger);
     return this.getReport(reportId);
-  }
-
-  /** Cancels an active listing and its open claims, telling the claimants why. */
-  private async removeListing(
-    client: PoolClient,
-    listingId: string,
-    notifications: InAppNotification[],
-  ) {
-    const listing = await client.query<{ title: string; status: string }>(
-      `UPDATE public.listings SET status = 'cancelled', updated_at = NOW()
-       WHERE id = $1 AND status = ANY($2::public.listing_status[])
-       RETURNING title, status`,
-      [listingId, ACTIVE_LISTING_STATUSES],
-    );
-    if (listing.rows.length === 0) return { listingCancelled: false, cancelledClaims: 0 };
-
-    const claims = await this.cancelClaims(
-      client,
-      `listing_id = $1`,
-      [listingId],
-      'listing_removed',
-    );
-    const title = listing.rows[0]!.title;
-    notifications.push(
-      ...claims.map<InAppNotification>((claim) => ({
-        userId: claim.recipient_id,
-        eventType: 'claim_cancelled',
-        titleEn: 'Listing removed',
-        titleBn: 'তালিকা সরানো হয়েছে',
-        bodyEn: `"${title}" was removed by Shareplate moderation, so your claim was cancelled.`,
-        bodyBn: `শেয়ারপ্লেট মডারেশন "${title}" সরিয়েছে, তাই আপনার দাবি বাতিল হয়েছে।`,
-        referenceType: 'claim',
-        referenceId: claim.id,
-      })),
-    );
-    return { listingCancelled: true, cancelledClaims: claims.length };
-  }
-
-  /**
-   * Suspends or bans a user and stops what they had open: their active listings (with the
-   * claims on them) and recurring schedules as a Donor, and their open claims as a Recipient,
-   * whose accepted quantities go back to the listings.
-   */
-  private async restrictUser(
-    client: PoolClient,
-    userId: string,
-    status: 'suspended' | 'banned',
-    notifications: InAppNotification[],
-  ) {
-    await client.query(`UPDATE public.users SET status = $2, updated_at = NOW() WHERE id = $1`, [
-      userId,
-      status,
-    ]);
-
-    const listings = await client.query<{ id: string; title: string }>(
-      `UPDATE public.listings SET status = 'cancelled', updated_at = NOW()
-       WHERE donor_id = $1 AND status = ANY($2::public.listing_status[])
-       RETURNING id, title`,
-      [userId, ACTIVE_LISTING_STATUSES],
-    );
-    await client.query(
-      `UPDATE public.recurring_listing_schedules SET is_active = FALSE, updated_at = NOW()
-       WHERE donor_id = $1 AND is_active`,
-      [userId],
-    );
-    const titles = new Map(listings.rows.map((row) => [row.id, row.title]));
-    const donorClaims = listings.rows.length
-      ? await this.cancelClaims(
-          client,
-          `listing_id = ANY($1::uuid[])`,
-          [listings.rows.map((row) => row.id)],
-          'donor_unavailable',
-        )
-      : [];
-    notifications.push(
-      ...donorClaims.map<InAppNotification>((claim) => ({
-        userId: claim.recipient_id,
-        eventType: 'claim_cancelled',
-        titleEn: 'Listing no longer available',
-        titleBn: 'তালিকাটি আর পাওয়া যাচ্ছে না',
-        bodyEn: `"${titles.get(claim.listing_id)}" is no longer available, so your claim was cancelled.`,
-        bodyBn: `"${titles.get(claim.listing_id)}" আর পাওয়া যাচ্ছে না, তাই আপনার দাবি বাতিল হয়েছে।`,
-        referenceType: 'claim',
-        referenceId: claim.id,
-      })),
-    );
-
-    const recipientClaims = await this.cancelClaims(
-      client,
-      `recipient_id = $1`,
-      [userId],
-      'recipient_unavailable',
-    );
-    const released = new Map<string, number>();
-    for (const claim of recipientClaims.filter((c) => c.status === 'accepted')) {
-      released.set(claim.listing_id, (released.get(claim.listing_id) ?? 0) + claim.quantity);
-    }
-    if (released.size > 0) {
-      await client.query(
-        `UPDATE public.listings l
-         SET remaining_quantity = LEAST(l.quantity, l.remaining_quantity + r.quantity),
-             status = CASE WHEN l.status = 'fully_claimed' AND l.expires_at > NOW()
-               THEN 'listed'::public.listing_status ELSE l.status END,
-             updated_at = NOW()
-         FROM unnest($1::uuid[], $2::numeric[]) AS r(listing_id, quantity)
-         WHERE l.id = r.listing_id AND l.status IN ('listed', 'paused', 'fully_claimed')`,
-        [[...released.keys()], [...released.values()]],
-      );
-    }
-    notifications.push(
-      ...recipientClaims.map<InAppNotification>((claim) => ({
-        userId: claim.donor_id,
-        eventType: 'claim_cancelled',
-        titleEn: 'Claim cancelled',
-        titleBn: 'দাবি বাতিল',
-        bodyEn: `A claim on "${claim.listing_title}" was cancelled because the organization is no longer active${claim.status === 'accepted' ? '; the quantity is back on your listing' : ''}.`,
-        bodyBn: `প্রতিষ্ঠানটি আর সক্রিয় না থাকায় "${claim.listing_title}" এর একটি দাবি বাতিল হয়েছে${claim.status === 'accepted' ? '; পরিমাণ আপনার তালিকায় ফেরত গেছে' : ''}।`,
-        referenceType: 'claim',
-        referenceId: claim.id,
-      })),
-    );
-
-    return {
-      cancelledListings: listings.rows.length,
-      cancelledClaims: donorClaims.length + recipientClaims.length,
-    };
-  }
-
-  /** Cancels open claims matching `where`, returning what they were. */
-  private async cancelClaims(
-    client: PoolClient,
-    where: string,
-    params: unknown[],
-    reason: string,
-  ) {
-    const result = await client.query<{
-      id: string;
-      listing_id: string;
-      recipient_id: string;
-      donor_id: string;
-      listing_title: string;
-      quantity: number;
-      status: 'claimed' | 'accepted';
-    }>(
-      `WITH open_claims AS (
-         SELECT id, status FROM public.claims
-         WHERE ${where} AND status IN ('claimed', 'accepted')
-         FOR UPDATE
-       )
-       UPDATE public.claims c
-       SET status = 'cancelled', decline_or_cancel_reason = $${params.length + 1}, cancelled_at = NOW(),
-           updated_at = NOW()
-       FROM open_claims oc, public.listings l
-       WHERE c.id = oc.id AND l.id = c.listing_id
-       RETURNING c.id, c.listing_id, c.recipient_id, l.donor_id, l.title AS listing_title,
-         c.quantity::float8 AS quantity, oc.status`,
-      [...params, reason],
-    );
-    return result.rows;
-  }
-
-  private async revokeSessions(userId: string) {
-    const { error } = await this.databaseService.supabaseAdmin.auth.admin.updateUserById(userId, {
-      ban_duration: AUTH_BAN_DURATION,
-    });
-    if (error) {
-      // The API already refuses the account on every request; this only stops token refresh
-      this.logger.error(`Could not revoke Supabase sessions for ${userId}: ${error.message}`);
-    }
   }
 
   private async resolveTarget(
