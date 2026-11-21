@@ -28,9 +28,12 @@ RUN bun --filter "@shareplate/common" build && \
 FROM oven/bun:1-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/packages ./packages
-COPY --from=builder /app/apps/api/dist ./apps/api/dist
-COPY --from=builder /app/apps/api/package.json ./apps/api/package.json
+COPY --from=builder --chown=bun:bun /app/node_modules ./node_modules
+COPY --from=builder --chown=bun:bun /app/packages ./packages
+# Bun's isolated installs link each workspace's dependencies from its own node_modules
+COPY --from=builder --chown=bun:bun /app/apps/api/node_modules ./apps/api/node_modules
+COPY --from=builder --chown=bun:bun /app/apps/api/dist ./apps/api/dist
+COPY --from=builder --chown=bun:bun /app/apps/api/package.json ./apps/api/package.json
+USER bun
 EXPOSE 4000
 CMD ["bun", "apps/api/dist/main.js"]
