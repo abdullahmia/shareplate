@@ -120,3 +120,13 @@ export const MAX_MESSAGE_LENGTH = 2000;
 export const REPORT_EVIDENCE_SIGNED_URL_TTL_SECONDS = 600;
 /** Reports a user may file per hour, against spam (FR-45). */
 export const MAX_REPORTS_PER_HOUR = 10;
+
+/**
+ * Impact Tracking (FR-49 to FR-52)
+ */
+export const IMPACT_TIMEZONE = 'Asia/Dhaka';
+export const PUBLIC_IMPACT_CACHE_TTL_SECONDS = 5 * 60;
+/** Months shown in the personal impact chart when no date range is chosen. */
+export const IMPACT_DEFAULT_CHART_MONTHS = 12;
+/** Longest period one donation summary PDF may cover. */
+export const MAX_IMPACT_RECEIPT_DAYS = 366;

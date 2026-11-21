@@ -65,6 +65,7 @@ export const ENDPOINTS = {
   IMPACT: {
     PUBLIC: '/impact/public',
     ME: '/impact/me',
+    RECEIPT: '/impact/me/receipt.pdf',
   },
   ADMIN: {
     ANALYTICS: '/admin/analytics',

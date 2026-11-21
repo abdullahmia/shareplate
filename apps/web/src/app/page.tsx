@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 import * as React from 'react';
+import { PublicImpactBanner } from '@/lib/components/impact/public-impact-banner.component';
 import { BrandMark } from '@/lib/components/shell/brand-mark.component';
 import { LanguageSwitcher } from '@/lib/components/shell/language-switcher.component';
 import { ROUTES } from '@/lib/constants/routes.constants';
 import { useUiStore } from '@/lib/stores/ui.store';
-import { Card, CardContent, CardHeader, CardTitle } from '@/lib/ui/card.ui';
 
 export default function HomePage() {
   const dictionary = useUiStore((s) => s.dictionary);
@@ -58,32 +58,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section aria-label="Platform impact statistics" className="mt-14 grid grid-cols-1 gap-4 sm:grid-cols-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>{dictionary.home.statsMeals}</CardTitle>
-            </CardHeader>
-            <CardContent className="text-3xl font-bold text-emerald-700">0</CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>{dictionary.home.statsKg}</CardTitle>
-            </CardHeader>
-            <CardContent className="text-3xl font-bold text-emerald-700">0 kg</CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>{dictionary.home.statsHandovers}</CardTitle>
-            </CardHeader>
-            <CardContent className="text-3xl font-bold text-slate-900">0</CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>{dictionary.home.statsOrgs}</CardTitle>
-            </CardHeader>
-            <CardContent className="text-3xl font-bold text-slate-900">0</CardContent>
-          </Card>
-        </section>
+        <PublicImpactBanner />
       </main>
     </div>
   );

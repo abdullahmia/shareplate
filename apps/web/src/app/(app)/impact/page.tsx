@@ -1,11 +1,6 @@
 import * as React from 'react';
-import { DashboardPlaceholder } from '@/lib/components/dashboard/dashboard-placeholder.component';
+import { ImpactDashboardPage } from '@/lib/components/impact/impact-dashboard-page.component';
 
 export default function ImpactPage() {
-  return (
-    <DashboardPlaceholder
-      title="Impact & Handover History"
-      subtitle="Track meals shared, kilograms saved, and download receipts."
-    />
-  );
+  return <ImpactDashboardPage />;
 }

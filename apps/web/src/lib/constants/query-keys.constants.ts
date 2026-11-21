@@ -17,7 +17,8 @@ export const QUERY_KEYS = {
   NOTIFICATION_PREFERENCES: ['notifications', 'preferences'] as const,
   CLAIM_MESSAGES: (id: string) => ['claims', id, 'messages'] as const,
   PUBLIC_IMPACT: ['impact', 'public'] as const,
-  MY_IMPACT: ['impact', 'me'] as const,
+  IMPACT: ['impact'] as const,
+  MY_IMPACT: (params: Record<string, unknown>) => ['impact', 'me', params] as const,
   ADMIN_ANALYTICS: ['admin', 'analytics'] as const,
   ADMIN_VERIFICATIONS: ['admin', 'verifications'] as const,
   ADMIN_VERIFICATION_QUEUE: (params: Record<string, unknown>) =>

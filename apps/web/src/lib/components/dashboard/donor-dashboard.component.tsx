@@ -4,12 +4,16 @@ import Link from 'next/link';
 import * as React from 'react';
 import { PageHeader } from '@/lib/components/common/page-header.component';
 import { ROUTES } from '@/lib/constants/routes.constants';
+import { useGetMyImpact } from '@/lib/services/impact/use-impact.service';
 import { useGetMyListings } from '@/lib/services/listings/use-get-my-listings.service';
 import { useUiStore } from '@/lib/stores/ui.store';
 import { Card, CardContent, CardHeader, CardTitle } from '@/lib/ui/card.ui';
+import { formatNumber } from '@/lib/utils/number.utils';
 
 export function DonorDashboard() {
   const dictionary = useUiStore((s) => s.dictionary);
+  const locale = useUiStore((s) => s.locale);
+  const impact = useGetMyImpact({ page: 1, limit: 1 });
   const myListings = useGetMyListings({ tab: 'active', limit: 1 });
 
   return (
@@ -47,7 +51,11 @@ export function DonorDashboard() {
           <CardHeader>
             <CardTitle>{dictionary.home.statsMeals}</CardTitle>
           </CardHeader>
-          <CardContent className="text-2xl font-bold text-emerald-700">0</CardContent>
+          <CardContent className="text-2xl font-bold text-emerald-700">
+            <Link href={ROUTES.IMPACT} className="hover:underline">
+              {impact.data ? formatNumber(impact.data.totalMeals, locale) : '–'}
+            </Link>
+          </CardContent>
         </Card>
       </div>
     </div>
