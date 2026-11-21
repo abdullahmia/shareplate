@@ -612,9 +612,11 @@ describe('Spec 03: Organization Verification Tests', () => {
       expect(auditParams).toEqual([
         admin.id,
         'org.verify.approve',
+        'organization',
         ORG_ID,
         null,
         JSON.stringify({
+          label: 'Asha Shelter',
           before: { verificationStatus: 'pending', verifiedBadge: false },
           after: { verificationStatus: 'approved', verifiedBadge: true },
         }),

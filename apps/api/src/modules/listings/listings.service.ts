@@ -27,6 +27,8 @@ import {
 } from '@shareplate/validations';
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../../database/database.service';
+import { diffSnapshots, recordAuditLog } from '../audit/audit-log';
+import { listingRemovedNotice } from '../moderation/user-moderation';
 import { insertNotifications, type InAppNotification } from './listing-notifications';
 import { SearchAlertsService } from '../search-alerts/search-alerts.service';
 import { ListingPhotosService } from './listing-photos.service';
@@ -384,6 +386,9 @@ export class ListingsService {
       const current = await this.lockManageableListing(client, user, listingId);
       const claims = await this.getClaimAggregates(client, listingId);
       this.assertNoCompletedClaims(claims);
+      // An administrator's edit is audited with the values before and after (FR-54, FR-56)
+      const isModeration = user.role === 'admin' && current.donor_id !== user.id;
+      const before = isModeration ? await this.auditSnapshot(client, listingId) : null;
 
       const timingFields = ['preparedAt', 'expiresAt', 'pickupWindowStart', 'pickupWindowEnd'] as const;
       if (timingFields.some((field) => input[field] !== undefined)) {
@@ -459,9 +464,19 @@ export class ListingsService {
 
       await this.updatePrivateLocation(client, listingId, input);
 
-      if (user.role === 'admin' && current.donor_id !== user.id) {
-        await this.insertAuditLog(client, user, 'listing.update', listingId, null, ipAddress, {
-          fields: Object.keys(input).filter((key) => key !== 'safetyConfirmed'),
+      if (before) {
+        const after = await this.auditSnapshot(client, listingId);
+        await recordAuditLog(client, {
+          actorId: user.id,
+          action: 'listing.update',
+          targetType: 'listing',
+          targetId: listingId,
+          ipAddress,
+          metadata: {
+            label: current.title,
+            fields: Object.keys(input).filter((key) => key !== 'safetyConfirmed'),
+            ...diffSnapshots(before, after),
+          },
         });
       }
     });
@@ -533,27 +548,39 @@ export class ListingsService {
 
       const reasonSuffixEn = reason ? ` Reason: ${reason}` : '';
       const reasonSuffixBn = reason ? ` কারণ: ${reason}` : '';
-      await insertNotifications(
-        client,
-        cancelled.rows.map<InAppNotification>((claim) => ({
-          userId: claim.recipient_id,
-          eventType: 'claim_cancelled',
-          titleEn: 'Listing cancelled',
-          titleBn: 'তালিকা বাতিল হয়েছে',
-          bodyEn: `"${current.title}" was cancelled by the donor, so your claim was cancelled.${reasonSuffixEn}`,
-          bodyBn: `দাতা "${current.title}" বাতিল করেছেন, তাই আপনার দাবি বাতিল হয়েছে।${reasonSuffixBn}`,
-          referenceType: 'claim',
-          referenceId: claim.id,
-        })),
-      );
-
-      if (user.role === 'admin' && current.donor_id !== user.id) {
-        await this.insertAuditLog(client, user, 'listing.cancel', listingId, reason, ipAddress, {
-          before: { status: current.status },
-          after: { status: 'cancelled' },
-          cancelledClaims: cancelled.rows.length,
+      const isModeration = user.role === 'admin' && current.donor_id !== user.id;
+      const notifications = cancelled.rows.map<InAppNotification>((claim) => ({
+        userId: claim.recipient_id,
+        eventType: 'claim_cancelled',
+        titleEn: isModeration ? 'Listing removed' : 'Listing cancelled',
+        titleBn: isModeration ? 'তালিকা সরানো হয়েছে' : 'তালিকা বাতিল হয়েছে',
+        bodyEn: isModeration
+          ? `"${current.title}" was removed by Shareplate moderation, so your claim was cancelled.`
+          : `"${current.title}" was cancelled by the donor, so your claim was cancelled.${reasonSuffixEn}`,
+        bodyBn: isModeration
+          ? `শেয়ারপ্লেট মডারেশন "${current.title}" সরিয়েছে, তাই আপনার দাবি বাতিল হয়েছে।`
+          : `দাতা "${current.title}" বাতিল করেছেন, তাই আপনার দাবি বাতিল হয়েছে।${reasonSuffixBn}`,
+        referenceType: 'claim',
+        referenceId: claim.id,
+      }));
+      if (isModeration) {
+        notifications.push(listingRemovedNotice(current.donor_id, listingId, current.title, reason));
+        await recordAuditLog(client, {
+          actorId: user.id,
+          action: 'listing.remove',
+          targetType: 'listing',
+          targetId: listingId,
+          reason,
+          ipAddress,
+          metadata: {
+            label: current.title,
+            before: { status: current.status },
+            after: { status: 'cancelled' },
+            cancelledClaims: cancelled.rows.length,
+          },
         });
       }
+      await insertNotifications(client, notifications);
     });
 
     return this.getListing(user, listingId);
@@ -909,22 +936,18 @@ export class ListingsService {
     }
   }
 
-  private async insertAuditLog(
-    client: PoolClient,
-    actor: AuthenticatedUser,
-    action: string,
-    listingId: string,
-    reason: string | null,
-    ipAddress: string | null,
-    metadata: Record<string, unknown>,
-  ) {
-    await client.query(
-      `INSERT INTO public.audit_logs (
-         actor_id, action, target_type, target_id, reason, metadata, ip_address
-       )
-       VALUES ($1, $2, 'listing', $3, $4, $5::jsonb, $6)`,
-      [actor.id, action, listingId, reason, JSON.stringify(metadata), ipAddress],
+  /** The listing's editable fields, for an audit entry's before/after diff (FR-56). */
+  private async auditSnapshot(client: PoolClient, listingId: string) {
+    const result = await client.query<Record<string, unknown>>(
+      `SELECT title, description, category_id, unit_id, quantity::float8 AS quantity,
+         remaining_quantity::float8 AS remaining_quantity, dietary_tags, allergen_tags,
+         storage_notes, photos, prepared_at, expires_at, pickup_window_start, pickup_window_end,
+         auto_accept_first_claim, area_id, status
+       FROM public.listings
+       WHERE id = $1`,
+      [listingId],
     );
+    return result.rows[0] ?? {};
   }
 
   private validationError(field: string, message: string) {

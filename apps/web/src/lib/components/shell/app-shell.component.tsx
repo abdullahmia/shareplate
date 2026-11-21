@@ -21,7 +21,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <RealtimeSync />
       <Sidebar />
       <MobileNav />
-      <div className="flex flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
         <Topbar />
         <main id="main-content" className="flex-1 p-4 sm:p-6 lg:p-8">
           <SessionGate>{children}</SessionGate>

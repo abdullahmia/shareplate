@@ -1,6 +1,6 @@
 import * as React from 'react';
-import { DashboardPlaceholder } from '@/lib/components/dashboard/dashboard-placeholder.component';
+import { ReferenceDataManager } from '@/lib/components/admin/reference-data-manager.component';
 
 export default function AdminReferenceDataPage() {
-  return <DashboardPlaceholder title="Configurable Reference Lists" />;
+  return <ReferenceDataManager />;
 }

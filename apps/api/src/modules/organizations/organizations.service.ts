@@ -31,6 +31,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { DatabaseService } from '../../database/database.service';
+import { recordAuditLog } from '../audit/audit-log';
 
 export interface OrganizationRow {
   id: string;
@@ -546,26 +547,22 @@ export class OrganizationsService {
         );
       }
 
-      await client.query(
-        `INSERT INTO public.audit_logs (
-           actor_id, action, target_type, target_id, reason, metadata, ip_address
-         )
-         VALUES ($1, $2, 'organization', $3, $4, $5::jsonb, $6)`,
-        [
-          admin.id,
-          AUDIT_ACTIONS[input.decision],
-          organizationId,
-          reason,
-          JSON.stringify({
-            before: {
-              verificationStatus: current.verification_status,
-              verifiedBadge: current.verified_badge,
-            },
-            after: { verificationStatus: input.decision, verifiedBadge: approved },
-          }),
-          ipAddress,
-        ],
-      );
+      await recordAuditLog(client, {
+        actorId: admin.id,
+        action: AUDIT_ACTIONS[input.decision],
+        targetType: 'organization',
+        targetId: organizationId,
+        reason,
+        metadata: {
+          label: current.name,
+          before: {
+            verificationStatus: current.verification_status,
+            verifiedBadge: current.verified_badge,
+          },
+          after: { verificationStatus: input.decision, verifiedBadge: approved },
+        },
+        ipAddress,
+      });
 
       await this.insertDecisionNotification(client, current, input.decision, reason);
 
