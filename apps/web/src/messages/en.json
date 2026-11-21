@@ -108,7 +108,45 @@
     ],
     "ctaHeading": "Have surplus food today?",
     "ctaBody": "Registration is free for donors and recipient organizations.",
-    "ctaSecondary": "Read the food-safety guidelines"
+    "ctaSecondary": "Read the food-safety guidelines",
+    "heroHighlight": "Verified Communities",
+    "heroPoints": [
+      "Free for donors and NGOs",
+      "Verified organizations only",
+      "One-time handover codes"
+    ],
+    "heroVisual": {
+      "listingTag": "New listing",
+      "listingTitle": "Chicken biryani",
+      "listingMeta": "40 portions · Dhanmondi",
+      "pickupWindow": "Pickup today, 6–8 PM",
+      "safetyChecked": "Safety confirmed",
+      "claimTitle": "Claim accepted",
+      "claimBody": "Asha Shelter Home · 25 portions",
+      "codeLabel": "Handover code",
+      "handoverDone": "Handover complete",
+      "mealsCounted": "+{meals} meals counted"
+    },
+    "marqueeLabel": "Who shares food on Shareplat",
+    "marqueeItems": [
+      "Restaurants",
+      "Hotels",
+      "Caterers",
+      "Grocery stores",
+      "Households",
+      "Event organizers",
+      "Companies",
+      "NGOs",
+      "Shelters",
+      "Orphanages",
+      "Community kitchens"
+    ],
+    "statsEyebrow": "Our impact",
+    "statsLive": "Live",
+    "howEyebrow": "How it works",
+    "trustEyebrow": "Safety first",
+    "trustSubtitle": "Every step is designed so food reaches the right people, safely.",
+    "ctaEyebrow": "Join Shareplat"
   },
   "about": {
     "title": "About Shareplat",

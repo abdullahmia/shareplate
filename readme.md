@@ -130,6 +130,26 @@ You can use the included `./run.sh` helper script or run `bun` commands directly
 - **Swagger API Docs**: `http://localhost:4000/api/docs`
 - **Health Check**: `http://localhost:4000/api/v1/health`
 
+### Test Accounts
+
+Shared accounts for trying out every role and verification state. All of them use the password **`Shareplate@2026`**.
+
+| Role | Email | Use it to test |
+| --- | --- | --- |
+| Admin | `admin@shareplate.test` | Admin console, verification queue, moderation, audit log |
+| Donor (individual) | `donor@shareplate.test` | Posting listings as a person, no organization |
+| Donor (business, approved) | `restaurant@shareplate.test` | Kacchi Bhai Dhanmondi, has the verified badge |
+| Donor (business, pending) | `grocery.pending@shareplate.test` | Fresh Basket Gulshan, waiting for admin review |
+| Recipient (approved) | `shelter@shareplate.test` | Asha Shelter Home, can claim food |
+| Recipient (pending) | `ngo.pending@shareplate.test` | Hope Foundation Bangladesh, blocked from claiming until approved |
+| Recipient (no organization) | `kitchen.new@shareplate.test` | Registering an organization from scratch |
+
+To create these accounts, or reset them to the states above after testing, run this from `apps/api`. It uses `SUPABASE_URL` and `SUPABASE_SECRET_KEY` from `apps/api/.env` and refuses to run when `NODE_ENV=production`:
+
+```bash
+bun run seed:test-users
+```
+
 ---
 
 ## Docker & AWS EC2 Deployment

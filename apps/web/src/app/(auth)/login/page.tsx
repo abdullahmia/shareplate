@@ -1,10 +1,9 @@
+import type { Metadata } from 'next';
 import * as React from 'react';
-import { LoginScreen } from '@/lib/components/auth/login-screen.component';
+import { LoginForm } from '@/lib/components/auth/login-form.component';
+
+export const metadata: Metadata = { title: 'Sign In' };
 
 export default function LoginPage() {
-  return (
-    <main id="main-content" className="min-h-screen bg-slate-50 px-4 py-8">
-      <LoginScreen />
-    </main>
-  );
+  return <LoginForm />;
 }
