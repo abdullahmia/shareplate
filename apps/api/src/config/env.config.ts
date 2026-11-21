@@ -37,6 +37,8 @@ export const envSchema = z.object({
   EMAIL_DRIVER: z.enum(['log', 'resend']).default('log'),
   RESEND_API_KEY: z.string().optional().default(''),
   EMAIL_FROM: z.string().min(3).default('Shareplate <no-reply@shareplate.local>'),
+  /** Inbox that receives public Contact page inquiries (FR-58). */
+  SUPPORT_EMAIL: z.string().email().default('support@shareplate.local'),
   /** SMS delivery (FR-39): only `log` until a Bangladeshi SMS gateway is chosen. */
   SMS_DRIVER: z.enum(['log']).default('log'),
 });

@@ -1,6 +1,12 @@
+import type { Metadata } from 'next';
 import * as React from 'react';
-import { DashboardPlaceholder } from '@/lib/components/dashboard/dashboard-placeholder.component';
+import { LegalPage } from '@/lib/components/public/legal-page.component';
 
-export default function TermsPage() {
-  return <DashboardPlaceholder title="Terms of Use" />;
+export const metadata: Metadata = {
+  title: 'Terms of Use',
+  description: 'The rules for using Shareplat, including donor responsibility for food safety.',
+};
+
+export default function TermsRoute() {
+  return <LegalPage document="terms" />;
 }

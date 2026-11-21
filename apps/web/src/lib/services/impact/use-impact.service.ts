@@ -17,12 +17,16 @@ function toQueryString(params: Record<string, string | number | undefined>) {
   return query ? `?${query}` : '';
 }
 
-/** Platform-wide totals for the home page (FR-52); the API caches them for five minutes. */
-export function useGetPublicImpact() {
+/**
+ * Platform-wide totals for the home page (FR-52); the API caches them for five minutes.
+ * `initialData` is what the server rendered the page with, so the numbers show at once.
+ */
+export function useGetPublicImpact(initialData?: PublicImpactStats | null) {
   return useQuery({
     queryKey: QUERY_KEYS.PUBLIC_IMPACT,
     queryFn: () => apiRequest<PublicImpactStats>(ENDPOINTS.IMPACT.PUBLIC),
     staleTime: PUBLIC_IMPACT_STALE_MS,
+    initialData: initialData ?? undefined,
   });
 }
 

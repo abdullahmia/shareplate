@@ -1,6 +1,13 @@
+import type { Metadata } from 'next';
 import * as React from 'react';
-import { DashboardPlaceholder } from '@/lib/components/dashboard/dashboard-placeholder.component';
+import { AboutPage } from '@/lib/components/public/about-page.component';
 
-export default function AboutPage() {
-  return <DashboardPlaceholder title="About Shareplat" />;
+export const metadata: Metadata = {
+  title: 'About Shareplat',
+  description:
+    'Our mission: get surplus food to verified organizations that feed people in need, quickly and safely.',
+};
+
+export default function AboutRoute() {
+  return <AboutPage />;
 }

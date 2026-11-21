@@ -18,13 +18,15 @@ import { OTP_IDENTIFIER_PARAM } from './otp-verify-form.component';
 
 export interface RegisterFormProps {
   onSuccess?: (identifier: string) => void;
+  /** Preselected role, e.g. from the home page "Register as Recipient NGO" link. */
+  defaultRole?: 'donor' | 'recipient';
 }
 
 /** Blank optional contact fields mean "not provided", not an empty (invalid) value. */
 const blankToUndefined = (value: unknown) =>
   typeof value === 'string' && value.trim() === '' ? undefined : value;
 
-export function RegisterForm({ onSuccess }: RegisterFormProps) {
+export function RegisterForm({ onSuccess, defaultRole = 'donor' }: RegisterFormProps) {
   const router = useRouter();
   const registerMutation = useRegister();
   const [serverError, setServerError] = React.useState<string | null>(null);
@@ -42,7 +44,7 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
       email: '',
       phone: undefined,
       password: '',
-      role: 'donor',
+      role: defaultRole,
       donorType: 'restaurant',
       termsAccepted: undefined as unknown as true,
     },

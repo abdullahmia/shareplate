@@ -9,7 +9,7 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = 'default', size = 'md', type = 'button', ...props }, ref) => {
     const variantClasses: Record<NonNullable<ButtonProps['variant']>, string> = {
-      default: 'bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:ring-emerald-600',
+      default: 'bg-emerald-700 text-white hover:bg-emerald-800 focus-visible:ring-emerald-700',
       secondary: 'bg-slate-100 text-slate-900 hover:bg-slate-200 focus-visible:ring-slate-400',
       outline: 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50',
       destructive: 'bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-600',

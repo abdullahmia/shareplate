@@ -1,6 +1,13 @@
+import type { Metadata } from 'next';
 import * as React from 'react';
-import { DashboardPlaceholder } from '@/lib/components/dashboard/dashboard-placeholder.component';
+import { FoodSafetyPage } from '@/lib/components/public/food-safety-page.component';
 
-export default function FoodSafetyPage() {
-  return <DashboardPlaceholder title="Food-Safety Guidelines" />;
+export const metadata: Metadata = {
+  title: 'Food-Safety Guidelines',
+  description:
+    'The rules every Shareplat donor confirms before sharing food: what can be listed, temperatures, labelling and prohibited items.',
+};
+
+export default function FoodSafetyRoute() {
+  return <FoodSafetyPage />;
 }

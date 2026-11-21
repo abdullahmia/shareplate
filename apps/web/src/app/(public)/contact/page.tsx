@@ -1,6 +1,13 @@
+import type { Metadata } from 'next';
 import * as React from 'react';
-import { DashboardPlaceholder } from '@/lib/components/dashboard/dashboard-placeholder.component';
+import { ContactPage } from '@/lib/components/public/contact-page.component';
 
-export default function ContactPage() {
-  return <DashboardPlaceholder title="Contact Us" />;
+export const metadata: Metadata = {
+  title: 'Contact Us',
+  description:
+    'Send a message to the Shareplat team, or find out what to do in a food-safety emergency.',
+};
+
+export default function ContactRoute() {
+  return <ContactPage />;
 }

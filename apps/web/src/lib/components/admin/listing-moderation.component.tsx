@@ -11,7 +11,6 @@ import { PageHeader } from '@/lib/components/common/page-header.component';
 import { TablePagination } from '@/lib/components/common/table-pagination.component';
 import { TableSearch } from '@/lib/components/common/table-search.component';
 import { ListingStatusBadge } from '@/lib/components/listings/listing-status-badge.component';
-import { LISTING_STATUS_LABELS } from '@/lib/constants/listings.constants';
 import { ROUTES } from '@/lib/constants/routes.constants';
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value.hook';
 import { useGetAdminListings } from '@/lib/services/admin/use-admin.service';
@@ -27,16 +26,16 @@ import { RemoveListingDialog } from './remove-listing-dialog.component';
 
 const PAGE_SIZE = 20;
 
-const STATUS_FILTERS = [
-  { value: '', label: 'All statuses' },
-  ...LISTING_STATUSES.map((status) => ({ value: status, label: LISTING_STATUS_LABELS[status].label })),
-];
-
 const isEditable = (status: ListingStatus) => (LISTING_EDITABLE_STATUSES as readonly ListingStatus[]).includes(status);
 
 /** `/admin/listings`: view, edit or remove any listing (FR-54). */
 export function ListingModeration() {
   const locale = useUiStore((s) => s.locale);
+  const listingStatusLabels = useUiStore((s) => s.dictionary.status.listing);
+  const statusFilters = [
+    { value: '', label: 'All statuses' },
+    ...LISTING_STATUSES.map((value) => ({ value, label: listingStatusLabels[value] })),
+  ];
   const { data: referenceData } = useGetReferenceData();
   const [search, setSearch] = React.useState('');
   const [status, setStatus] = React.useState<ListingStatus | ''>('');
@@ -150,7 +149,7 @@ export function ListingModeration() {
       <PageHeader title="Listings" subtitle="Every listing in any status and area. Edits and removals are recorded in the audit log." />
       <div className="flex flex-wrap gap-2">
         <TableSearch value={search} onChange={setSearch} placeholder="Search title or donor" />
-        <FilterSelect label="Filter by status" value={status} options={STATUS_FILTERS} onChange={resetPage((v: string) => setStatus(v as ListingStatus | ''))} />
+        <FilterSelect label="Filter by status" value={status} options={statusFilters} onChange={resetPage((v: string) => setStatus(v as ListingStatus | ''))} />
         <FilterSelect
           label="Filter by area"
           value={areaId}

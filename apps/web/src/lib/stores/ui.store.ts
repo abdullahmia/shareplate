@@ -1,4 +1,4 @@
-import type { SupportedLocale } from '@shareplate/common';
+import { SUPPORTED_LOCALES, type SupportedLocale } from '@shareplate/common';
 import { create } from 'zustand';
 import { STORAGE_KEYS } from '@/lib/constants/storage-keys.constants';
 import { localStorageService } from '@/lib/storages/local.storage';
@@ -12,6 +12,9 @@ const dictionaries: Record<SupportedLocale, Dictionary> = {
   bn: bnMessages,
 };
 
+const isSupportedLocale = (value: unknown): value is SupportedLocale =>
+  typeof value === 'string' && (SUPPORTED_LOCALES as readonly string[]).includes(value);
+
 export interface UiState {
   locale: SupportedLocale;
   dictionary: Dictionary;
@@ -19,6 +22,8 @@ export interface UiState {
   viewMode: 'list' | 'map';
   setLocale: (locale: SupportedLocale) => void;
   toggleLocale: () => void;
+  /** Applies the language this browser chose last time, if any (UI-5). */
+  hydrateLocale: () => void;
   setSidebarOpen: (open: boolean) => void;
   setViewMode: (mode: 'list' | 'map') => void;
 }
@@ -33,9 +38,13 @@ export const useUiStore = create<UiState>((set, get) => ({
     set({ locale, dictionary: dictionaries[locale] });
   },
   toggleLocale: () => {
-    const next: SupportedLocale = get().locale === 'en' ? 'bn' : 'en';
-    localStorageService.setItem(STORAGE_KEYS.LOCALE, next);
-    set({ locale: next, dictionary: dictionaries[next] });
+    get().setLocale(get().locale === 'en' ? 'bn' : 'en');
+  },
+  hydrateLocale: () => {
+    const saved = localStorageService.getItem<string>(STORAGE_KEYS.LOCALE);
+    if (isSupportedLocale(saved) && saved !== get().locale) {
+      set({ locale: saved, dictionary: dictionaries[saved] });
+    }
   },
   setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
   setViewMode: (viewMode) => set({ viewMode }),

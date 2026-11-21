@@ -13,7 +13,7 @@ export function BrandMark() {
       href={ROUTES.HOME}
       className="inline-flex items-center gap-2 text-lg font-bold tracking-tight text-emerald-700"
     >
-      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-sm font-bold text-white">
+      <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-700 text-sm font-bold text-white">
         SP
       </span>
       <span>{dictionary.brand.name}</span>

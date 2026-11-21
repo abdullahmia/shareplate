@@ -20,6 +20,7 @@ import { ListingsModule } from './modules/listings/listings.module';
 import { MessagesModule } from './modules/messages/messages.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
+import { PublicModule } from './modules/public/public.module';
 import { RatingsModule } from './modules/ratings/ratings.module';
 import { ReferenceDataModule } from './modules/reference-data/reference-data.module';
 import { SearchAlertsModule } from './modules/search-alerts/search-alerts.module';
@@ -51,6 +52,7 @@ import { UsersModule } from './modules/users/users.module';
     ReportsModule,
     ImpactModule,
     AdminModule,
+    PublicModule,
   ],
   providers: [
     RetentionJob,

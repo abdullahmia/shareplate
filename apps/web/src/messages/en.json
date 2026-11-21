@@ -3,6 +3,13 @@
     "name": "Shareplat",
     "tagline": "Surplus Food Donation Coordination"
   },
+  "a11y": {
+    "skipToContent": "Skip to main content",
+    "opensInNewTab": "(opens in a new tab)"
+  },
+  "language": {
+    "groupLabel": "Language"
+  },
   "nav": {
     "dashboard": "Dashboard",
     "discover": "Discover Food",
@@ -25,15 +32,518 @@
     "register": "Register",
     "logout": "Sign Out"
   },
+  "publicNav": {
+    "label": "Main",
+    "home": "Home",
+    "about": "About",
+    "howItWorks": "How it works",
+    "foodSafety": "Food safety",
+    "faq": "FAQ",
+    "contact": "Contact",
+    "terms": "Terms of Use",
+    "privacy": "Privacy Policy",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "menuTitle": "Menu"
+  },
+  "footer": {
+    "tagline": "Connecting surplus food from donors with verified organizations that feed people in need.",
+    "exploreHeading": "Explore",
+    "legalHeading": "Legal",
+    "supportHeading": "Support",
+    "emailLabel": "Email us",
+    "reportProblem": "Report a food-safety problem",
+    "disclaimer": "Shareplat facilitates donation coordination but does not itself inspect or guarantee food; donors remain responsible for food safety.",
+    "copyright": "© {year} Shareplat. All rights reserved."
+  },
   "home": {
+    "heroEyebrow": "Surplus food, shared safely",
     "heroTitle": "Connect Surplus Food with Verified Communities in Need",
     "heroSubtitle": "Post edible surplus food in under 3 minutes and track every handover safely with one-time verification codes.",
     "donateCta": "Donate Surplus Food",
     "recipientCta": "Register as Recipient NGO",
+    "statsHeading": "Live community impact",
+    "statsSubtitle": "Totals from every completed handover on Shareplat, refreshed every few minutes.",
     "statsMeals": "Meals Shared",
     "statsKg": "Kilograms Saved",
     "statsHandovers": "Completed Handovers",
-    "statsOrgs": "Verified Organizations"
+    "statsOrgs": "Verified Organizations",
+    "kgUnit": "kg",
+    "statsLoading": "Loading",
+    "howHeading": "How Shareplat works",
+    "howSubtitle": "Every donation follows one simple path: list, claim, collect.",
+    "steps": [
+      {
+        "title": "Donors list surplus food",
+        "body": "Restaurants, caterers, shops and households post what they have, with quantity, safety details, prepared-at and expiry times and a pickup window."
+      },
+      {
+        "title": "Verified organizations claim it",
+        "body": "NGOs, shelters and community kitchens checked by our team find food nearby and claim all of it or just what they need."
+      },
+      {
+        "title": "Handover with a one-time code",
+        "body": "The recipient collects the food and shows a one-time code. The donor enters it to confirm the handover, and the impact is counted."
+      }
+    ],
+    "howLink": "See the full walkthrough",
+    "trustHeading": "Built for trust and safety",
+    "trustBadges": [
+      {
+        "title": "Verified organizations only",
+        "body": "Every recipient organization submits documents that an administrator reviews before it can claim food."
+      },
+      {
+        "title": "Safety confirmed on every listing",
+        "body": "Donors read the food-safety guidelines and confirm the food is safe and fresh each time they post."
+      },
+      {
+        "title": "Exact address kept private",
+        "body": "Recipients see only the area until the donor accepts their claim. Then the pickup address is shared with them alone."
+      },
+      {
+        "title": "One-time handover codes",
+        "body": "Each claim has a single-use code, so food is released only to the organization that claimed it."
+      }
+    ],
+    "ctaHeading": "Have surplus food today?",
+    "ctaBody": "Registration is free for donors and recipient organizations.",
+    "ctaSecondary": "Read the food-safety guidelines"
+  },
+  "about": {
+    "title": "About Shareplat",
+    "lead": "Shareplat is a free web platform that helps surplus food reach people in need before it spoils, by connecting the people who have food with the organizations that feed others.",
+    "missionHeading": "Our mission",
+    "mission": "Make it quick, safe and dignified to give away good food that would otherwise be thrown away, and make sure it reaches verified organizations that serve the community.",
+    "problemHeading": "Food waste and hunger, side by side",
+    "problem": [
+      "Every evening, restaurants, hotels, caterers and shops in our cities are left with cooked meals and fresh produce that are still good to eat. Without a quick way to find someone to take it, much of that food ends up in the bin.",
+      "At the same time, orphanages, shelters and community kitchens nearby struggle to feed everyone who comes to them. Shareplat closes that gap with live listings, nearby search and a clear, accountable handover."
+    ],
+    "servesHeading": "Who Shareplat serves",
+    "audiences": [
+      {
+        "title": "Donors",
+        "body": "Restaurants, caterers, hotels, groceries, event hosts and households with surplus food. Post an offer in a few minutes, choose who collects it and see the meals your donations have provided."
+      },
+      {
+        "title": "Verified recipient organizations",
+        "body": "NGOs, orphanages, shelters and community kitchens. After our team verifies your documents, you can find food nearby, claim the amount you need and arrange pickup with your own transport."
+      },
+      {
+        "title": "Everyone else",
+        "body": "Anyone can read how Shareplat works, check our food-safety rules and follow the live impact numbers on the home page."
+      }
+    ],
+    "principlesHeading": "What we stand for",
+    "principles": [
+      {
+        "title": "Safety first",
+        "body": "Clear food-safety rules, timestamps on every listing and quick action on reports."
+      },
+      {
+        "title": "Trust through verification",
+        "body": "Recipient organizations are checked before they can claim food, and both sides can rate each handover."
+      },
+      {
+        "title": "Privacy by design",
+        "body": "Exact addresses and contact details are shared only with the matched party, only when needed."
+      },
+      {
+        "title": "Open to everyone",
+        "body": "Free to use, available in English and Bangla, and designed to work on any phone, even on slow connections."
+      }
+    ],
+    "ctaHeading": "Join Shareplat"
+  },
+  "howItWorks": {
+    "title": "How It Works",
+    "lead": "Shareplat keeps every donation simple and accountable. Choose your role to see each step.",
+    "tabsLabel": "Choose your role",
+    "donorTab": "For Donors",
+    "recipientTab": "For Recipient Organizations",
+    "stepLabel": "Step {number}",
+    "donorSteps": [
+      {
+        "title": "List your surplus food",
+        "body": "Describe the food, its quantity, dietary and allergen details, when it was prepared and when it expires. Set a pickup window and pin the location. Confirm the food is safe and fresh, and publish."
+      },
+      {
+        "title": "Accept a claim",
+        "body": "Verified organizations nearby claim all or part of your offer. Review each claim and accept it, or let Shareplat auto-accept the first one. Your exact pickup address is shared only after you accept."
+      },
+      {
+        "title": "Confirm the handover code",
+        "body": "When the recipient arrives, ask for their one-time handover code and enter it in Shareplat. The handover is confirmed, and the meals you shared are added to your impact."
+      }
+    ],
+    "recipientSteps": [
+      {
+        "title": "Verify your organization",
+        "body": "Register, add your organization's details and upload your registration certificate or an equivalent document. An administrator reviews it and you are notified of the decision."
+      },
+      {
+        "title": "Discover and claim food",
+        "body": "Browse food near you on a list or a map, filter by category, dietary needs and pickup time, and claim the full amount or just what you can use."
+      },
+      {
+        "title": "Collect with your handover code",
+        "body": "Once the donor accepts, you see the exact pickup address and your one-time handover code. Collect the food in the pickup window and show the code to the donor."
+      }
+    ],
+    "handoverHeading": "Why the handover code matters",
+    "handoverBody": "Each claim has its own single-use code. The donor releases the food only when the right code is entered, so every handover is confirmed by both sides and counted correctly."
+  },
+  "foodSafety": {
+    "title": "Food-Safety Guidelines",
+    "lead": "These rules protect the people who receive donated food. Donors must follow them for every listing, and recipients should check food again at pickup.",
+    "checklist": {
+      "title": "Food safety guidelines",
+      "intro": "Please check each point before sharing.",
+      "readFull": "Read the full guidelines",
+      "rules": [
+        "The food has not been opened, partly eaten or served from a guest’s plate.",
+        "There is no visible spoilage, bad smell, mould or damaged packaging.",
+        "Hot food has been kept hot (above 60°C) or cooled and refrigerated quickly.",
+        "Chilled food has been kept refrigerated (below 5°C) until pickup.",
+        "The prepared-at and expiry times are accurate to the best of my knowledge.",
+        "Allergens and dietary tags are listed as accurately as I can."
+      ],
+      "confirmLabel": "I confirm this food is safe, fresh and has not been opened or visibly spoiled.",
+      "confirmError": "Please confirm the food is safe and fresh before publishing."
+    },
+    "checklistHeading": "Check before every listing",
+    "checklistIntro": "You confirm these points each time you post food on Shareplat.",
+    "sections": [
+      {
+        "heading": "Food you can share",
+        "items": [
+          "Surplus cooked meals that were never served to a guest, such as untouched trays from a kitchen or buffet.",
+          "Sealed packaged food within its expiry or best-before date.",
+          "Fresh fruit, vegetables and bakery items that are still in good condition.",
+          "Dry goods such as rice, lentils and flour in clean, closed containers."
+        ]
+      },
+      {
+        "heading": "Temperature and timing",
+        "items": [
+          "Keep hot food above 60°C, or cool it quickly and refrigerate it.",
+          "Keep chilled food at or below 5°C until it is collected.",
+          "Do not leave cooked food at room temperature for more than 2 hours; in hot weather, aim for less.",
+          "Choose a pickup window that ends before the food’s expiry time."
+        ]
+      },
+      {
+        "heading": "Labelling and allergens",
+        "items": [
+          "Enter accurate prepared-at and expiry times; every listing must show them.",
+          "List common allergens such as nuts, milk, eggs, gluten, fish and shellfish.",
+          "Mark dietary tags such as vegetarian or halal only when you are sure.",
+          "Use clean, covered containers and label them if several dishes go together."
+        ]
+      },
+      {
+        "heading": "Never list",
+        "items": [
+          "Plate waste or leftovers already served to someone.",
+          "Food that is visibly spoiled, mouldy, sour-smelling or past its expiry time.",
+          "Opened or damaged packages, swollen or rusted cans.",
+          "Alcohol, or food recalled or banned by the authorities."
+        ]
+      },
+      {
+        "heading": "Tips for recipients at pickup",
+        "items": [
+          "Check the food’s smell, look and temperature before you accept it.",
+          "Bring clean containers and keep food covered while you travel.",
+          "Serve or refrigerate the food quickly after collection.",
+          "If something seems wrong, do not accept the food and report it in Shareplat."
+        ]
+      }
+    ],
+    "responsibilityHeading": "Who is responsible for food safety",
+    "responsibility": "Shareplat facilitates donation coordination but does not itself inspect or guarantee food; donors remain responsible for food safety. Recipient organizations remain responsible for how they store and serve the food they collect.",
+    "reportHeading": "Report a food-safety problem",
+    "reportBody": "If donated food made someone ill or was unsafe, report it from the claim page in Shareplat with photos, or contact our support team. We review safety reports first and can suspend listings and accounts.",
+    "reportCta": "Contact support"
+  },
+  "faq": {
+    "title": "Frequently Asked Questions",
+    "lead": "Answers to common questions about donating, claiming and staying safe on Shareplat.",
+    "searchLabel": "Search questions",
+    "searchPlaceholder": "Type a word, such as “pickup” or “verification”",
+    "filterLabel": "Filter by topic",
+    "allTopics": "All topics",
+    "resultsCount": "Showing {count} of {total} questions",
+    "noResults": "No questions match your search. Try another word or contact us.",
+    "categories": {
+      "general": "General",
+      "donors": "Donors",
+      "recipients": "Recipients",
+      "foodSafety": "Food Safety",
+      "verification": "Verification"
+    },
+    "items": [
+      {
+        "category": "general",
+        "question": "What is Shareplat?",
+        "answer": "Shareplat is a web platform that connects donors who have surplus food with verified organizations that feed people in need, so good food is eaten instead of thrown away."
+      },
+      {
+        "category": "general",
+        "question": "Does it cost anything to use Shareplat?",
+        "answer": "No. Shareplat is free for donors and recipient organizations. We do not handle money or payments."
+      },
+      {
+        "category": "general",
+        "question": "Do I need to install an app?",
+        "answer": "No. Shareplat works in the web browser of any phone or computer, and is designed to load quickly even on slow mobile connections."
+      },
+      {
+        "category": "general",
+        "question": "Which languages are available?",
+        "answer": "English and Bangla. You can switch language at any time with the EN | বাংলা button at the top of every page."
+      },
+      {
+        "category": "donors",
+        "question": "Who can donate food?",
+        "answer": "Restaurants, caterers, hotels, groceries, event hosts and households can register as donors and post surplus food."
+      },
+      {
+        "category": "donors",
+        "question": "How long does it take to post a listing?",
+        "answer": "Usually under three minutes: describe the food, set the times and pickup window, confirm it is safe, and publish."
+      },
+      {
+        "category": "donors",
+        "question": "When does a recipient see my exact address?",
+        "answer": "Only after you accept their claim. Before that, recipients see just the general area of your pickup location."
+      },
+      {
+        "category": "donors",
+        "question": "What if nobody comes to collect the food?",
+        "answer": "If the pickup window passes without a collection, the claim is marked as missed and the quantity returns to your listing so another organization can claim it."
+      },
+      {
+        "category": "recipients",
+        "question": "Can individuals claim food?",
+        "answer": "Not in this version. Only verified organizations such as NGOs, orphanages, shelters and community kitchens can claim food."
+      },
+      {
+        "category": "recipients",
+        "question": "Can I claim only part of a listing?",
+        "answer": "Yes. You can claim the full quantity or only the amount your organization can use."
+      },
+      {
+        "category": "recipients",
+        "question": "Does Shareplat deliver the food?",
+        "answer": "No. Recipient organizations collect the food themselves within the donor’s pickup window."
+      },
+      {
+        "category": "foodSafety",
+        "question": "What food is not allowed?",
+        "answer": "Plate waste or leftovers already served to someone, opened or damaged packages and anything visibly spoiled or past its expiry time. See the Food-Safety Guidelines for the full list."
+      },
+      {
+        "category": "foodSafety",
+        "question": "Does Shareplat check the food?",
+        "answer": "No. Shareplat facilitates donation coordination but does not itself inspect or guarantee food; donors remain responsible for food safety. Recipients should still check food at pickup."
+      },
+      {
+        "category": "foodSafety",
+        "question": "How do I report unsafe food?",
+        "answer": "Open the claim in Shareplat and choose “Report a problem”, adding photos if you can. You can also contact our support team."
+      },
+      {
+        "category": "verification",
+        "question": "What documents does my organization need?",
+        "answer": "A registration certificate or an equivalent official document, plus your organization’s name, address and a contact person."
+      },
+      {
+        "category": "verification",
+        "question": "How long does verification take?",
+        "answer": "It depends on how many requests are waiting for review. You are notified when your organization is approved, or if more information is needed."
+      },
+      {
+        "category": "verification",
+        "question": "What happens to my documents after review?",
+        "answer": "They are stored privately, seen only by your organization and administrators, and deleted one year after approval or rejection."
+      }
+    ],
+    "stillHaveQuestions": "Still have a question?",
+    "contactLink": "Contact us"
+  },
+  "legal": {
+    "versionLabel": "Version {version} · Effective {date}",
+    "contentsLabel": "On this page"
+  },
+  "terms": {
+    "title": "Terms of Use",
+    "lead": "These terms explain the rules for using Shareplat. By creating an account you agree to them and to our Privacy Policy.",
+    "sections": [
+      {
+        "heading": "1. About Shareplat",
+        "paragraphs": [
+          "Shareplat is a web platform that helps donors offer surplus food and helps verified recipient organizations claim and collect it. Shareplat is free to use and does not handle money or payments."
+        ]
+      },
+      {
+        "heading": "2. Food safety and liability",
+        "paragraphs": [
+          "Shareplat facilitates donation coordination but does not itself inspect or guarantee food; donors remain responsible for food safety.",
+          "Donors must follow the Food-Safety Guidelines and confirm, for every listing, that the food is safe and fresh. Recipient organizations are responsible for checking food at pickup and for how they store and serve it."
+        ]
+      },
+      {
+        "heading": "3. Accounts",
+        "paragraphs": [
+          "You must give accurate information, keep your password secret and verify your email or phone. You are responsible for activity on your account. An account is locked for 15 minutes after 5 failed sign-in attempts."
+        ]
+      },
+      {
+        "heading": "4. Recipient organizations",
+        "paragraphs": [
+          "Only organizations verified by Shareplat administrators may claim food. Food received through Shareplat must be given free of charge to the people you serve and must not be sold."
+        ]
+      },
+      {
+        "heading": "5. Listings, claims and handovers",
+        "paragraphs": [
+          "Listings must be accurate, including times, quantities and allergens. Recipients must collect claimed food within the pickup window, and every handover is confirmed with its one-time code. Do not share another party’s address or contact details outside Shareplat."
+        ]
+      },
+      {
+        "heading": "6. Acceptable use",
+        "paragraphs": [
+          "Do not post false listings, harass other users, misuse personal information or try to get around security limits. Shareplat may remove content and warn, suspend or ban accounts that break these terms, and records moderation actions in an audit log."
+        ]
+      },
+      {
+        "heading": "7. Availability and changes",
+        "paragraphs": [
+          "We aim to keep Shareplat available but cannot promise it will always work without interruption. We may update these terms; the version and effective date at the top of this page show which version applies."
+        ]
+      },
+      {
+        "heading": "8. Contact",
+        "paragraphs": [
+          "Questions about these terms can be sent through our Contact page."
+        ]
+      }
+    ]
+  },
+  "privacy": {
+    "title": "Privacy Policy",
+    "lead": "This policy explains what personal data Shareplat collects, why we use it, who can see it and how long we keep it.",
+    "sections": [
+      {
+        "heading": "1. Data we collect",
+        "paragraphs": [
+          "Account data: your name, email or phone number, password (stored securely, never in plain text), role and language. Organization data: name, address, registration details and verification documents. Activity data: listings, claims, messages, ratings, reports and notifications."
+        ]
+      },
+      {
+        "heading": "2. How we use it",
+        "paragraphs": [
+          "To run the service: verifying accounts and organizations, matching food with recipients, sending notifications, preventing abuse and calculating impact statistics. Public statistics on our home page are aggregated and never identify you."
+        ]
+      },
+      {
+        "heading": "3. Location privacy",
+        "paragraphs": [
+          "Recipients see only the general area of a pickup location until the donor accepts their claim. The exact address is then shown only to the accepted recipient organization and to administrators."
+        ]
+      },
+      {
+        "heading": "4. Who can see your data",
+        "paragraphs": [
+          "Your public profile shows your name or organization, ratings and completed handovers. Contact details are shared only with the party you are matched with. Verification documents are private to your organization and administrators. We use trusted service providers for hosting, email and SMS, and never sell personal data."
+        ]
+      },
+      {
+        "heading": "5. How long we keep it",
+        "paragraphs": [
+          "Verification documents are deleted 1 year after approval or rejection. Messages are deleted 90 days after a claim closes. Listings and claims are kept for 3 years for reporting, then anonymised. Audit logs are kept for at least 1 year, and backups for 30 days."
+        ]
+      },
+      {
+        "heading": "6. Your rights and account deletion",
+        "paragraphs": [
+          "You can view and update your profile at any time, and deactivate your account and request deletion of your personal data from your profile page. We delete or anonymise your personal data within 30 days of a confirmed request. Handover records needed for statistics and dispute history are kept in anonymised form."
+        ]
+      },
+      {
+        "heading": "7. Security",
+        "paragraphs": [
+          "Data is encrypted in transit, access is limited by role, and sensitive actions are recorded in an audit log."
+        ]
+      },
+      {
+        "heading": "8. Contact",
+        "paragraphs": [
+          "For privacy questions or requests, contact us through our Contact page."
+        ]
+      }
+    ]
+  },
+  "contact": {
+    "title": "Contact Us",
+    "lead": "Questions, partnership ideas or problems with a donation? Send us a message and our team will get back to you.",
+    "formHeading": "Send a message",
+    "requiredNote": "Fields marked * are required.",
+    "fields": {
+      "name": "Your name",
+      "email": "Email address",
+      "phone": "Phone number (optional)",
+      "phoneHint": "Include the country code, for example +8801XXXXXXXXX.",
+      "subject": "Subject",
+      "message": "Message",
+      "messageHint": "{count} of {max} characters"
+    },
+    "submit": "Send message",
+    "submitting": "Sending…",
+    "success": "Thank you! Your message has been sent. We will reply to the email address you gave.",
+    "errors": {
+      "name": "Enter your name (at least 2 characters).",
+      "email": "Enter a valid email address.",
+      "phone": "Enter a valid phone number with country code, or leave it blank.",
+      "subject": "Enter a subject (at least 3 characters).",
+      "message": "Write a message between 10 and 2,000 characters.",
+      "rateLimited": "You have sent several messages in a short time. Please wait 15 minutes and try again.",
+      "generic": "Your message could not be sent. Please check your connection and try again."
+    },
+    "supportHeading": "Email support",
+    "supportBody": "Prefer email? Write to us directly and we will reply as soon as we can.",
+    "emergencyHeading": "Food-safety emergency",
+    "emergencySteps": [
+      "If someone is seriously ill, call the national emergency number 999 straight away.",
+      "Stop serving the food and keep a sample and its packaging if you can.",
+      "Report the problem from the claim page in Shareplat, with photos, so we can act on the listing and the donor."
+    ]
+  },
+  "status": {
+    "listing": {
+      "listed": "Active",
+      "paused": "Paused",
+      "fully_claimed": "Fully claimed",
+      "expired": "Expired",
+      "cancelled": "Cancelled",
+      "closed": "Completed"
+    },
+    "claim": {
+      "claimed": "Awaiting donor",
+      "accepted": "Accepted",
+      "declined": "Declined",
+      "collected": "Collected",
+      "closed": "Completed",
+      "cancelled": "Cancelled",
+      "expired": "Expired"
+    }
+  },
+  "notFound": {
+    "title": "404 – Page Not Found",
+    "body": "The page you are looking for does not exist or has been moved.",
+    "cta": "Return Home"
   },
   "dashboard": {
     "donorTitle": "Donor Dashboard",
@@ -50,6 +560,7 @@
     "emptyTitle": "No records found",
     "errorTitle": "Something went wrong",
     "retry": "Try again",
-    "switchLanguage": "বাংলা"
+    "switchLanguage": "বাংলা",
+    "close": "Close"
   }
 }

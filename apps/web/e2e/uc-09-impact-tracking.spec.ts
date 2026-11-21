@@ -136,7 +136,7 @@ test('Spec 09: handover is counted on the impact dashboard and the PDF downloads
 
 test('The home page shows live platform impact totals (FR-52)', async ({ page }) => {
   await page.goto('/');
-  const banner = page.getByRole('region', { name: 'Platform impact statistics' });
+  const banner = page.getByRole('region', { name: 'Live community impact' });
   await expect(banner).toContainText('Meals Shared');
   // Values replace the "–" placeholders once the public totals load
   await expect(banner.getByText('–')).toHaveCount(0);

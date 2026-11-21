@@ -1,6 +1,13 @@
+import type { Metadata } from 'next';
 import * as React from 'react';
-import { DashboardPlaceholder } from '@/lib/components/dashboard/dashboard-placeholder.component';
+import { HowItWorksPage } from '@/lib/components/public/how-it-works-page.component';
 
-export default function HowItWorksPage() {
-  return <DashboardPlaceholder title="How Shareplat Works" />;
+export const metadata: Metadata = {
+  title: 'How It Works',
+  description:
+    'Step-by-step guides for donors and recipient organizations: list, claim and hand over food with a one-time code.',
+};
+
+export default function HowItWorksRoute() {
+  return <HowItWorksPage />;
 }
