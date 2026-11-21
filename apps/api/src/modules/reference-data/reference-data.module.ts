@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
-import { ReferenceDataController } from './reference-data.controller';
+import { AdminReferenceDataController, ReferenceDataController } from './reference-data.controller';
 import { ReferenceDataService } from './reference-data.service';
 
 @Module({
-  controllers: [ReferenceDataController],
+  controllers: [ReferenceDataController, AdminReferenceDataController],
   providers: [ReferenceDataService],
   exports: [ReferenceDataService],
 })

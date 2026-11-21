@@ -1,6 +1,11 @@
 import * as React from 'react';
-import { DashboardPlaceholder } from '@/lib/components/dashboard/dashboard-placeholder.component';
+import { AuditLogExplorer } from '@/lib/components/admin/audit-log-explorer.component';
+import { LoadingSkeleton } from '@/lib/components/common/loading-skeleton.component';
 
 export default function AdminAuditLogsPage() {
-  return <DashboardPlaceholder title="Administrator Audit Logs" />;
+  return (
+    <React.Suspense fallback={<LoadingSkeleton rows={8} />}>
+      <AuditLogExplorer />
+    </React.Suspense>
+  );
 }

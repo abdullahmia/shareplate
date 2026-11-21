@@ -1,6 +1,5 @@
 'use client';
 
-import { IMPACT_TIMEZONE } from '@shareplate/common';
 import { impactReceiptQuerySchema } from '@shareplate/validations';
 import { Download } from 'lucide-react';
 import * as React from 'react';
@@ -8,12 +7,10 @@ import { useDownloadDonationSummary } from '@/lib/services/impact/use-impact.ser
 import { Button } from '@/lib/ui/button.ui';
 import { Input } from '@/lib/ui/input.ui';
 import { Label } from '@/lib/ui/label.ui';
+import { dhakaToday } from '@/lib/utils/date.utils';
 import { extractFormErrorMessage } from '@/lib/utils/form-errors.utils';
 
-/** Today's calendar date in Dhaka as `YYYY-MM-DD`. */
-export function dhakaToday(now: Date = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: IMPACT_TIMEZONE }).format(now);
-}
+export { dhakaToday };
 
 /**
  * Date-range picker and download button for the Donor's donation summary PDF (FR-51).

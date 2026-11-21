@@ -168,3 +168,35 @@ export const REPORT_CATEGORY_TARGETS: Record<ReportCategory, readonly ReportTarg
   fake_organization: ['user'],
   other: ['user', 'listing', 'claim'],
 };
+
+/** Administrator-managed reference lists (FR-57, NFR-19), as named in the admin API path. */
+export const REFERENCE_DATA_TYPES = ['categories', 'allergens', 'units', 'areas'] as const;
+export type ReferenceDataType = (typeof REFERENCE_DATA_TYPES)[number];
+
+/** What an audit log entry is about (FR-56). */
+export const AUDIT_TARGET_TYPES = [
+  'user',
+  'organization',
+  'listing',
+  'claim',
+  'report',
+  'reference_data',
+] as const;
+export type AuditTargetType = (typeof AUDIT_TARGET_TYPES)[number];
+
+/** Audited administrator actions (FR-56, NFR-20). */
+export const AUDIT_LOG_ACTIONS = [
+  'org.verify.approve',
+  'org.verify.reject',
+  'org.verify.request_info',
+  'user.suspend',
+  'user.ban',
+  'user.reactivate',
+  'listing.update',
+  'listing.remove',
+  'report.resolve',
+  'report.dismiss',
+  'refdata.create',
+  'refdata.update',
+] as const;
+export type AuditLogAction = (typeof AUDIT_LOG_ACTIONS)[number];
