@@ -62,6 +62,9 @@ export const ENDPOINTS = {
     EVIDENCE: '/reports/evidence',
     MY: '/reports/my',
   },
+  PUBLIC: {
+    CONTACT: '/public/contact',
+  },
   IMPACT: {
     PUBLIC: '/impact/public',
     ME: '/impact/me',

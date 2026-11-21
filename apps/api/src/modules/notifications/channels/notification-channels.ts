@@ -5,6 +5,8 @@ export interface EmailMessage {
   subject: string;
   text: string;
   html: string;
+  /** Where replies go instead of the sender, e.g. the person who wrote to support. */
+  replyTo?: string;
 }
 
 export interface SmsMessage {
@@ -73,6 +75,7 @@ export class ResendEmailChannel implements EmailChannel {
         subject: message.subject,
         text: message.text,
         html: message.html,
+        ...(message.replyTo ? { reply_to: message.replyTo } : {}),
       }),
     });
     if (!response.ok) {

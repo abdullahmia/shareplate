@@ -41,7 +41,7 @@ describe('Spec 04 Frontend Listing Tests', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Continue to Pickup' }));
 
       expect(
-        await screen.findByText('Please confirm the food is safe and fresh before publishing (NFR-22)'),
+        await screen.findByText('Please confirm the food is safe and fresh before publishing.'),
       ).toBeInTheDocument();
       expect(onSubmit).not.toHaveBeenCalled();
 

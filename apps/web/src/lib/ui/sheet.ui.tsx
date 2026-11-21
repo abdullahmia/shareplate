@@ -8,23 +8,103 @@ export interface SheetProps {
   onOpenChange: (open: boolean) => void;
   title: string;
   children: React.ReactNode;
+  /** Accessible name of the close button. */
+  closeLabel?: string;
+  /** Which edge the panel slides in from. */
+  side?: 'left' | 'right';
+  /**
+   * The control that opens the sheet; focus returns to it on close. Without it, focus returns
+   * to whatever had focus on open (Safari does not focus a button when it is clicked).
+   */
+  triggerRef?: React.RefObject<HTMLElement | null>;
 }
 
-export function Sheet({ open, onOpenChange, title, children }: SheetProps) {
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Side drawer as a modal dialog (NFR-16): focus moves into it and stays there, Escape or a
+ * click on the backdrop closes it, and focus returns to the control that opened it.
+ */
+export function Sheet({
+  open,
+  onOpenChange,
+  title,
+  children,
+  closeLabel = 'Close panel',
+  side = 'right',
+  triggerRef,
+}: SheetProps) {
+  const panelRef = React.useRef<HTMLDivElement>(null);
+  const titleId = React.useId();
+  // Latest callback without re-running the open/close effect when a caller passes a new one
+  const onOpenChangeRef = React.useRef(onOpenChange);
+  React.useEffect(() => {
+    onOpenChangeRef.current = onOpenChange;
+  });
+
+  React.useEffect(() => {
+    if (!open) return;
+    const opener = triggerRef?.current ?? (document.activeElement as HTMLElement | null);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    panelRef.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onOpenChangeRef.current(false);
+        return;
+      }
+      if (event.key !== 'Tab' || !panelRef.current) return;
+      const focusable = [...panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      opener?.focus?.();
+    };
+  }, [open, triggerRef]);
+
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
-      <div className={cn('h-full w-full max-w-sm bg-white p-6 shadow-xl')}>
+    <div
+      className={cn('fixed inset-0 z-50 flex bg-black/40', side === 'right' ? 'justify-end' : 'justify-start')}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onOpenChange(false);
+      }}
+    >
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="h-full w-full max-w-sm overflow-y-auto bg-white p-6 shadow-xl"
+      >
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+          <h2 id={titleId} className="text-base font-semibold text-slate-900">
+            {title}
+          </h2>
           <button
             type="button"
-            aria-label="Close panel"
+            aria-label={closeLabel}
             onClick={() => onOpenChange(false)}
-            className="rounded-md p-1 text-slate-500 hover:bg-slate-100"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
           >
-            ✕
+            <span aria-hidden="true">✕</span>
           </button>
         </div>
         {children}

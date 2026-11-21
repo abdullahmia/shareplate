@@ -1,24 +1,30 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import * as React from 'react';
 import { AppProviders } from '@/lib/components/providers/app-providers.component';
+import { SkipLink } from '@/lib/components/public/skip-link.component';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Shareplat – Food Donation Coordination',
+  title: {
+    default: 'Shareplat – Food Donation Coordination',
+    template: '%s · Shareplat',
+  },
   description:
     'Connect surplus-food donors with verified recipient organizations so edible food reaches people in need before it spoils.',
 };
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#047857',
+};
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
+    // `lang` follows the chosen language after hydration (LocaleSync)
     <html lang="en">
       <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-emerald-700 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
-        >
-          Skip to main content
-        </a>
+        <SkipLink />
         <AppProviders>{children}</AppProviders>
       </body>
     </html>

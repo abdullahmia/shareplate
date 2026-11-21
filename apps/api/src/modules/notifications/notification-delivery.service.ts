@@ -5,6 +5,7 @@ import {
   type NotificationEventType,
   SMS_ELIGIBLE_EVENTS,
 } from '@shareplate/common';
+import { escapeHtml } from '../../common/utils/html.util';
 import { loadEnvConfig } from '../../config/env.config';
 import { DatabaseService } from '../../database/database.service';
 import {
@@ -36,9 +37,6 @@ const DELIVERY_BATCH_SIZE = 50;
 
 /** Older notifications are not sent by email or SMS any more; they stay in-app. */
 const MAX_DELIVERY_AGE = '1 day';
-
-const escapeHtml = (value: string) =>
-  value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
 /**
  * Sends email and SMS for new in-app notifications (FR-38, FR-39), following each user's

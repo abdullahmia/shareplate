@@ -27,6 +27,6 @@ import { NotificationsService } from './notifications.service';
     },
     { provide: SMS_CHANNEL, useFactory: () => new LogSmsChannel() },
   ],
-  exports: [NotificationsService, NotificationDeliveryService],
+  exports: [NotificationsService, NotificationDeliveryService, EMAIL_CHANNEL],
 })
 export class NotificationsModule {}

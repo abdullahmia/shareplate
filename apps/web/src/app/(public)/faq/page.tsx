@@ -1,6 +1,12 @@
+import type { Metadata } from 'next';
 import * as React from 'react';
-import { DashboardPlaceholder } from '@/lib/components/dashboard/dashboard-placeholder.component';
+import { FaqPage } from '@/lib/components/public/faq-page.component';
 
-export default function FaqPage() {
-  return <DashboardPlaceholder title="Frequently Asked Questions" />;
+export const metadata: Metadata = {
+  title: 'Frequently Asked Questions',
+  description: 'Answers about donating, claiming, food safety and organization verification on Shareplat.',
+};
+
+export default function FaqRoute() {
+  return <FaqPage />;
 }

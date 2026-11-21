@@ -1,14 +1,13 @@
 'use client';
 
 import { getListingTimingIssues } from '@shareplate/validations';
-import Link from 'next/link';
 import * as React from 'react';
 import { z } from 'zod';
 import { FormSection } from '@/lib/components/common/form-section.component';
 import { FormTextField } from '@/lib/components/common/form-text-field.component';
-import { FOOD_SAFETY_GUIDELINES } from '@/lib/constants/listings.constants';
-import { ROUTES } from '@/lib/constants/routes.constants';
+import { FoodSafetyChecklist } from '@/lib/components/food-safety/food-safety-checklist.component';
 import { useZodForm } from '@/lib/hooks/use-zod-form.hook';
+import { useUiStore } from '@/lib/stores/ui.store';
 import { Button } from '@/lib/ui/button.ui';
 import { fromDateTimeLocalValue, toDateTimeLocalValue } from '@/lib/utils/date.utils';
 
@@ -32,7 +31,8 @@ const timingFormSchema = z
     pickupWindowEnd: required('Pickup window end'),
     autoAcceptFirstClaim: z.boolean(),
     safetyConfirmed: z.boolean().refine((v) => v, {
-      message: 'Please confirm the food is safe and fresh before publishing (NFR-22)',
+      // Shown from the dictionary (foodSafety.checklist.confirmError) in the active language
+      message: 'Please confirm the food is safe and fresh before publishing.',
     }),
   })
   .superRefine((values, ctx) => {
@@ -56,6 +56,7 @@ export interface ListingTimingStepProps {
 /** Step 2: prepared/expiry/pickup times and the mandatory safety confirmation (FR-15, NFR-22). */
 export function ListingTimingStep({ defaultValues, onBack, onSubmit }: ListingTimingStepProps) {
   const times = { ...defaultListingTimes(), ...defaultValues };
+  const safetyText = useUiStore((st) => st.dictionary.foodSafety.checklist);
   const {
     register,
     handleSubmit,
@@ -132,26 +133,7 @@ export function ListingTimingStep({ defaultValues, onBack, onSubmit }: ListingTi
         </label>
       </FormSection>
 
-      <section
-        aria-labelledby="food-safety-title"
-        className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-5"
-      >
-        <div>
-          <h2 id="food-safety-title" className="text-base font-semibold text-amber-950">
-            Food safety guidelines
-          </h2>
-          <p className="mt-0.5 text-xs text-amber-900">
-            Please check each point before sharing.{' '}
-            <Link href={ROUTES.PUBLIC.FOOD_SAFETY} target="_blank" className="font-medium underline">
-              Read the full guidelines
-            </Link>
-          </p>
-        </div>
-        <ul className="list-disc space-y-1 pl-5 text-sm text-amber-950">
-          {FOOD_SAFETY_GUIDELINES.map((rule) => (
-            <li key={rule}>{rule}</li>
-          ))}
-        </ul>
+      <FoodSafetyChecklist variant="compact">
         <label
           htmlFor="listing-safety-confirmed"
           className="flex items-start gap-2 rounded-lg border border-amber-300 bg-white p-3 text-sm font-medium text-slate-900"
@@ -160,17 +142,18 @@ export function ListingTimingStep({ defaultValues, onBack, onSubmit }: ListingTi
             id="listing-safety-confirmed"
             type="checkbox"
             aria-invalid={Boolean(errors.safetyConfirmed)}
+            aria-describedby={errors.safetyConfirmed ? 'listing-safety-error' : undefined}
             className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600"
             {...register('safetyConfirmed')}
           />
-          <span>I confirm this food is safe, fresh and has not been opened or visibly spoiled.</span>
+          <span>{safetyText.confirmLabel}</span>
         </label>
         {errors.safetyConfirmed && (
-          <p role="alert" className="text-xs font-medium text-red-600">
-            {errors.safetyConfirmed.message}
+          <p id="listing-safety-error" role="alert" className="text-xs font-medium text-red-700">
+            {safetyText.confirmError}
           </p>
         )}
-      </section>
+      </FoodSafetyChecklist>
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button variant="outline" onClick={onBack}>

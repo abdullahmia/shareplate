@@ -130,3 +130,17 @@ export const PUBLIC_IMPACT_CACHE_TTL_SECONDS = 5 * 60;
 export const IMPACT_DEFAULT_CHART_MONTHS = 12;
 /** Longest period one donation summary PDF may cover. */
 export const MAX_IMPACT_RECEIPT_DAYS = 366;
+
+/**
+ * Content & Public Pages (FR-58)
+ */
+/** Field length limits of a public contact inquiry; mirrored by `public.contact_inquiries`. */
+export const CONTACT_INQUIRY_LIMITS = {
+  NAME: { MIN: 2, MAX: 100 },
+  EMAIL_MAX: 254,
+  PHONE_MAX: 20,
+  SUBJECT: { MIN: 3, MAX: 200 },
+  MESSAGE: { MIN: 10, MAX: 2000 },
+} as const;
+/** Contact form submissions allowed per IP address per window (FR-58, NFR-11). */
+export const CONTACT_RATE_LIMIT = { LIMIT: 3, TTL_MS: 15 * 60 * 1000 } as const;

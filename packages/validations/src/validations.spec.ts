@@ -3,6 +3,7 @@ import {
   adminVerificationDecisionSchema,
   adminVerificationQueueQuerySchema,
   confirmHandoverSchema,
+  contactInquirySchema,
   createListingSchema,
   createOrganizationSchema,
   createRecurringScheduleSchema,
@@ -295,6 +296,35 @@ describe('@shareplate/validations schemas', () => {
       expect(impactReceiptQuerySchema.safeParse({ from: '2024-01-01', to: '2024-12-31' }).success).toBe(true);
       expect(impactReceiptQuerySchema.safeParse({ from: '2026-01-01', to: '2027-01-02' }).success).toBe(false);
       expect(impactReceiptQuerySchema.safeParse({ from: '2026-01-01' }).success).toBe(false);
+    });
+  });
+
+  describe('contactInquirySchema (FR-58)', () => {
+    const inquiry = {
+      name: 'Rahima Akter',
+      email: 'rahima@example.com',
+      subject: 'Partnering as a kitchen',
+      message: 'We would like to collect surplus food every evening.',
+    };
+
+    it('accepts a valid inquiry, trims fields and treats a blank phone as not provided', () => {
+      const parsed = contactInquirySchema.parse({ ...inquiry, name: '  Rahima Akter ', phone: '   ' });
+      expect(parsed.name).toBe('Rahima Akter');
+      expect(parsed.phone).toBeUndefined();
+      expect(contactInquirySchema.safeParse({ ...inquiry, phone: '+8801711111111' }).success).toBe(true);
+    });
+
+    it('rejects invalid emails and phones', () => {
+      expect(contactInquirySchema.safeParse({ ...inquiry, email: 'not-an-email' }).success).toBe(false);
+      expect(contactInquirySchema.safeParse({ ...inquiry, phone: '12ab' }).success).toBe(false);
+    });
+
+    it('enforces the length limits of contact_inquiries', () => {
+      expect(contactInquirySchema.safeParse({ ...inquiry, name: 'R' }).success).toBe(false);
+      expect(contactInquirySchema.safeParse({ ...inquiry, subject: 'Hi' }).success).toBe(false);
+      expect(contactInquirySchema.safeParse({ ...inquiry, message: 'Too short' }).success).toBe(false);
+      expect(contactInquirySchema.safeParse({ ...inquiry, message: 'a'.repeat(2001) }).success).toBe(false);
+      expect(contactInquirySchema.safeParse({ ...inquiry, message: 'a'.repeat(2000) }).success).toBe(true);
     });
   });
 });

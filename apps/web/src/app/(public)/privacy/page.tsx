@@ -1,6 +1,13 @@
+import type { Metadata } from 'next';
 import * as React from 'react';
-import { DashboardPlaceholder } from '@/lib/components/dashboard/dashboard-placeholder.component';
+import { LegalPage } from '@/lib/components/public/legal-page.component';
 
-export default function PrivacyPage() {
-  return <DashboardPlaceholder title="Privacy Policy" />;
+export const metadata: Metadata = {
+  title: 'Privacy Policy',
+  description:
+    'What personal data Shareplat collects, who can see it, how long it is kept and your rights.',
+};
+
+export default function PrivacyRoute() {
+  return <LegalPage document="privacy" />;
 }

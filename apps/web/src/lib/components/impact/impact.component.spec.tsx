@@ -110,7 +110,7 @@ describe('Spec 09 Frontend Tests', () => {
       vi.stubGlobal('fetch', vi.fn(async () => jsonResponse(stats)));
       renderWithClient(<PublicImpactBanner />);
 
-      const banner = screen.getByRole('region', { name: 'Platform impact statistics' });
+      const banner = screen.getByRole('region', { name: 'Live community impact' });
       expect(await within(banner).findByText('12,501')).toBeInTheDocument();
       expect(within(banner).getByText('4,801')).toBeInTheDocument();
       expect(within(banner).getByText('640')).toBeInTheDocument();

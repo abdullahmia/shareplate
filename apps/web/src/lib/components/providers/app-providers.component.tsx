@@ -5,6 +5,7 @@ import * as React from 'react';
 import { createQueryClient } from '@/lib/config/query-client.config';
 import { useIdleTimeout } from '@/lib/hooks/use-idle-timeout.hook';
 import { Toaster } from '@/lib/ui/sonner.ui';
+import { LocaleSync } from './locale-sync.component';
 
 function IdleTimeoutWatcher() {
   useIdleTimeout();
@@ -16,6 +17,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <LocaleSync />
       <IdleTimeoutWatcher />
       {children}
       <Toaster />
