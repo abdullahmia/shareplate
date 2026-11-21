@@ -47,10 +47,17 @@ export interface UserRow {
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
-  /** Fixed development OTP, see `AUTH_DEV_OTP_CODE` in env.config (never set in production). */
+  /** Fixed development OTP, see `AUTH_DEV_OTP_CODE` in env.config. */
   private readonly devOtpCode = loadEnvConfig().AUTH_DEV_OTP_CODE ?? null;
 
-  constructor(private readonly databaseService: DatabaseService) {}
+  constructor(private readonly databaseService: DatabaseService) {
+    if (this.devOtpCode && loadEnvConfig().NODE_ENV === 'production') {
+      this.logger.warn(
+        'AUTH_DEV_OTP_CODE is active in production: no verification OTPs are sent and anyone ' +
+          'with the code can activate pending accounts',
+      );
+    }
+  }
 
   async register(input: RegisterInput) {
     const existing = await this.databaseService.query<{ id: string }>(

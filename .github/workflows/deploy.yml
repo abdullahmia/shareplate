@@ -1,0 +1,298 @@
+# ==============================================================================
+# Deploy to AWS EC2 (Docker + Traefik)
+#
+#   check  -> typecheck, lint and unit tests
+#   build  -> build the api and web images, push them to GHCR tagged with the commit SHA
+#   deploy -> over SSH: pull those images on the EC2 host and restart with Docker Compose,
+#             wait for health checks, then smoke-test the public URL
+#
+# Runs on every push to main. To roll back, run it manually ("Run workflow") with
+# `image_tag` set to an earlier commit SHA: it skips check/build and redeploys that image.
+#
+# Setup (secrets, variables, server) is described in readme.md → "Continuous deployment".
+# ==============================================================================
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Redeploy an existing image tag (full commit SHA) without rebuilding. Leave empty to build and deploy main.
+        required: false
+        default: ''
+
+# One deploy at a time; a newer push waits instead of cancelling a deploy halfway through
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  check:
+    name: Typecheck, lint & test
+    # Rollbacks reuse an image that already passed; new builds only from main
+    if: ${{ !inputs.image_tag && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Lint
+        run: bun run lint
+
+      - name: Unit tests
+        run: bun run test
+
+  build:
+    name: Build & push ${{ matrix.app }} image
+    needs: check
+    # Graviton (arm64) instances get a native arm64 runner instead of slow emulation
+    runs-on: ${{ vars.DOCKER_PLATFORM == 'linux/arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+      # Lets the web build sign in to AWS (OIDC) to read its public build values
+      id-token: write
+    strategy:
+      fail-fast: true
+      matrix:
+        app: [api, web]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check AWS variables
+        if: matrix.app == 'web'
+        env:
+          AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+        run: |
+          missing=0
+          for name in AWS_ROLE_ARN AWS_REGION; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Repository variable ${name} is not set (see readme.md → Continuous Deployment)"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Sign in to AWS
+        if: matrix.app == 'web'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      # NEXT_PUBLIC_* values are inlined into the browser bundle by `next build`, so they are
+      # read here, from the same web secret the server uses. They are public by design.
+      - name: Read web build values from Secrets Manager
+        id: web-env
+        if: matrix.app == 'web'
+        env:
+          SECRET_ID: ${{ vars.SECRETS_PREFIX || 'shareplate/production' }}/web
+        run: |
+          secret="$(aws secretsmanager get-secret-value --secret-id "$SECRET_ID" --query SecretString --output text)"
+          missing=0
+          for name in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY NEXT_PUBLIC_SUPPORT_EMAIL; do
+            value="$(jq -r --arg key "$name" '.[$key] // empty | tostring' <<< "$secret")"
+            if [ -z "$value" ] || [[ "$value" == *$'\n'* ]]; then
+              # An empty value would be inlined into the bundle silently
+              echo "::error::${name} is missing (or empty) in the ${SECRET_ID} secret"
+              missing=1
+              continue
+            fi
+            echo "${name}=${value}" >> "$GITHUB_OUTPUT"
+          done
+          exit "$missing"
+
+      - name: Image name
+        id: image
+        # GHCR names must be lower case
+        run: echo "name=${REGISTRY}/${GITHUB_REPOSITORY,,}-${{ matrix.app }}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/${{ matrix.app }}/Dockerfile
+          target: runner
+          platforms: ${{ vars.DOCKER_PLATFORM || 'linux/amd64' }}
+          push: true
+          tags: |
+            ${{ steps.image.outputs.name }}:${{ github.sha }}
+            ${{ steps.image.outputs.name }}:latest
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          # Public values inlined into the web bundle at build time (empty for the api image).
+          # NEXT_PUBLIC_API_URL is left at the Dockerfile default /api/v1 (same origin via Traefik)
+          build-args: |
+            NEXT_PUBLIC_SUPABASE_URL=${{ steps.web-env.outputs.NEXT_PUBLIC_SUPABASE_URL }}
+            NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${{ steps.web-env.outputs.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+            NEXT_PUBLIC_SUPPORT_EMAIL=${{ steps.web-env.outputs.NEXT_PUBLIC_SUPPORT_EMAIL }}
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.app }}
+
+  deploy:
+    name: Deploy to EC2
+    needs: build
+    # A fresh build succeeded, or this is a manual redeploy of an existing tag
+    if: >-
+      ${{ !cancelled() && (needs.build.result == 'success' ||
+      (github.event_name == 'workflow_dispatch' && inputs.image_tag != '' && needs.build.result == 'skipped')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: ${{ steps.site.outputs.url }}
+    permissions:
+      contents: read
+      packages: read
+    env:
+      IMAGE_TAG: ${{ inputs.image_tag || github.sha }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '/opt/shareplate' }}
+      # Runtime env files come from AWS Secrets Manager (<prefix>/api and <prefix>/web)
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      SECRETS_PREFIX: ${{ vars.SECRETS_PREFIX || 'shareplate/production' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check configuration
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_SSH_KNOWN_HOSTS: ${{ secrets.EC2_SSH_KNOWN_HOSTS }}
+        run: |
+          missing=0
+          for name in AWS_REGION; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Repository variable ${name} is not set (see readme.md → Continuous Deployment)"
+              missing=1
+            fi
+          done
+          for name in EC2_HOST EC2_USER EC2_SSH_KEY EC2_SSH_KNOWN_HOSTS; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret ${name} is not set in the 'production' environment (see readme.md → Continuous Deployment)"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Configure SSH
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_SSH_KNOWN_HOSTS: ${{ secrets.EC2_SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # Pinned host key: refuse to connect if the server's identity changes
+          printf '%s\n' "$EC2_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host ec2
+            HostName $EC2_HOST
+            User $EC2_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+          EOF
+
+      - name: Upload compose file and secrets script
+        run: |
+          # shellcheck disable=SC2029
+          ssh ec2 "mkdir -p '$DEPLOY_PATH/deploy'"
+          scp docker-compose.prod.yml "ec2:$DEPLOY_PATH/docker-compose.prod.yml"
+          scp deploy/pull-env.sh "ec2:$DEPLOY_PATH/deploy/pull-env.sh"
+
+      - name: Refresh secrets, pull images and restart
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          image_registry="${REGISTRY}/${GITHUB_REPOSITORY,,}"
+          # The job token (read-only, expires with this job) lets the host pull private images.
+          # The user name is expanded here on purpose; the token goes over stdin, never argv.
+          # shellcheck disable=SC2029
+          ssh ec2 "docker login $REGISTRY -u '$GHCR_USER' --password-stdin" <<< "$GHCR_TOKEN"
+          ssh ec2 bash -s -- "$DEPLOY_PATH" "$IMAGE_TAG" "$image_registry" "$REGISTRY" "$AWS_REGION" "$SECRETS_PREFIX" <<'REMOTE'
+          set -euo pipefail
+          cd "$1"
+          export IMAGE_TAG="$2" IMAGE_REGISTRY="$3"
+          trap 'docker logout "$4" >/dev/null 2>&1 || true' EXIT
+
+          # Rewrite the env files from Secrets Manager (instance IAM role). On failure the
+          # deploy stops here, before any container is touched.
+          AWS_REGION="$5" SECRET_PREFIX="$6" bash deploy/pull-env.sh
+
+          compose() { docker compose --env-file apps/web/.env.production -f docker-compose.prod.yml "$@"; }
+
+          echo "Deploying ${IMAGE_REGISTRY}-{api,web}:${IMAGE_TAG}"
+          compose pull api web
+          # --wait fails the deploy if a container does not become healthy
+          compose up -d --no-build --remove-orphans --wait --wait-timeout 180
+          compose ps
+
+          echo "$IMAGE_TAG" > .deployed-tag
+          # Keep a week of images on disk for quick rollbacks; older ones can be pulled again
+          docker image prune -af --filter "until=168h" >/dev/null
+          REMOTE
+
+      - name: Read site address
+        id: site
+        # DOMAIN lives in the web secret; pull-env.sh just wrote it to the server's env file
+        run: |
+          # shellcheck disable=SC2029
+          domain="$(ssh ec2 "sed -n \"s/^DOMAIN='\\(.*\\)'\$/\\1/p\" '$DEPLOY_PATH/apps/web/.env.production'")"
+          if ! [[ "$domain" =~ ^[A-Za-z0-9.-]+$ ]]; then
+            echo "::error::DOMAIN is missing or invalid in the ${SECRETS_PREFIX}/web secret"
+            exit 1
+          fi
+          echo "domain=$domain" >> "$GITHUB_OUTPUT"
+          echo "url=https://$domain" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke test
+        env:
+          SITE_URL: ${{ steps.site.outputs.url }}
+        run: |
+          curl -fsS --retry 10 --retry-delay 6 --retry-all-errors -o /dev/null "$SITE_URL/"
+          curl -fsS --retry 10 --retry-delay 6 --retry-all-errors "$SITE_URL/api/v1/health"
+
+      - name: Summary
+        env:
+          SITE_URL: ${{ steps.site.outputs.url }}
+        run: |
+          {
+            echo "### Deployed \`${IMAGE_TAG}\`"
+            echo ""
+            echo "- Site: ${SITE_URL}"
+            echo "- Roll back: run this workflow with \`image_tag\` set to an earlier commit SHA"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -55,16 +55,16 @@ case "$MODE" in
     echo "-> Starting Docker Compose (Production on EC2) in detached mode..."
     docker compose --env-file apps/web/.env.production -f docker-compose.prod.yml up -d --build
     echo "-> Running containers:"
-    docker compose -f docker-compose.prod.yml ps
+    docker compose --env-file apps/web/.env.production -f docker-compose.prod.yml ps
     ;;
 
   prod:down|docker:down)
     echo "-> Stopping Docker Compose containers..."
-    docker compose -f docker-compose.prod.yml down
+    docker compose --env-file apps/web/.env.production -f docker-compose.prod.yml down
     ;;
 
   prod:logs|docker:logs)
-    docker compose -f docker-compose.prod.yml logs -f
+    docker compose --env-file apps/web/.env.production -f docker-compose.prod.yml logs -f
     ;;
 
   build)

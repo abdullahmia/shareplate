@@ -226,10 +226,24 @@ describe('Spec 02: User Management & Authentication Tests', () => {
       language: 'en',
     };
 
-    it('rejects AUTH_DEV_OTP_CODE in production and accepts it elsewhere', () => {
+    it('rejects AUTH_DEV_OTP_CODE in production unless explicitly allowed, and accepts it elsewhere', () => {
       expect(() => loadEnvConfig({ NODE_ENV: 'production', AUTH_DEV_OTP_CODE: '123456' })).toThrow(
         /must not be set in production/,
       );
+      expect(
+        loadEnvConfig({
+          NODE_ENV: 'production',
+          AUTH_DEV_OTP_CODE: '123456',
+          AUTH_DEV_OTP_ALLOW_IN_PRODUCTION: 'true',
+        }).AUTH_DEV_OTP_CODE,
+      ).toBe('123456');
+      expect(() =>
+        loadEnvConfig({
+          NODE_ENV: 'production',
+          AUTH_DEV_OTP_CODE: '123456',
+          AUTH_DEV_OTP_ALLOW_IN_PRODUCTION: 'yes',
+        }),
+      ).toThrow();
       expect(loadEnvConfig({ NODE_ENV: 'development', AUTH_DEV_OTP_CODE: '123456' })).toMatchObject(
         { AUTH_DEV_OTP_CODE: '123456' },
       );
