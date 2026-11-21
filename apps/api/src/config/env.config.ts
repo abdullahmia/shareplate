@@ -19,7 +19,8 @@ export const envSchema = z.object({
   /**
    * Development only: a fixed code that verifies any account still awaiting OTP verification,
    * used while no transactional email provider is configured. While set, no OTP emails are
-   * sent. Leave unset (or empty) to use real Supabase OTPs; never allowed in production.
+   * sent. Leave unset (or empty) to use real Supabase OTPs. Refused in production unless
+   * `AUTH_DEV_OTP_ALLOW_IN_PRODUCTION=true`.
    */
   AUTH_DEV_OTP_CODE: z.preprocess(
     (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
@@ -28,6 +29,12 @@ export const envSchema = z.object({
       .regex(/^\d{6}$/, 'AUTH_DEV_OTP_CODE must be a 6-digit code')
       .optional(),
   ),
+  /**
+   * Deliberate opt-in to `AUTH_DEV_OTP_CODE` when NODE_ENV=production, for a test or pre-launch
+   * deployment without an email provider. Anyone who knows the code can then activate an
+   * account for an email or phone they do not own.
+   */
+  AUTH_DEV_OTP_ALLOW_IN_PRODUCTION: z.enum(['true', 'false']).default('false'),
   /** Base URL of the web app, for links in emails (FR-38). */
   WEB_APP_URL: z.string().url().default('http://localhost:3300'),
   /**
@@ -54,10 +61,15 @@ export function loadEnvConfig(rawEnv: Record<string, string | undefined> = proce
   if (parsed.data.EMAIL_DRIVER === 'resend' && !parsed.data.RESEND_API_KEY) {
     throw new Error('Invalid environment configuration: EMAIL_DRIVER=resend needs RESEND_API_KEY');
   }
-  if (parsed.data.NODE_ENV === 'production' && parsed.data.AUTH_DEV_OTP_CODE) {
+  if (
+    parsed.data.NODE_ENV === 'production' &&
+    parsed.data.AUTH_DEV_OTP_CODE &&
+    parsed.data.AUTH_DEV_OTP_ALLOW_IN_PRODUCTION !== 'true'
+  ) {
     throw new Error(
       'Invalid environment configuration: AUTH_DEV_OTP_CODE must not be set in production, ' +
-        'it would let anyone verify an unverified account',
+        'it would let anyone verify an unverified account. Set ' +
+        'AUTH_DEV_OTP_ALLOW_IN_PRODUCTION=true to allow it deliberately',
     );
   }
   return parsed.data;
