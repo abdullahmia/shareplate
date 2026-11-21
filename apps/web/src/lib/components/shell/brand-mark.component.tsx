@@ -6,8 +6,8 @@ import { ROUTES } from '@/lib/constants/routes.constants';
 import { useUiStore } from '@/lib/stores/ui.store';
 import { cn } from '@/lib/utils/cn.utils';
 
-/** Logo linking home. `light` is for dark backgrounds. */
-export function BrandMark({ variant = 'default' }: { variant?: 'default' | 'light' }) {
+/** Logo linking home. `light` is for dark backgrounds; `compact` hides the wordmark on small screens. */
+export function BrandMark({ variant = 'default', compact = false }: { variant?: 'default' | 'light'; compact?: boolean }) {
   const dictionary = useUiStore((s) => s.dictionary);
   const light = variant === 'light';
 
@@ -28,7 +28,7 @@ export function BrandMark({ variant = 'default' }: { variant?: 'default' | 'ligh
       >
         SP
       </span>
-      <span>{dictionary.brand.name}</span>
+      <span className={cn(compact && 'sr-only sm:not-sr-only')}>{dictionary.brand.name}</span>
     </Link>
   );
 }

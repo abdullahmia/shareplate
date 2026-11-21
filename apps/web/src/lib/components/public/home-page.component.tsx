@@ -1,6 +1,18 @@
 'use client';
 
-import { ArrowRight, CheckCircle2, ClipboardCheck, Clock, HandHeart, KeyRound, Lock, MapPin, ShieldCheck } from 'lucide-react';
+import {
+  ArrowRight,
+  BadgeCheck,
+  CheckCircle2,
+  ClipboardCheck,
+  Clock,
+  HandHeart,
+  KeyRound,
+  Lock,
+  MapPin,
+  ShieldCheck,
+  Store,
+} from 'lucide-react';
 import Link from 'next/link';
 import * as React from 'react';
 import { PublicImpactBanner } from '@/lib/components/impact/public-impact-banner.component';
@@ -70,17 +82,70 @@ function HandoverCode() {
   );
 }
 
+/** Static street map behind the hero slip: a few roads and the route from shelter to donor. */
+function PickupMap() {
+  return (
+    <>
+      <svg
+        className="absolute inset-0 h-full w-full text-white"
+        viewBox="0 0 400 560"
+        preserveAspectRatio="xMidYMid slice"
+        fill="none"
+      >
+        <g stroke="currentColor" strokeLinecap="round" opacity="0.07">
+          <path d="M-20 70 L420 40" strokeWidth="16" />
+          <path d="M-20 250 C 110 230, 250 290, 420 250" strokeWidth="20" />
+          <path d="M90 -20 L130 580" strokeWidth="14" />
+          <path d="M310 -20 C 290 160, 340 330, 300 580" strokeWidth="16" />
+        </g>
+        <g stroke="currentColor" strokeLinecap="round" opacity="0.045">
+          <path d="M-20 160 L420 175" strokeWidth="7" />
+          <path d="M210 -20 L190 580" strokeWidth="7" />
+          <path d="M-20 400 L420 380" strokeWidth="9" />
+          <path d="M-20 500 L420 520" strokeWidth="6" />
+          <path d="M30 -20 L60 580" strokeWidth="5" />
+        </g>
+      </svg>
+      {/* Route band: endpoints sit at the same percentages as the pins below */}
+      <div className="absolute inset-x-0 top-0 h-28 sm:h-32">
+        <svg className="h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" fill="none">
+          <path
+            d="M18 40 C 30 85, 48 20, 60 55 S 76 70, 82 38"
+            stroke="#6ee7b7"
+            strokeOpacity="0.75"
+            strokeWidth="2.5"
+            strokeDasharray="1 7"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+        <span className="absolute left-[18%] top-[40%] flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-emerald-300 text-forest ring-4 ring-forest">
+          <HandHeart strokeWidth={1.75} className={ICON} />
+        </span>
+        <span className="absolute left-[82%] top-[38%] flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-stone-800 ring-4 ring-forest">
+          <Store strokeWidth={1.75} className={ICON} />
+        </span>
+      </div>
+    </>
+  );
+}
+
 /**
  * Product preview in the hero: one listing as a pickup slip, from post to accepted claim to the
- * handover code on its tear-off. Hidden from assistive tech; the copy beside it says it all.
+ * handover code on its tear-off, over the route the shelter takes to collect it. Hidden from
+ * assistive tech; the copy beside it says it all.
  */
 function PickupSlip() {
   const locale = useUiStore((s) => s.locale);
   const visual = useUiStore((s) => s.dictionary.home.heroVisual);
 
   return (
-    <div aria-hidden="true" className="mx-auto w-full max-w-md select-none rounded-[20px] bg-paper p-6 sm:p-10 lg:max-w-none">
-      <div className="animate-rise-in rounded-2xl bg-paper-card shadow-[0_1px_2px_rgb(31_27_22/0.06),0_12px_32px_rgb(31_27_22/0.08)] ring-1 ring-ink/8 [animation-delay:60ms] lg:-rotate-1">
+    <div
+      aria-hidden="true"
+      className="relative mx-auto flex w-full max-w-md select-none items-end overflow-hidden rounded-[24px] bg-forest px-5 pb-5 pt-28 sm:px-8 sm:pb-8 sm:pt-32 lg:max-w-none"
+    >
+      <PickupMap />
+      <div className="animate-rise-in relative w-full rounded-2xl bg-paper-card shadow-[0_2px_4px_rgb(0_0_0/0.12),0_24px_48px_rgb(0_0_0/0.28)] [animation-delay:60ms] lg:-rotate-1">
         <div className="space-y-6 p-6">
           <div className="flex items-center justify-between gap-4 text-xs text-ink-3">
             <span>{visual.listingTag}</span>
@@ -105,8 +170,8 @@ function PickupSlip() {
           </div>
 
           <div className="flex items-center gap-3 rounded-[10px] bg-paper p-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-paper-raised text-ink-2">
-              <HandHeart strokeWidth={1.5} className={ICON} />
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-300 text-forest">
+              <HandHeart strokeWidth={1.75} className={ICON} />
             </span>
             <div className="min-w-0">
               <p className="text-sm font-medium text-ink">{visual.claimTitle}</p>
@@ -117,8 +182,8 @@ function PickupSlip() {
 
         {/* Tear-off stub: a dashed fold with a notch cut out of each edge */}
         <div className="relative border-t border-dashed border-ink/20 p-6">
-          <span className="absolute -left-2.5 -top-2.5 h-5 w-5 rounded-full bg-paper" />
-          <span className="absolute -right-2.5 -top-2.5 h-5 w-5 rounded-full bg-paper" />
+          <span className="absolute -left-2.5 -top-2.5 h-5 w-5 rounded-full bg-forest" />
+          <span className="absolute -right-2.5 -top-2.5 h-5 w-5 rounded-full bg-forest" />
           <p className="text-xs text-ink-3">{visual.codeLabel}</p>
           <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
             <HandoverCode />
@@ -185,6 +250,60 @@ function WhoShares() {
   );
 }
 
+/** Step 1: the listing a donor posts. */
+function ListVignette() {
+  const visual = useUiStore((s) => s.dictionary.home.heroVisual);
+  return (
+    <div className="w-full max-w-[16rem] space-y-2">
+      <div className="rounded-lg border border-ink/10 bg-white px-3 py-2 text-sm font-medium text-ink">{visual.listingTitle}</div>
+      <div className="flex gap-2">
+        <div className="flex-1 truncate rounded-lg border border-ink/10 bg-white px-3 py-2 text-xs text-ink-2">{visual.listingMeta}</div>
+      </div>
+      <div className="flex items-center gap-2 rounded-lg border border-ink/10 bg-white px-3 py-2 text-xs text-ink-2">
+        <Clock strokeWidth={1.5} className="h-3.5 w-3.5 shrink-0 text-ink-3" />
+        <span className="truncate">{visual.pickupWindow}</span>
+      </div>
+    </div>
+  );
+}
+
+/** Step 2: a verified organization's claim. */
+function ClaimVignette() {
+  const visual = useUiStore((s) => s.dictionary.home.heroVisual);
+  return (
+    <div className="w-full max-w-[16rem] rounded-xl border border-ink/10 bg-white p-3 shadow-[0_8px_24px_rgb(31_27_22/0.06)]">
+      <div className="flex items-center gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-paper-raised font-display text-xs font-medium text-ink-2">
+          AS
+        </span>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-medium text-ink">{visual.claimBody}</p>
+          <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-emerald-700">
+            <BadgeCheck strokeWidth={1.5} className="h-3.5 w-3.5" />
+            {visual.claimTitle}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Step 3: the one-time code that closes the handover. */
+function CodeVignette() {
+  const visual = useUiStore((s) => s.dictionary.home.heroVisual);
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <HandoverCode />
+      <p className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+        <CheckCircle2 strokeWidth={1.5} className="h-3.5 w-3.5" />
+        {visual.handoverDone}
+      </p>
+    </div>
+  );
+}
+
+const STEP_VIGNETTES = [ListVignette, ClaimVignette, CodeVignette];
+
 function HowItWorks() {
   const home = useUiStore((s) => s.dictionary.home);
   const locale = useUiStore((s) => s.locale);
@@ -199,16 +318,24 @@ function HowItWorks() {
         </Link>
       </div>
 
-      <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
-        {home.steps.map((step, index) => (
-          <li key={step.title} className="border-t border-ink/12 pt-6">
-            <span aria-hidden="true" className="font-mono text-sm tabular-nums text-ink-3">
-              {formatNumber(index + 1, locale)}
-            </span>
-            <h3 className="mt-4 font-display text-xl font-medium text-ink">{step.title}</h3>
-            <p className="mt-2 text-[15px] leading-7 text-ink-2">{step.body}</p>
-          </li>
-        ))}
+      <ol className="mt-12 grid gap-6 md:grid-cols-3">
+        {home.steps.map((step, index) => {
+          const Vignette = STEP_VIGNETTES[index];
+          return (
+            <li key={step.title} className="rounded-2xl border border-ink/8 bg-white p-2">
+              <div aria-hidden="true" className="flex h-44 items-center justify-center rounded-xl bg-paper px-5">
+                {Vignette ? <Vignette /> : null}
+              </div>
+              <div className="px-4 pb-5 pt-5">
+                <span aria-hidden="true" className="font-mono text-sm tabular-nums text-ink-3">
+                  {formatNumber(index + 1, locale)}
+                </span>
+                <h3 className="mt-2 font-display text-xl font-medium text-ink">{step.title}</h3>
+                <p className="mt-2 text-[15px] leading-7 text-ink-2">{step.body}</p>
+              </div>
+            </li>
+          );
+        })}
       </ol>
     </section>
   );

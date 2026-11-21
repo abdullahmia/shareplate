@@ -21,10 +21,10 @@ export interface VerificationStatusBannerProps {
 type BannerTone = 'info' | 'warning' | 'danger' | 'success';
 
 const TONE_CLASSES: Record<BannerTone, string> = {
-  info: 'border-sky-200 bg-sky-50 text-sky-900',
-  warning: 'border-amber-300 bg-amber-50 text-amber-900',
-  danger: 'border-red-200 bg-red-50 text-red-900',
-  success: 'border-emerald-200 bg-emerald-50 text-emerald-900',
+  info: 'border-sky-700/15 bg-sky-50/70 text-sky-950',
+  warning: 'border-amber-700/20 bg-amber-50 text-amber-950',
+  danger: 'border-red-700/15 bg-red-50 text-red-950',
+  success: 'border-emerald-700/15 bg-emerald-50/60 text-emerald-950',
 };
 
 /**
@@ -90,7 +90,7 @@ export function VerificationStatusBanner({
     <section
       role="status"
       aria-label="Organization verification status"
-      className={cn('rounded-xl border p-4', TONE_CLASSES[tone])}
+      className={cn('rounded-xl border px-5 py-4', TONE_CLASSES[tone])}
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">

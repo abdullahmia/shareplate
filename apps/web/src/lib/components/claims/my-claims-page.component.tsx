@@ -1,5 +1,6 @@
 'use client';
 
+import { ClipboardList } from 'lucide-react';
 import Link from 'next/link';
 import * as React from 'react';
 import { EmptyState } from '@/lib/components/common/empty-state.component';
@@ -159,6 +160,7 @@ export function MyClaimsPage() {
         <ErrorState message={extractFormErrorMessage(error, 'Could not load claims')} onRetry={() => void refetch()} />
       ) : data.items.length === 0 ? (
         <EmptyState
+          icon={ClipboardList}
           title="No claims here"
           description={viewer === 'donor' ? 'Claims appear here as organizations request your food.' : 'Browse available food to make your first claim.'}
         />

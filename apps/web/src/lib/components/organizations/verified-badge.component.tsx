@@ -34,7 +34,7 @@ export function VerifiedBadge({ orgRole = 'recipient', className }: VerifiedBadg
       <span
         role="tooltip"
         id={tooltipId}
-        className="pointer-events-none invisible absolute left-1/2 top-full z-20 mt-1.5 w-60 -translate-x-1/2 rounded-md bg-stone-900 px-2.5 py-1.5 text-xs font-normal text-white shadow-lg group-focus-within:visible group-hover:visible"
+        className="pointer-events-none absolute left-1/2 top-full z-20 mt-1.5 hidden w-60 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-md bg-stone-900 px-2.5 py-1.5 text-xs font-normal leading-5 text-white shadow-[0_8px_24px_rgb(0_0_0/0.16)] group-focus-within:block group-hover:block"
       >
         {TOOLTIPS[orgRole]}
       </span>

@@ -30,7 +30,11 @@
     "adminAuditLogs": "অডিট লগ",
     "login": "লগইন",
     "register": "নিবন্ধন করুন",
-    "logout": "লগআউট"
+    "logout": "লগআউট",
+    "sectionModeration": "মডারেশন",
+    "sectionPlatform": "প্ল্যাটফর্ম",
+    "sectionAccount": "অ্যাকাউন্ট",
+    "mainLabel": "প্রধান নেভিগেশন"
   },
   "publicNav": {
     "label": "প্রধান",

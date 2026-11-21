@@ -1,5 +1,6 @@
 'use client';
 
+import { Flag } from 'lucide-react';
 import * as React from 'react';
 import { EmptyState } from '@/lib/components/common/empty-state.component';
 import { ErrorState } from '@/lib/components/common/error-state.component';
@@ -28,6 +29,7 @@ export function MyReportsPage() {
         <ErrorState message={extractFormErrorMessage(error, 'Could not load your reports')} onRetry={() => void refetch()} />
       ) : data.items.length === 0 ? (
         <EmptyState
+          icon={Flag}
           title="No reports yet"
           description="Use “Report a problem” on a listing, claim or profile if something goes wrong."
         />

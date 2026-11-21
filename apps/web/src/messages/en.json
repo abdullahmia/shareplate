@@ -30,7 +30,11 @@
     "adminAuditLogs": "Audit logs",
     "login": "Sign in",
     "register": "Register",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "sectionModeration": "Moderation",
+    "sectionPlatform": "Platform",
+    "sectionAccount": "Account",
+    "mainLabel": "Main navigation"
   },
   "publicNav": {
     "label": "Main",

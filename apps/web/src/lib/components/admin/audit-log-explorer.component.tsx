@@ -216,7 +216,7 @@ export function AuditLogExplorer() {
                             {entry.metadata.type ? ` · ${entry.metadata.type}` : ''}
                           </span>
                           {href ? (
-                            <Link href={href} className="text-stone-900 hover:text-stone-900 underline decoration-stone-900/30 underline-offset-4 transition-colors duration-150 ease-calm hover:decoration-stone-900">
+                            <Link href={href} className="text-stone-900 underline-offset-4 hover:underline">
                               {label}
                             </Link>
                           ) : (

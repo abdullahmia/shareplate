@@ -1,6 +1,6 @@
 'use client';
 
-import { Plus } from 'lucide-react';
+import { Package, Plus } from 'lucide-react';
 import Link from 'next/link';
 import * as React from 'react';
 import { EmptyState } from '@/lib/components/common/empty-state.component';
@@ -23,7 +23,7 @@ import { ListingStatusBadge } from './listing-status-badge.component';
 type Tab = (typeof MY_LISTING_TAB_OPTIONS)[number]['value'];
 
 const EMPTY_MESSAGES: Record<Tab, string> = {
-  active: 'You have no active listings. Post surplus food in under 3 minutes.',
+  active: 'You have no active listings. Post what you have and nearby verified organizations can claim it.',
   paused: 'No paused listings.',
   completed: 'Listings appear here once their food has been handed over.',
   inactive: 'No expired or cancelled listings.',
@@ -129,6 +129,7 @@ export function MyListingsPage() {
         />
       ) : data.items.length === 0 ? (
         <EmptyState
+          icon={Package}
           title="Nothing here yet"
           description={EMPTY_MESSAGES[tab]}
           action={

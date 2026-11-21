@@ -40,7 +40,7 @@ export const FormTextField = React.forwardRef<HTMLInputElement, FormTextFieldPro
         id={id}
         aria-invalid={Boolean(error)}
         required={required}
-        className={cn(startIcon ? 'pl-11' : undefined, endAdornment ? 'pr-12' : undefined, className)}
+        className={cn(className, startIcon ? 'pl-11' : undefined, endAdornment ? 'pr-12' : undefined)}
         {...props}
         aria-describedby={describedBy}
       />

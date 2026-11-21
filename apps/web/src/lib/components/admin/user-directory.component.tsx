@@ -66,7 +66,7 @@ export function UserDirectory() {
           <button
             type="button"
             onClick={() => setSelectedId(row.id)}
-            className="text-left font-medium text-stone-900 hover:text-stone-900 underline decoration-stone-900/30 underline-offset-4 transition-colors duration-150 ease-calm hover:decoration-stone-900"
+            className="text-left font-medium text-stone-900 underline-offset-4 hover:underline"
           >
             {row.name}
           </button>

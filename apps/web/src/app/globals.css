@@ -10,6 +10,8 @@
   --color-ink: #1f1b16;
   --color-ink-2: #5e554a;
   --color-ink-3: #7b7266;
+  /* Deep green of the hero map, the brand's emerald at night */
+  --color-forest: #11372b;
   /* The same ramp at night, for the one dark panel on the home page */
   --color-night: #161513;
   --color-night-raised: #262421;

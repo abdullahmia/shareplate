@@ -1,7 +1,7 @@
 'use client';
 
 import type { DietaryTag } from '@shareplate/common';
-import { BellPlus, LocateFixed } from 'lucide-react';
+import { BellPlus, Compass, LocateFixed } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import * as React from 'react';
 import { ChipToggleGroup } from '@/lib/components/common/chip-toggle-group.component';
@@ -266,6 +266,7 @@ export function DiscoverPage() {
         <ListingMap listings={results.data.items} center={location ?? undefined} radiusKm={location ? radiusKm : undefined} />
       ) : results.data.items.length === 0 ? (
         <EmptyState
+          icon={Compass}
           title="No food matches right now"
           description="Try a wider distance or fewer filters, or save this search to be notified when matching food is posted."
         />

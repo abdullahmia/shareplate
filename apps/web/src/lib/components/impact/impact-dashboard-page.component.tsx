@@ -1,5 +1,6 @@
 'use client';
 
+import { Leaf } from 'lucide-react';
 import * as React from 'react';
 import { EmptyState } from '@/lib/components/common/empty-state.component';
 import { ErrorState } from '@/lib/components/common/error-state.component';
@@ -55,6 +56,7 @@ export function ImpactDashboardPage() {
       <div className="space-y-6">
         <PageHeader title="Impact & handover history" />
         <EmptyState
+          icon={Leaf}
           title="Impact history is for Donors and Recipients"
           description="Platform-wide totals are on the home page."
         />
@@ -151,6 +153,7 @@ export function ImpactDashboardPage() {
             </h2>
             {data.history.items.length === 0 ? (
               <EmptyState
+                icon={Leaf}
                 title={filtered ? 'No handovers in this period' : 'No completed handovers yet'}
                 description={
                   isDonor

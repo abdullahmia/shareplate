@@ -23,13 +23,15 @@ export function Topbar() {
           <Menu aria-hidden="true" strokeWidth={1.5} className="h-[18px] w-[18px]" />
         </button>
         <div className="md:hidden">
-          <BrandMark />
+          <BrandMark compact />
         </div>
       </div>
       <div className="flex items-center gap-2 sm:gap-3">
         <LanguageSwitcher />
         <NotificationsBell />
-        <UserMenu />
+        <div className="md:hidden">
+          <UserMenu />
+        </div>
       </div>
     </header>
   );

@@ -62,7 +62,7 @@ export function ListingModeration() {
       header: 'Listing',
       render: (row: AdminListing) => (
         <div className="min-w-0 space-y-0.5">
-          <Link href={ROUTES.LISTING_DETAIL(row.id)} className="font-medium text-stone-900 hover:text-stone-900 underline decoration-stone-900/30 underline-offset-4 transition-colors duration-150 ease-calm hover:decoration-stone-900">
+          <Link href={ROUTES.LISTING_DETAIL(row.id)} className="font-medium text-stone-900 underline-offset-4 hover:underline">
             {row.title}
           </Link>
           <p className="text-xs text-stone-500">
@@ -76,7 +76,7 @@ export function ListingModeration() {
       key: 'donor',
       header: 'Donor',
       render: (row: AdminListing) => (
-        <Link href={ROUTES.USER_PROFILE(row.donor.id)} className="text-stone-700 hover:text-stone-900 underline decoration-stone-900/30 underline-offset-4 transition-colors duration-150 ease-calm hover:decoration-stone-900">
+        <Link href={ROUTES.USER_PROFILE(row.donor.id)} className="text-stone-700 underline-offset-4 hover:underline">
           {row.donor.name}
         </Link>
       ),

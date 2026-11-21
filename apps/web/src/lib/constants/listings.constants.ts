@@ -28,7 +28,7 @@ export const MY_LISTING_TAB_OPTIONS: { value: Exclude<MyListingTab, 'all'>; labe
   { value: 'inactive', label: 'Expired / Cancelled' },
 ];
 
-export const LISTING_WIZARD_STEPS = ['Food Details', 'Safety & Timing', 'Pickup & Publish'] as const;
+export const LISTING_WIZARD_STEPS = ['Food details', 'Safety & timing', 'Pickup & publish'] as const;
 
 /** Badge colour per claim status; labels live in the dictionaries (`status.claim`, UI-5). */
 export const CLAIM_STATUS_VARIANTS: Record<ClaimStatus, StatusBadgeVariant> = {

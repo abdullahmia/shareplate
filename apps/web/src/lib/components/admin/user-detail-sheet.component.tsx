@@ -85,7 +85,7 @@ export function UserDetailSheet({ userId, onClose }: UserDetailSheetProps) {
               </h3>
               <div className="rounded-lg border border-stone-200 p-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Link href={ROUTES.ADMIN.VERIFICATION_DETAIL(user.organization.id)} className="font-medium text-stone-900 hover:text-stone-900 underline decoration-stone-900/30 underline-offset-4 transition-colors duration-150 ease-calm hover:decoration-stone-900">
+                  <Link href={ROUTES.ADMIN.VERIFICATION_DETAIL(user.organization.id)} className="font-medium text-stone-900 underline-offset-4 hover:underline">
                     {user.organization.name}
                   </Link>
                   <Badge variant={VERIFICATION_STATUS_META[user.organization.verificationStatus].variant}>
@@ -135,7 +135,7 @@ export function UserDetailSheet({ userId, onClose }: UserDetailSheetProps) {
                 {user.recentReports.map((report) => (
                   <li key={report.id} className="flex items-center justify-between gap-3 p-3 text-sm">
                     <span className="min-w-0">
-                      <Link href={ROUTES.ADMIN.REPORT_DETAIL(report.id)} className="font-medium text-stone-900 hover:text-stone-900 underline decoration-stone-900/30 underline-offset-4 transition-colors duration-150 ease-calm hover:decoration-stone-900">
+                      <Link href={ROUTES.ADMIN.REPORT_DETAIL(report.id)} className="font-medium text-stone-900 underline-offset-4 hover:underline">
                         {REPORT_CATEGORY_LABELS[report.category as ReportCategory] ?? report.category}
                       </Link>
                       <span className="block text-xs text-stone-500">

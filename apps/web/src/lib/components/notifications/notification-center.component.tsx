@@ -1,6 +1,6 @@
 'use client';
 
-import { Settings } from 'lucide-react';
+import { BellOff, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
@@ -80,6 +80,7 @@ export function NotificationCenter() {
         <ErrorState message={extractFormErrorMessage(error, 'Could not load notifications')} onRetry={() => void refetch()} />
       ) : data.items.length === 0 ? (
         <EmptyState
+          icon={BellOff}
           title={tab === 'unread' ? 'No unread notifications' : 'No notifications yet'}
           description="You will be notified here about claims, pickups and messages."
         />
