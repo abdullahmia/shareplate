@@ -1,6 +1,7 @@
 'use client';
 
 import { loginSchema, type LoginInput } from '@shareplate/validations';
+import { AtSign, Clock, Lock, LogIn } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
@@ -12,12 +13,32 @@ import { supabaseBrowserClient } from '@/lib/config/supabase.config';
 import { ROUTES } from '@/lib/constants/routes.constants';
 import { useZodForm } from '@/lib/hooks/use-zod-form.hook';
 import { useLogin } from '@/lib/services/auth/use-login.service';
-import { Button } from '@/lib/ui/button.ui';
 import { extractFormErrorMessage } from '@/lib/utils/form-errors.utils';
 import { getPostLoginRoute, NEXT_PARAM, VERIFIED_PARAM } from '@/lib/utils/redirect.utils';
+import {
+  AuthDivider,
+  AuthHeader,
+  AuthSecondaryButton,
+  AuthSubmitButton,
+  authInputClass,
+  authLinkClass,
+  PasswordField,
+} from './auth-ui.component';
 
 export interface LoginFormProps {
   onSuccess?: (identifier: string) => void;
+}
+
+/** Google's multicolour "G", as its sign-in branding guidelines ask for. */
+function GoogleIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5">
+      <path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.67-.22-2.45H12v4.63h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.8Z" />
+      <path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.94-2.91l-3.88-3.01c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.28v3.11A12 12 0 0 0 12 24Z" />
+      <path fill="#FBBC05" d="M5.29 14.28a7.2 7.2 0 0 1 0-4.56V6.61H1.28a12 12 0 0 0 0 10.78l4.01-3.11Z" />
+      <path fill="#EA4335" d="M12 4.77c1.76 0 3.34.6 4.59 1.8l3.44-3.44A11.94 11.94 0 0 0 12 0 12 12 0 0 0 1.28 6.61l4.01 3.11C6.23 6.88 8.88 4.77 12 4.77Z" />
+    </svg>
+  );
 }
 
 export function LoginForm({ onSuccess }: LoginFormProps) {
@@ -73,76 +94,85 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
     });
   };
 
+  const pending = isSubmitting || loginMutation.isPending;
+
   return (
-    <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-      {lockedMinutes !== null && (
-        <div
-          role="alert"
-          className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs font-medium text-amber-900"
-        >
-          Account temporarily locked after 5 failed attempts. Please wait {lockedMinutes} minute(s)
-          or reset your password (FR-06).
-        </div>
-      )}
+    <div>
+      <AuthHeader
+        icon={LogIn}
+        title="Welcome back"
+        description="Sign in to keep surplus food moving to the people who need it."
+      />
 
-      <FormAlert variant="error" message={serverError} />
-      {restricted && !serverError && (
-        <FormAlert
-          variant="error"
-          message="Your account has been restricted by Shareplate moderation. You were signed out. Contact support if you think this is a mistake."
+      <AuthSecondaryButton onClick={() => void handleGoogleSignIn()} className="animate-pop-in [animation-delay:200ms]">
+        <GoogleIcon />
+        Continue with Google
+      </AuthSecondaryButton>
+
+      <AuthDivider label="or sign in with email" />
+
+      <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="animate-pop-in space-y-5 [animation-delay:260ms]">
+        {lockedMinutes !== null && (
+          <div
+            role="alert"
+            className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-sm text-amber-900"
+          >
+            <Clock aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <span>
+              Account temporarily locked after 5 failed attempts. Please wait {lockedMinutes} minute(s)
+              or reset your password (FR-06).
+            </span>
+          </div>
+        )}
+
+        <FormAlert variant="error" message={serverError} />
+        {restricted && !serverError && (
+          <FormAlert
+            variant="error"
+            message="Your account has been restricted by Shareplate moderation. You were signed out. Contact support if you think this is a mistake."
+          />
+        )}
+        {justVerified && !serverError && (
+          <FormAlert variant="success" message="Account verified. Sign in to continue." />
+        )}
+
+        <FormTextField
+          id="login-identifier"
+          label="Email or Phone Number"
+          placeholder="you@example.com or +88017..."
+          autoComplete="username"
+          startIcon={<AtSign />}
+          className={authInputClass}
+          error={errors.identifier?.message}
+          {...register('identifier')}
         />
-      )}
-      {justVerified && !serverError && (
-        <FormAlert variant="success" message="Account verified. Sign in to continue." />
-      )}
 
-      <FormTextField
-        id="login-identifier"
-        label="Email or Phone Number"
-        placeholder="you@example.com or +88017..."
-        autoComplete="username"
-        error={errors.identifier?.message}
-        {...register('identifier')}
-      />
+        <PasswordField
+          id="login-password"
+          label="Password"
+          placeholder="••••••••"
+          autoComplete="current-password"
+          startIcon={<Lock />}
+          labelAction={
+            <Link href={ROUTES.FORGOT_PASSWORD} className={`${authLinkClass} text-xs`}>
+              Forgot password?
+            </Link>
+          }
+          error={errors.password?.message}
+          {...register('password')}
+        />
 
-      <FormTextField
-        id="login-password"
-        type="password"
-        label="Password"
-        placeholder="••••••••"
-        autoComplete="current-password"
-        error={errors.password?.message}
-        {...register('password')}
-      />
+        <AuthSubmitButton loading={loginMutation.isPending} loadingLabel="Signing in..." disabled={pending}>
+          Sign In
+        </AuthSubmitButton>
+      </form>
 
-      <div className="flex items-center justify-between text-xs">
-        <Link
-          href={ROUTES.FORGOT_PASSWORD}
-          className="font-medium text-emerald-700 hover:underline"
-        >
-          Forgot password?
-        </Link>
-        <Link href={ROUTES.REGISTER} className="font-medium text-slate-600 hover:underline">
+      <p className="mt-8 text-center text-sm text-slate-600">
+        New to Shareplat?{' '}
+        <Link href={ROUTES.REGISTER} className={authLinkClass}>
           Create an account
         </Link>
-      </div>
-
-      <Button type="submit" className="w-full" disabled={isSubmitting || loginMutation.isPending}>
-        {loginMutation.isPending ? 'Signing in...' : 'Sign In'}
-      </Button>
-
-      <div className="relative py-2 text-center text-xs text-slate-400">
-        <span className="bg-white px-2">or</span>
-      </div>
-
-      <Button
-        type="button"
-        variant="outline"
-        className="w-full"
-        onClick={() => void handleGoogleSignIn()}
-      >
-        Continue with Google
-      </Button>
-    </form>
+      </p>
+    </div>
   );
 }
