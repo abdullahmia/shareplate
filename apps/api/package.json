@@ -8,7 +8,8 @@
     "start": "bun dist/main.js",
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "seed:test-users": "bun scripts/seed-test-users.ts"
   },
   "dependencies": {
     "@fastify/cors": "^11.0.0",
