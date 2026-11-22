@@ -1,0 +1,1024 @@
+<!doctype html>
+<!--
+  Shareplat — project presentation · CSE-474 Web Database Programming Lab. One self-contained HTML file.
+
+  Present:  open in Chrome/Edge/Safari/Firefox, press F for fullscreen.
+    → / Space / PageDown   next slide         ← / PageUp   previous slide
+    Home / End             first / last       O or Esc     overview of all slides
+    N                      speaker notes      F            fullscreen
+  Export to PDF: Ctrl/Cmd + P → "Save as PDF" (one slide per page, background graphics on).
+  Course and team details live in the DECK object at the top of the script.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shareplat Presentation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Hind+Siliguri:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #f7f4ee; --paper-raised: #efe9df; --paper-card: #fdfbf7;
+  --ink: #1f1b16; --ink-2: #5e554a; --ink-3: #7b7266;
+  --line: rgb(31 27 22 / .1); --line-2: rgb(31 27 22 / .16);
+  --forest: #11372b; --night: #161513;
+  --night-ink: #efe9de; --night-ink-2: #aaa398; --night-ink-3: #8a847a;
+  --em8: #065f46; --em7: #047857; --em6: #059669; --em3: #6ee7b7; --em1: #d1fae5; --em05: #ecfdf5;
+  --amber: #b45309; --amber-50: #fffbeb; --amber-200: #fde68a; --red: #b91c1c; --red-50: #fef2f2;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --display: 'Bricolage Grotesque', 'Hind Siliguri', system-ui, sans-serif;
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Hind Siliguri', sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0e0d0c; }
+svg { display: block; }
+
+/* ---------- stage & slides ---------- */
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.slide {
+  position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden;
+  padding: 92px 112px 110px; background: var(--paper); color: var(--ink);
+  font-family: var(--sans); font-size: 28px; line-height: 1.45; -webkit-font-smoothing: antialiased;
+  opacity: 0; visibility: hidden; transition: opacity .45s var(--ease), visibility 0s linear .45s, transform .5s var(--ease);
+}
+.slide.active { opacity: 1; visibility: visible; transition: opacity .45s var(--ease), visibility 0s, transform .5s var(--ease); z-index: 2; }
+.slide.dark { background: var(--forest); color: #fff; }
+.slide.night { background: var(--night); color: var(--night-ink); }
+.slide .in { opacity: 0; }
+.slide.active .in { animation: rise .7s var(--ease) both; animation-delay: calc(var(--i, 0) * 70ms + 120ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+.eyebrow { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; font-family: var(--mono); font-size: 19px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.eyebrow b { font-weight: 500; color: var(--em7); }
+.dark .eyebrow, .night .eyebrow { color: var(--night-ink-3); }
+.dark .eyebrow b, .night .eyebrow b { color: var(--em3); }
+h1, h2, h3 { font-family: var(--display); font-weight: 500; margin: 0; }
+h2.title { font-size: 66px; line-height: 1.04; letter-spacing: -.025em; max-width: 1560px; }
+.foot { position: absolute; left: 112px; right: 112px; bottom: 40px; display: flex; justify-content: space-between; font-family: var(--mono); font-size: 16px; color: var(--ink-3); }
+.dark .foot, .night .foot { color: var(--night-ink-3); }
+.foot .brand-s { display: flex; align-items: center; gap: 10px; }
+.foot .brand-s i { width: 22px; height: 22px; border-radius: 5px; background: var(--em7); color: #fff; font-style: normal; font-size: 10px; display: flex; align-items: center; justify-content: center; font-family: var(--sans); font-weight: 600; }
+.dark .foot .brand-s i, .night .foot .brand-s i { background: #fff; color: var(--em8); }
+.roads { position: absolute; inset: 0; width: 100%; height: 100%; color: #fff; pointer-events: none; }
+
+/* ---------- building blocks ---------- */
+.ic { flex: none; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 34px 36px; box-shadow: 0 1px 2px rgb(0 0 0 / .03); }
+.card h3 { font-size: 34px; line-height: 1.15; letter-spacing: -.01em; }
+.card p { margin: 12px 0 0; font-size: 24px; line-height: 1.5; color: var(--ink-2); }
+.ib { width: 60px; height: 60px; border-radius: 17px; background: var(--em05); color: var(--em7); display: flex; align-items: center; justify-content: center; margin-bottom: 24px; flex: none; }
+.ib.amber { background: var(--amber-50); color: var(--amber); }
+.ib.ink { background: var(--paper-raised); color: var(--ink); }
+.ib.red { background: var(--red-50); color: var(--red); }
+.pill { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; border-radius: 999px; font-size: 19px; font-weight: 500; background: var(--paper-raised); color: var(--ink-2); white-space: nowrap; }
+.pill.em { background: var(--em05); color: var(--em8); box-shadow: inset 0 0 0 1px var(--em1); }
+.pill.amber { background: var(--amber-50); color: var(--amber); box-shadow: inset 0 0 0 1px var(--amber-200); }
+.pill.dark { background: var(--ink); color: #fff; }
+.keys { display: flex; gap: 8px; }
+.key { width: 46px; height: 56px; border-radius: 9px; border: 1px solid rgb(31 27 22 / .14); background: #fff; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 27px; font-weight: 500; color: var(--ink); box-shadow: inset 0 -3px 0 rgb(31 27 22 / .08); }
+.vb { display: inline-flex; align-items: center; gap: 5px; font-size: 17px; font-weight: 600; color: var(--em7); }
+
+/* ---------- title ---------- */
+.t-wrap { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) 620px; gap: 80px; height: 100%; align-items: center; }
+.logo { display: flex; align-items: center; gap: 18px; font-size: 40px; font-weight: 500; }
+.logo .sp { width: 58px; height: 58px; border-radius: 14px; background: #fff; color: var(--em8); font-size: 22px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.t-h { margin-top: 44px; font-size: 112px; line-height: .98; letter-spacing: -.04em; }
+.t-sub { margin: 30px 0 0; max-width: 980px; font-size: 33px; line-height: 1.4; color: var(--night-ink-2); }
+.t-course { margin-top: 52px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.t-course .cc { padding: 10px 18px; border-radius: 12px; background: var(--em3); color: var(--forest); font-family: var(--mono); font-size: 22px; font-weight: 500; }
+.t-course .cn { font-size: 28px; color: var(--night-ink); }
+.t-team { margin-top: 30px; display: flex; gap: 12px; flex-wrap: wrap; }
+.t-team span { padding: 10px 18px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .18); font-size: 22px; color: var(--night-ink); }
+.t-team small { font-family: var(--mono); font-size: 16px; color: var(--night-ink-3); margin-left: 8px; }
+.slipwrap { position: relative; height: 820px; border-radius: 34px; background: rgb(0 0 0 / .18); overflow: hidden; display: flex; align-items: flex-end; padding: 0 34px 34px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06); }
+.routeband { position: absolute; left: 0; right: 0; top: 0; height: 190px; }
+.rpin { position: absolute; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 7px var(--forest); }
+.slip { width: 100%; border-radius: 22px; background: var(--paper-card); color: var(--ink); box-shadow: 0 30px 60px rgb(0 0 0 / .35); transform: rotate(-1.2deg); }
+.slip-b { padding: 30px 32px; display: flex; flex-direction: column; gap: 22px; }
+.slip-top { display: flex; justify-content: space-between; font-size: 17px; color: var(--ink-3); }
+.slip-top span { display: flex; gap: 8px; align-items: center; }
+.slip h4 { margin: 0; font-family: var(--display); font-size: 36px; font-weight: 500; }
+.slip ul { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 20px; color: var(--ink-2); }
+.slip li { display: flex; gap: 10px; align-items: center; }
+.claimrow { display: flex; gap: 14px; align-items: center; padding: 14px; border-radius: 14px; background: var(--paper); }
+.claimrow .ci { width: 44px; height: 44px; border-radius: 50%; background: var(--em3); color: var(--forest); display: flex; align-items: center; justify-content: center; flex: none; }
+.claimrow b { display: block; font-size: 20px; font-weight: 600; }
+.claimrow small { font-size: 17px; color: var(--ink-2); }
+.stub { position: relative; padding: 24px 32px 28px; border-top: 2px dashed rgb(31 27 22 / .18); }
+.stub::before, .stub::after { content: ''; position: absolute; top: -14px; width: 28px; height: 28px; border-radius: 50%; background: #1b3e33; }
+.stub::before { left: -14px; } .stub::after { right: -14px; }
+.stub small { font-size: 16px; color: var(--ink-3); }
+.stub .keys { margin-top: 12px; }
+.stub .key { width: 42px; height: 52px; font-size: 24px; }
+.stub-r { display: flex; justify-content: space-between; align-items: flex-end; }
+.done-t { font-size: 18px; font-weight: 600; color: var(--em7); display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
+.mono-s { margin-top: 4px; text-align: right; font-family: var(--mono); font-size: 15px; color: var(--ink-3); }
+
+/* ---------- team ---------- */
+.team { margin-top: 70px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.member { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 56px 36px 48px; }
+.avatar { width: 168px; height: 168px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--display); font-size: 58px; font-weight: 500; letter-spacing: -.02em; }
+.member h3 { margin-top: 34px; font-size: 40px; }
+.member .sid { margin-top: 14px; padding: 8px 18px; border-radius: 10px; background: var(--paper); font-family: var(--mono); font-size: 24px; color: var(--ink-2); }
+.course-strip { margin-top: 44px; display: flex; align-items: center; justify-content: center; gap: 18px; font-size: 26px; color: var(--ink-2); }
+.course-strip .cc { padding: 8px 16px; border-radius: 10px; background: var(--forest); color: var(--em3); font-family: var(--mono); font-size: 22px; }
+
+/* ---------- agenda ---------- */
+.agenda { margin-top: 70px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 80px; }
+.ag { display: flex; gap: 34px; align-items: baseline; padding: 30px 0; border-top: 1px solid rgb(255 255 255 / .12); }
+.ag .n { font-family: var(--mono); font-size: 22px; color: var(--em3); }
+.ag h3 { font-size: 42px; letter-spacing: -.015em; }
+.ag p { margin: 6px 0 0; font-size: 23px; color: var(--night-ink-2); }
+
+/* ---------- problem ---------- */
+.prob { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; margin-top: 60px; }
+.story { display: flex; flex-direction: column; gap: 26px; }
+.vig { display: flex; gap: 26px; align-items: flex-start; padding: 32px; border-radius: 24px; background: #fff; border: 1px solid var(--line); }
+.vig .vi { width: 68px; height: 68px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; }
+.vig .lbl { font-family: var(--mono); font-size: 18px; color: var(--ink-3); }
+.vig p { margin: 6px 0 0; font-family: var(--display); font-size: 34px; line-height: 1.2; letter-spacing: -.01em; }
+.gap-line { padding: 26px 32px; border-radius: 24px; background: var(--forest); color: #fff; font-family: var(--display); font-size: 32px; line-height: 1.3; }
+.gap-line b { color: var(--em3); font-weight: 500; }
+.everyday { border-left: 1px solid var(--line-2); padding-left: 64px; }
+.everyday h3 { font-size: 36px; margin-bottom: 18px; }
+.ev-item { display: grid; grid-template-columns: 60px 1fr; gap: 0 20px; align-items: center; padding: 22px 0; border-top: 1px solid var(--line); }
+.ev-item .wi { width: 52px; height: 52px; border-radius: 14px; background: var(--paper-raised); color: var(--ink-2); display: flex; align-items: center; justify-content: center; }
+.ev-item p { margin: 0; font-size: 26px; color: var(--ink-2); line-height: 1.4; }
+.ev-item p b { color: var(--ink); font-weight: 600; }
+
+/* ---------- barriers ---------- */
+.barriers { margin-top: 60px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; }
+.barriers .card { padding: 32px 34px; }
+.barriers .card h3 { font-size: 32px; }
+.barriers .card p { font-size: 23px; }
+
+/* ---------- solution ---------- */
+.sol-h { margin: 30px 0 0; max-width: 1500px; font-family: var(--display); font-size: 52px; line-height: 1.15; letter-spacing: -.02em; color: var(--ink); }
+.sol-h b { font-weight: 500; color: var(--em7); }
+.pillars { margin-top: 64px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+.pillar { padding: 40px 38px; border-radius: 26px; background: #fff; border: 1px solid var(--line); }
+.pillar .big { font-family: var(--display); font-size: 58px; font-weight: 500; letter-spacing: -.03em; color: var(--em7); line-height: 1; }
+.pillar p { margin: 18px 0 0; font-size: 25px; line-height: 1.5; color: var(--ink-2); }
+.pillar ul { margin: 20px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.pillar li { display: flex; gap: 12px; font-size: 22px; color: var(--ink-2); }
+.pillar li svg { color: var(--em6); margin-top: 5px; }
+
+/* ---------- how it works ---------- */
+.how { margin-top: 54px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+.hw { position: relative; border-radius: 26px; background: #fff; border: 1px solid var(--line); padding: 10px; }
+.hw + .hw::before { content: ''; position: absolute; left: -24px; top: 130px; width: 24px; border-top: 3px dotted var(--em6); }
+.vg { height: 250px; border-radius: 18px; background: var(--paper); display: flex; align-items: center; justify-content: center; padding: 22px; }
+.hw-b { padding: 24px 22px 22px; }
+.hw-b .n { font-family: var(--mono); font-size: 18px; color: var(--ink-3); }
+.hw-b h3 { margin-top: 8px; font-size: 31px; line-height: 1.15; }
+.hw-b p { margin: 10px 0 0; font-size: 21px; line-height: 1.5; color: var(--ink-2); }
+.mini { width: 100%; display: flex; flex-direction: column; gap: 9px; }
+.mini .fld { padding: 11px 14px; border-radius: 10px; background: #fff; border: 1px solid var(--line); font-size: 18px; color: var(--ink-2); display: flex; gap: 8px; align-items: center; }
+.mini .fld b { color: var(--ink); font-weight: 600; }
+.mini .btn { align-self: flex-end; padding: 9px 16px; border-radius: 9px; background: var(--em7); color: #fff; font-size: 16px; font-weight: 600; }
+.mcard { width: 100%; padding: 16px; border-radius: 16px; background: #fff; border: 1px solid var(--line); box-shadow: 0 10px 24px -14px rgb(31 27 22 / .25); }
+.mcard .r { display: flex; gap: 12px; align-items: center; }
+.mcard .av { width: 48px; height: 48px; border-radius: 50%; background: var(--em1); color: var(--em8); font-family: var(--display); font-weight: 600; font-size: 18px; display: flex; align-items: center; justify-content: center; flex: none; }
+.mcard b { display: block; font-size: 19px; font-weight: 600; }
+.mcard .q { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; font-size: 17px; color: var(--ink-2); }
+.mcard .q span:last-child { font-weight: 600; color: var(--amber); }
+.unlock { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+.unlock .row { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 12px; background: #fff; border: 1px solid var(--line); font-size: 18px; color: var(--ink-2); }
+.unlock .row.lockd { color: var(--ink-3); text-decoration: line-through; text-decoration-color: rgb(31 27 22 / .3); }
+.unlock .row.open { border-color: var(--em6); color: var(--em8); font-weight: 600; background: var(--em05); }
+.codev { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.codev .key { width: 38px; height: 48px; font-size: 23px; }
+.codev .ok { display: flex; gap: 8px; align-items: center; font-size: 19px; font-weight: 600; color: var(--em7); }
+.counted { margin-top: 26px; display: flex; align-items: center; justify-content: center; gap: 16px; padding: 20px; border-radius: 20px; background: var(--forest); color: #fff; font-size: 26px; }
+.counted b { color: var(--em3); font-weight: 500; }
+
+/* ---------- roles ---------- */
+.roles { margin-top: 60px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+.role { display: flex; flex-direction: column; padding: 38px; min-height: 620px; }
+.role .rh { display: flex; align-items: center; gap: 18px; }
+.role .rh .ib { margin: 0; width: 68px; height: 68px; }
+.role h3 { font-size: 42px; }
+.role .rh small { display: block; font-size: 19px; color: var(--ink-3); margin-top: 4px; }
+.role ul { list-style: none; margin: 32px 0 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.role li { display: flex; gap: 14px; font-size: 24px; line-height: 1.4; color: var(--ink-2); }
+.role li svg { color: var(--em6); margin-top: 6px; }
+.role .goal { margin-top: auto; padding-top: 24px; border-top: 1px solid var(--line); font-size: 21px; color: var(--ink-3); }
+.role .goal b { color: var(--ink); font-weight: 600; }
+
+/* ---------- features ---------- */
+.feats { margin-top: 56px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+.feat { padding: 30px 30px 32px; border-radius: 24px; background: #fff; border: 1px solid var(--line); }
+.feat .ib { width: 56px; height: 56px; margin-bottom: 20px; }
+.feat h3 { font-size: 28px; line-height: 1.2; }
+.feat p { margin: 10px 0 0; font-size: 20.5px; line-height: 1.5; color: var(--ink-2); }
+
+/* ---------- trust ---------- */
+.trust { margin-top: 54px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 70px; }
+.tr { display: grid; grid-template-columns: 72px 1fr; gap: 0 24px; padding: 28px 0; border-top: 1px solid var(--line); }
+.tr .ib { margin: 0; width: 64px; height: 64px; }
+.tr h3 { font-size: 31px; }
+.tr p { margin: 6px 0 0; font-size: 23px; line-height: 1.45; color: var(--ink-2); }
+
+/* ---------- day timeline ---------- */
+.day { position: relative; margin-top: 90px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 22px; }
+.day::before { content: ''; position: absolute; left: 40px; right: 40px; top: 90px; border-top: 3px dotted var(--em6); }
+.dt { position: relative; }
+.dt .time { font-family: var(--mono); font-size: 22px; color: var(--ink-3); height: 48px; }
+.dt .dot { position: relative; z-index: 1; width: 84px; height: 84px; border-radius: 50%; background: #fff; border: 2px solid var(--em6); color: var(--em7); display: flex; align-items: center; justify-content: center; margin: 0 0 30px; }
+.dt.fin .dot { background: var(--em7); color: #fff; border-color: var(--em7); }
+.dt .who { margin-bottom: 12px; }
+.dt h3 { font-size: 28px; line-height: 1.2; }
+.dt p { margin: 10px 0 0; font-size: 20.5px; line-height: 1.5; color: var(--ink-2); }
+.day-note { margin-top: 64px; padding: 26px 32px; border-radius: 22px; background: var(--em05); border: 1px solid var(--em1); font-size: 26px; color: var(--em8); display: flex; gap: 16px; align-items: center; }
+
+/* ---------- architecture ---------- */
+.diagram { position: relative; }
+.diagram > svg.links { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.diagram > svg.links path { fill: none; stroke: #b9b0a2; stroke-width: 2.4; }
+.diagram > svg.links path.em { stroke: var(--em6); stroke-width: 3; }
+.diagram > svg.links path.dash { stroke-dasharray: 7 8; }
+.lnk-label { position: absolute; z-index: 3; transform: translate(-50%, -50%); padding: 4px 12px; border-radius: 9px; background: var(--paper); border: 1px solid var(--line); font-size: 17px; color: var(--ink-2); white-space: nowrap; }
+.lnk-label.em { color: var(--em8); border-color: var(--em1); background: var(--em05); }
+.arch { margin-top: 46px; height: 690px; display: grid; grid-template-columns: 330px 1fr 1fr 1fr; grid-template-rows: 150px 1fr 150px; gap: 40px 130px; }
+.box { position: relative; z-index: 2; border-radius: 24px; background: #fff; border: 1px solid var(--line); padding: 26px 28px; box-shadow: 0 1px 2px rgb(0 0 0 / .03); }
+.box h3 { font-size: 31px; display: flex; gap: 12px; align-items: center; }
+.box h3 svg { color: var(--em7); }
+.box p { margin: 10px 0 0; font-size: 21px; line-height: 1.45; color: var(--ink-2); }
+.box .tech { margin-top: 16px; display: inline-block; font-family: var(--mono); font-size: 16px; padding: 5px 12px; border-radius: 8px; background: var(--paper); color: var(--ink-3); }
+.box.users { background: var(--paper-raised); border: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+.box.users .u { display: flex; gap: 12px; align-items: center; font-size: 23px; font-weight: 500; }
+.box.users .u span { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.box.main { border: 2px solid var(--em6); }
+.box.db { background: var(--forest); color: #fff; border: 0; }
+.box.db h3 svg { color: var(--em3); }
+.box.db p { color: var(--night-ink-2); }
+.box.db .tech { background: rgb(255 255 255 / .1); color: var(--em3); }
+.box.sm { padding: 20px 24px; }
+.box.sm h3 { font-size: 25px; }
+.box.sm p { font-size: 18.5px; margin-top: 6px; }
+.cloud-note { margin-top: 18px; display: flex; gap: 12px; align-items: center; font-size: 21px; color: var(--ink-3); }
+.cloud-note svg { color: var(--em7); }
+
+/* ---------- tech ---------- */
+.tech-g { margin-top: 56px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+.tg { display: flex; flex-direction: column; padding: 32px; border-radius: 24px; background: #fff; border: 1px solid var(--line); }
+.tg .ib { margin-bottom: 18px; }
+.tg h3 { font-size: 32px; }
+.tg .what { margin: 8px 0 0; font-size: 21px; line-height: 1.45; color: var(--ink-2); min-height: 92px; }
+.tg ul { list-style: none; margin: 22px 0 0; padding: 22px 0 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; }
+.tg li b { display: block; font-size: 22px; font-weight: 600; }
+.tg li span { font-size: 18.5px; color: var(--ink-3); }
+
+/* ---------- process ---------- */
+.proc { margin-top: 64px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px; }
+.ps { position: relative; padding: 28px 24px; border-radius: 22px; background: #fff; border: 1px solid var(--line); min-height: 360px; }
+.ps .n { width: 46px; height: 46px; border-radius: 14px; background: var(--em7); color: #fff; font-family: var(--mono); font-size: 19px; display: flex; align-items: center; justify-content: center; margin-bottom: 22px; }
+.ps h3 { font-size: 27px; line-height: 1.2; }
+.ps p { margin: 10px 0 0; font-size: 19.5px; line-height: 1.5; color: var(--ink-2); }
+.ps + .ps::before { content: ''; position: absolute; left: -18px; top: 50px; width: 18px; border-top: 3px dotted var(--em6); }
+.teamwork { margin-top: 30px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.tw { display: flex; gap: 16px; align-items: center; padding: 20px 24px; border-radius: 18px; background: var(--paper-raised); font-size: 22px; color: var(--ink-2); }
+.tw svg { color: var(--em7); }
+.tw b { color: var(--ink); font-weight: 600; }
+
+/* ---------- challenges ---------- */
+.chal { margin-top: 54px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; }
+.ch { display: flex; flex-direction: column; border-radius: 26px; background: #fff; border: 1px solid var(--line); overflow: hidden; }
+.ch .prob-p { padding: 32px 34px 28px; }
+.ch .tagc { font-family: var(--mono); font-size: 16px; letter-spacing: .08em; text-transform: uppercase; color: var(--red); display: flex; gap: 8px; align-items: center; }
+.ch .tags { font-family: var(--mono); font-size: 16px; letter-spacing: .08em; text-transform: uppercase; color: var(--em7); display: flex; gap: 8px; align-items: center; }
+.ch h3 { margin-top: 14px; font-size: 32px; line-height: 1.18; }
+.ch .prob-p p { margin: 12px 0 0; font-size: 21.5px; line-height: 1.5; color: var(--ink-2); }
+.ch .sol-p { flex: 1; padding: 28px 34px 32px; background: var(--em05); border-top: 1px solid var(--em1); }
+.ch .sol-p p { margin: 12px 0 0; font-size: 22px; line-height: 1.5; color: var(--em8); }
+
+/* ---------- testing ---------- */
+.qual { margin-top: 56px; display: grid; grid-template-columns: 1fr 1.1fr; gap: 70px; align-items: center; }
+.bigtest .v { font-family: var(--display); font-size: 220px; font-weight: 500; line-height: .85; letter-spacing: -.05em; color: var(--em7); }
+.bigtest .l { margin-top: 24px; font-size: 36px; font-family: var(--display); }
+.bigtest p { margin: 16px 0 0; font-size: 24px; color: var(--ink-2); max-width: 640px; }
+.qlist { display: flex; flex-direction: column; gap: 16px; }
+.qi { display: grid; grid-template-columns: 60px 1fr; gap: 20px; align-items: center; padding: 22px 26px; border-radius: 20px; background: #fff; border: 1px solid var(--line); }
+.qi .ib { margin: 0; width: 56px; height: 56px; }
+.qi b { font-size: 25px; font-weight: 600; }
+.qi p { margin: 4px 0 0; font-size: 20.5px; color: var(--ink-2); line-height: 1.45; }
+
+/* ---------- demo ---------- */
+.demo { position: relative; z-index: 1; margin-top: 46px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 60px; }
+.dstep { display: grid; grid-template-columns: 64px 1fr; gap: 20px; padding: 22px 0; border-top: 1px solid rgb(255 255 255 / .12); }
+.dstep .n { width: 50px; height: 50px; border-radius: 14px; background: rgb(255 255 255 / .08); color: var(--em3); font-family: var(--mono); font-size: 20px; display: flex; align-items: center; justify-content: center; }
+.dstep b { font-size: 28px; font-weight: 500; color: #fff; }
+.dstep p { margin: 4px 0 0; font-size: 21px; color: var(--night-ink-2); }
+.acc-h { font-family: var(--mono); font-size: 17px; letter-spacing: .08em; text-transform: uppercase; color: var(--night-ink-3); margin-bottom: 8px; }
+.acc-t { width: 100%; border-collapse: collapse; font-size: 22px; }
+.acc-t td { padding: 16px 0; border-top: 1px solid rgb(255 255 255 / .12); color: var(--night-ink-2); }
+.acc-t td:first-child { color: #fff; font-weight: 500; width: 250px; }
+.acc-t td.mono { font-family: var(--mono); font-size: 18px; color: var(--em3); }
+.demo-btn { margin-top: 34px; display: inline-flex; align-items: center; gap: 12px; height: 66px; padding: 0 28px; border-radius: 14px; background: #fff; color: var(--forest); font-size: 23px; font-weight: 600; text-decoration: none; }
+
+/* ---------- benefits ---------- */
+.bens { margin-top: 56px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+.ben { padding: 38px; border-radius: 26px; background: #fff; border: 1px solid var(--line); }
+.ben .rh { display: flex; align-items: center; gap: 16px; }
+.ben .rh .ib { margin: 0; }
+.ben h3 { font-size: 36px; }
+.ben ul { list-style: none; margin: 28px 0 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.ben li { display: flex; gap: 14px; font-size: 24px; line-height: 1.4; color: var(--ink-2); }
+.ben li svg { color: var(--em6); margin-top: 6px; }
+.sdg { margin-top: 36px; display: flex; gap: 16px; align-items: center; justify-content: center; font-size: 24px; color: var(--ink-2); }
+
+/* ---------- future ---------- */
+.fut { margin-top: 56px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 26px; }
+.fut .card { display: grid; grid-template-columns: 72px 1fr; gap: 0 26px; padding: 34px 36px; }
+.fut .card .ib { margin: 0; width: 64px; height: 64px; }
+.fut .card h3 { font-size: 32px; }
+.fut .card p { font-size: 23px; margin-top: 8px; }
+
+/* ---------- closing ---------- */
+.end { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; justify-content: center; }
+.end h2 { margin-top: 40px; font-size: 150px; line-height: .95; letter-spacing: -.045em; }
+.end h2 em { font-style: normal; color: var(--em3); }
+.end p { margin: 30px 0 0; font-size: 34px; color: var(--night-ink-2); max-width: 1200px; }
+.end .names { margin-top: 64px; display: flex; gap: 16px; flex-wrap: wrap; }
+.end .names span { padding: 14px 24px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .18); font-size: 24px; color: var(--night-ink); }
+.end .names small { font-family: var(--mono); font-size: 17px; color: var(--night-ink-3); margin-left: 10px; }
+.end .course { margin-top: 26px; font-family: var(--mono); font-size: 20px; color: var(--night-ink-3); }
+
+/* ---------- overview ---------- */
+body.overview .slide { opacity: 1; visibility: visible; cursor: pointer; transition: transform .5s var(--ease), box-shadow .2s; }
+body.overview .slide .in { animation: none !important; opacity: 1; }
+body.overview .slide:hover { box-shadow: 0 0 0 14px var(--em3); }
+body.overview .slide.active { box-shadow: 0 0 0 14px #fff; }
+
+/* ---------- UI outside the stage ---------- */
+#progress { position: fixed; left: 0; top: 0; height: 4px; background: var(--em3); z-index: 10; transition: width .4s var(--ease); }
+#ui { position: fixed; right: 18px; bottom: 18px; z-index: 10; display: flex; gap: 6px; align-items: center; padding: 6px; border-radius: 14px; background: rgb(20 19 17 / .8); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #fff; font: 500 14px system-ui, sans-serif; transition: opacity .3s; }
+body.idle #ui { opacity: 0; }
+#ui button { height: 36px; min-width: 36px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: #fff; font: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+#ui button:hover { background: rgb(255 255 255 / .12); }
+#ui button:focus-visible { outline: 2px solid var(--em3); }
+#ui .count { font-family: var(--mono); font-size: 13px; color: #d6d3d1; padding: 0 8px; }
+#notes { position: fixed; left: 18px; right: 18px; bottom: 74px; z-index: 11; max-height: 34vh; overflow: auto; padding: 22px 26px; border-radius: 16px; background: rgb(20 19 17 / .94); color: #e7e5e4; font: 18px/1.55 system-ui, sans-serif; display: none; box-shadow: 0 10px 40px rgb(0 0 0 / .4); }
+#notes b { display: block; margin-bottom: 6px; font: 600 12px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--em3); }
+body.show-notes #notes { display: block; }
+.notes { display: none; }
+
+/* ---------- print: one slide per page ---------- */
+@page { size: 1920px 1080px; margin: 0; }
+@media print {
+  html, body { height: auto; overflow: visible; background: #fff; }
+  #stage { position: static; transform: none !important; width: 1920px; height: auto; }
+  .slide { position: relative !important; opacity: 1 !important; visibility: visible !important; transform: none !important; break-after: page; page-break-after: always; -webkit-print-color-adjust: exact; print-color-adjust: exact; box-shadow: none !important; }
+  .slide .in { animation: none !important; opacity: 1 !important; transform: none !important; }
+  #ui, #notes, #progress { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) { .slide.active .in { animation-duration: .01ms; } }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="stage">
+
+<!-- ============================== TITLE ============================== -->
+<section class="slide dark" data-title="Title">
+  <svg class="roads" viewBox="0 0 400 560" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+    <g stroke="currentColor" stroke-linecap="round" opacity=".06"><path d="M-20 70 L420 40" stroke-width="16"/><path d="M-20 250 C 110 230, 250 290, 420 250" stroke-width="20"/><path d="M90 -20 L130 580" stroke-width="14"/><path d="M310 -20 C 290 160, 340 330, 300 580" stroke-width="16"/></g>
+    <g stroke="currentColor" stroke-linecap="round" opacity=".04"><path d="M-20 160 L420 175" stroke-width="7"/><path d="M210 -20 L190 580" stroke-width="7"/><path d="M-20 400 L420 380" stroke-width="9"/><path d="M-20 500 L420 520" stroke-width="6"/></g>
+  </svg>
+  <div class="t-wrap">
+    <div>
+      <div class="logo in"><span class="sp">SP</span>Shareplat</div>
+      <h1 class="t-h in">Surplus food,<br>shared safely.</h1>
+      <p class="t-sub in">A web platform that connects people with extra food to verified organizations that feed people in need.</p>
+      <div class="t-course in"><span class="cc" data-deck="code"></span><span class="cn" data-deck="course"></span></div>
+      <div class="t-team in" data-deck-team></div>
+    </div>
+    <div class="slipwrap in" aria-hidden="true">
+      <div class="routeband"><svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" style="width:100%;height:100%"><path d="M18 40 C 30 85, 48 20, 60 55 S 76 70, 82 38" stroke="#6ee7b7" stroke-opacity=".8" stroke-width="3" stroke-dasharray="1 9" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+        <span class="rpin" style="left:18%;top:40%;background:var(--em3);color:var(--forest)"><i data-i="handHeart" data-s="24"></i></span>
+        <span class="rpin" style="left:82%;top:38%;background:#fff;color:#292524"><i data-i="store" data-s="24"></i></span></div>
+      <div class="slip">
+        <div class="slip-b">
+          <div class="slip-top"><span>New listing</span><span><i data-i="shieldCheck" data-s="18"></i>Safety confirmed</span></div>
+          <div><h4>Chicken biryani</h4><ul><li><i data-i="mapPin" data-s="20"></i>40 portions · Dhanmondi</li><li><i data-i="clock" data-s="20"></i>Pickup today, 6–8 PM</li></ul></div>
+          <div class="claimrow"><span class="ci"><i data-i="handHeart" data-s="22"></i></span><div><b>Claim accepted</b><small>Asha Shelter Home · 25 portions</small></div></div>
+        </div>
+        <div class="stub"><small>Handover code</small>
+          <div class="stub-r"><div class="keys"><span class="key">4</span><span class="key">8</span><span class="key">2</span><span class="key">9</span><span class="key">1</span><span class="key">3</span></div>
+            <div><div class="done-t"><i data-i="checkCircle" data-s="20"></i>Handover complete</div><div class="mono-s">+25 meals counted</div></div></div></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Good morning everyone. We are presenting Shareplat, our project for CSE-474, Web Database Programming Lab. In one sentence: Shareplat helps restaurants and households that have extra food give it to verified organizations nearby, safely and quickly. The card on the right shows the whole idea: a food listing, a shelter that claimed part of it, and a code that confirms the pickup.</aside>
+</section>
+
+<!-- ============================== TEAM ============================== -->
+<section class="slide" data-title="Team">
+  <div class="eyebrow in"><b>Team</b></div>
+  <h2 class="title in">Meet the team</h2>
+  <div class="team" data-deck-members></div>
+  <div class="course-strip in"><span class="cc" data-deck="code"></span><span data-deck="course"></span></div>
+  <aside class="notes">Introduce each team member by name. All three of us worked on Shareplat together for this course.</aside>
+</section>
+
+<!-- ============================== AGENDA ============================== -->
+<section class="slide night" data-title="Agenda">
+  <div class="eyebrow in"><b>Agenda</b></div>
+  <h2 class="title in">What we'll talk about</h2>
+  <div class="agenda">
+    <div class="ag in"><span class="n">01</span><div><h3>The problem</h3><p>Good food wasted, people going hungry</p></div></div>
+    <div class="ag in"><span class="n">04</span><div><h3>How we built it</h3><p>Architecture, tools and our process</p></div></div>
+    <div class="ag in"><span class="n">02</span><div><h3>Our solution</h3><p>What Shareplat is and how it works</p></div></div>
+    <div class="ag in"><span class="n">05</span><div><h3>Challenges</h3><p>What was hard, and how we solved it</p></div></div>
+    <div class="ag in"><span class="n">03</span><div><h3>Features &amp; trust</h3><p>What each user can do, and how we keep it safe</p></div></div>
+    <div class="ag in"><span class="n">06</span><div><h3>Demo &amp; the future</h3><p>A live walkthrough, impact and next steps</p></div></div>
+  </div>
+  <aside class="notes">Here is the plan. We start with the problem, then show how Shareplat solves it, how we built it, the challenges we faced, and finish with a live demo and our plans for the future.</aside>
+</section>
+
+<!-- ============================== PROBLEM ============================== -->
+<section class="slide" data-title="The problem">
+  <div class="eyebrow in"><b>01</b> The problem</div>
+  <h2 class="title in">Good food is thrown away, while people nearby go hungry</h2>
+  <div class="prob">
+    <div class="story">
+      <div class="vig in"><span class="vi" style="background:#fff7ed;color:#c2410c"><i data-i="store" data-s="32"></i></span><div><div class="lbl">5:00 PM · a restaurant in Dhanmondi</div><p>40 portions of biryani are left over after lunch.</p></div></div>
+      <div class="vig in"><span class="vi" style="background:var(--em05);color:var(--em7)"><i data-i="handHeart" data-s="32"></i></span><div><div class="lbl">2 km away · a shelter in Mohammadpur</div><p>Staff are trying to stretch dinner for 80 people.</p></div></div>
+      <div class="gap-line in">The food and the people are close. <b>But nobody connects them in time.</b></div>
+    </div>
+    <div class="everyday in">
+      <h3>It happens every day</h3>
+      <div class="ev-item"><span class="wi"><i data-i="store" data-s="26"></i></span><p><b>Restaurants and caterers</b> throw away meals they couldn't sell.</p></div>
+      <div class="ev-item"><span class="wi"><i data-i="party" data-s="26"></i></span><p><b>Weddings and events</b> end with trays of untouched food.</p></div>
+      <div class="ev-item"><span class="wi"><i data-i="home" data-s="26"></i></span><p><b>Households</b> cook more than they can eat.</p></div>
+      <div class="ev-item"><span class="wi"><i data-i="users" data-s="26"></i></span><p><b>Shelters, orphanages and community kitchens</b> work on tight budgets.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Start with the story on the left. A restaurant has 40 portions of leftover biryani. Two kilometres away, a shelter is struggling to feed 80 people. They're close to each other, but there's no simple way for them to find each other before the food spoils. And this isn't rare: it happens every day with restaurants, events and households.</aside>
+</section>
+
+<!-- ============================== BARRIERS ============================== -->
+<section class="slide" data-title="Why food doesn't reach people">
+  <div class="eyebrow in"><b>01</b> The problem</div>
+  <h2 class="title in">Why the food doesn't reach them today</h2>
+  <div class="barriers">
+    <div class="card in"><span class="ib red"><i data-i="unlink" data-s="30"></i></span><h3>No connection</h3><p>Donors don't know who needs food. Organizations don't know who has it.</p></div>
+    <div class="card in"><span class="ib red"><i data-i="clock" data-s="30"></i></span><h3>No time</h3><p>Cooked food is only safe for a few hours. Phone calls and social media posts are too slow.</p></div>
+    <div class="card in"><span class="ib red"><i data-i="help" data-s="30"></i></span><h3>No trust</h3><p>Is the food safe to eat? Is the organization asking for it real?</p></div>
+    <div class="card in"><span class="ib red"><i data-i="eye" data-s="30"></i></span><h3>No privacy</h3><p>Donors don't want to share their home or shop address with strangers.</p></div>
+    <div class="card in"><span class="ib red"><i data-i="userX" data-s="30"></i></span><h3>No accountability</h3><p>Nobody confirms the food reached the right people.</p></div>
+    <div class="card in"><span class="ib red"><i data-i="chart" data-s="30"></i></span><h3>No record</h3><p>There's no way to see how many meals were saved or how much good was done.</p></div>
+  </div>
+  <aside class="notes">Looking at both sides, donors and organizations, we found six barriers: no connection, no time, no trust, no privacy, no accountability and no record. Each one became a requirement for our solution, and you'll see a feature that answers every one of them.</aside>
+</section>
+
+<!-- ============================== SOLUTION ============================== -->
+<section class="slide" data-title="Our solution">
+  <div class="eyebrow in"><b>02</b> Our solution</div>
+  <h2 class="title in">Shareplat</h2>
+  <p class="sol-h in">A website where donors post extra food in a few clicks, and <b>verified organizations nearby</b> claim it and collect it before it spoils.</p>
+  <div class="pillars">
+    <div class="pillar in"><div class="big">Connect</div><p>Bring donors and organizations together, fast.</p>
+      <ul><li><i data-i="check" data-s="20" data-w="2.4"></i>Find food nearby on a map</li><li><i data-i="check" data-s="20" data-w="2.4"></i>Instant alerts when new food is posted</li><li><i data-i="check" data-s="20" data-w="2.4"></i>Chat to arrange the pickup</li></ul></div>
+    <div class="pillar in"><div class="big">Trust</div><p>Make sure food is safe and reaches the right people.</p>
+      <ul><li><i data-i="check" data-s="20" data-w="2.4"></i>Only verified organizations can claim</li><li><i data-i="check" data-s="20" data-w="2.4"></i>Address stays private until accepted</li><li><i data-i="check" data-s="20" data-w="2.4"></i>A one-time code confirms each pickup</li></ul></div>
+    <div class="pillar in"><div class="big">Track</div><p>Show the good that's being done.</p>
+      <ul><li><i data-i="check" data-s="20" data-w="2.4"></i>Every meal and kilogram counted</li><li><i data-i="check" data-s="20" data-w="2.4"></i>Personal impact dashboards</li><li><i data-i="check" data-s="20" data-w="2.4"></i>Live totals on the home page</li></ul></div>
+  </div>
+  <aside class="notes">Our answer is Shareplat. It does three things: connect, trust and track. Connect answers "no connection" and "no time". Trust answers "no trust", "no privacy" and "no accountability". Track answers "no record".</aside>
+</section>
+
+<!-- ============================== HOW IT WORKS ============================== -->
+<section class="slide" data-title="How it works">
+  <div class="eyebrow in"><b>02</b> Our solution</div>
+  <h2 class="title in">How it works, in four steps</h2>
+  <div class="how">
+    <div class="hw in">
+      <div class="vg"><div class="mini"><div class="fld"><b>Chicken biryani</b></div><div class="fld"><i data-i="package" data-s="18"></i>40 portions</div><div class="fld"><i data-i="clock" data-s="18"></i>Pickup today, 6–8 PM</div><span class="btn">Publish</span></div></div>
+      <div class="hw-b"><span class="n">01</span><h3>A donor posts food</h3><p>What it is, how much, when it expires, and when it can be picked up.</p></div>
+    </div>
+    <div class="hw in">
+      <div class="vg"><div class="mcard"><div class="r"><span class="av">AS</span><div><b>Asha Shelter Home</b><span class="vb"><i data-i="badgeCheck" data-s="16"></i>Verified</span></div></div><div class="q"><span>Wants</span><span>25 of 40 portions</span></div></div></div>
+      <div class="hw-b"><span class="n">02</span><h3>A nearby NGO claims it</h3><p>Verified organizations find it on the map and claim all of it or just what they need.</p></div>
+    </div>
+    <div class="hw in">
+      <div class="vg"><div class="unlock"><div class="row lockd"><i data-i="lock" data-s="18"></i>Address hidden</div><div class="row open"><i data-i="unlock" data-s="18"></i>House 12, Road 27</div></div></div>
+      <div class="hw-b"><span class="n">03</span><h3>The donor accepts</h3><p>Only then is the pickup address shared, and only with that organization.</p></div>
+    </div>
+    <div class="hw in">
+      <div class="vg"><div class="codev"><div class="keys"><span class="key">4</span><span class="key">8</span><span class="key">2</span><span class="key">9</span><span class="key">1</span><span class="key">3</span></div><div class="ok"><i data-i="checkCircle" data-s="20"></i>Handover complete</div></div></div>
+      <div class="hw-b"><span class="n">04</span><h3>Pickup is confirmed</h3><p>The collector shows a one-time code; the donor enters it to confirm.</p></div>
+    </div>
+  </div>
+  <div class="counted in"><i data-i="chart" data-s="26"></i>Then the meals and kilograms saved are <b>counted automatically</b> for everyone to see.</div>
+  <aside class="notes">Walk through the four steps using the pictures. One: the donor posts the food. Two: a verified shelter nearby claims 25 of the 40 portions. Three: the donor accepts, and only now does the shelter see the address. Four: at pickup, the shelter shows a six-digit code and the donor types it in. That confirms the food went to the right people, and the meals are counted.</aside>
+</section>
+
+<!-- ============================== ROLES ============================== -->
+<section class="slide" data-title="Who uses it">
+  <div class="eyebrow in"><b>02</b> Our solution</div>
+  <h2 class="title in">Three kinds of users</h2>
+  <div class="roles">
+    <div class="card role in">
+      <div class="rh"><span class="ib"><i data-i="store" data-s="32"></i></span><div><h3>Donors</h3><small>restaurants · caterers · shops · households</small></div></div>
+      <ul>
+        <li><i data-i="check" data-s="20" data-w="2.4"></i>Post extra food with photos</li>
+        <li><i data-i="check" data-s="20" data-w="2.4"></i>Accept or decline requests</li>
+        <li><i data-i="check" data-s="20" data-w="2.4"></i>Confirm each pickup with a code</li>
+        <li><i data-i="check" data-s="20" data-w="2.4"></i>See how many meals they've shared</li>
+      </ul>
+      <div class="goal">Their goal: <b>less waste, with no hassle</b></div>
+    </div>
+    <div class="card role in">
+      <div class="rh"><span class="ib amber"><i data-i="handHeart" data-s="32"></i></span><div><h3>Organizations</h3><small>NGOs · shelters · orphanages · kitchens</small></div></div>
+      <ul>
+        <li><i data-i="check" data-s="20" data-w="2.4"></i>Register and get verified</li>
+        <li><i data-i="check" data-s="20" data-w="2.4"></i>Find food nearby on a map</li>
+        <li><i data-i="check" data-s="20" data-w="2.4"></i>Claim just what they need</li>
+        <li><i data-i="check" data-s="20" data-w="2.4"></i>Chat with the donor and collect</li>
+      </ul>
+      <div class="goal">Their goal: <b>reliable food for the people they serve</b></div>
+    </div>
+    <div class="card role in">
+      <div class="rh"><span class="ib ink"><i data-i="shieldCheck" data-s="32"></i></span><div><h3>Administrators</h3><small>the Shareplat team</small></div></div>
+      <ul>
+        <li><i data-i="check" data-s="20" data-w="2.4"></i>Check organizations' documents</li>
+        <li><i data-i="check" data-s="20" data-w="2.4"></i>Handle reports and remove bad posts</li>
+        <li><i data-i="check" data-s="20" data-w="2.4"></i>Manage food categories and areas</li>
+        <li><i data-i="check" data-s="20" data-w="2.4"></i>Watch the platform's overall impact</li>
+      </ul>
+      <div class="goal">Their goal: <b>keep the platform safe and fair</b></div>
+    </div>
+  </div>
+  <aside class="notes">Shareplat has three kinds of users, and each one sees a different dashboard. Donors give food, organizations receive it, and administrators keep everything safe. Each has a clear goal, shown at the bottom of the card.</aside>
+</section>
+
+<!-- ============================== A DAY ============================== -->
+<section class="slide" data-title="A day with Shareplat">
+  <div class="eyebrow in"><b>02</b> Our solution</div>
+  <h2 class="title in">From leftover to dinner, in about 90 minutes</h2>
+  <div class="day">
+    <div class="dt in"><div class="time">5:00 PM</div><div class="dot"><i data-i="plus" data-s="34" data-w="2"></i></div><div class="who"><span class="pill em">Donor</span></div><h3>Food posted</h3><p>The restaurant lists 40 portions of biryani.</p></div>
+    <div class="dt in"><div class="time">5:01 PM</div><div class="dot"><i data-i="bell" data-s="32"></i></div><div class="who"><span class="pill amber">Shelter</span></div><h3>Alert received</h3><p>A nearby shelter gets a notification.</p></div>
+    <div class="dt in"><div class="time">5:05 PM</div><div class="dot"><i data-i="handHeart" data-s="32"></i></div><div class="who"><span class="pill amber">Shelter</span></div><h3>Food claimed</h3><p>They ask for 25 portions and leave a note.</p></div>
+    <div class="dt in"><div class="time">5:12 PM</div><div class="dot"><i data-i="check" data-s="34" data-w="2.2"></i></div><div class="who"><span class="pill em">Donor</span></div><h3>Claim accepted</h3><p>The address is shared; they chat about pickup.</p></div>
+    <div class="dt in"><div class="time">6:30 PM</div><div class="dot"><i data-i="keyRound" data-s="32"></i></div><div class="who"><span class="pill dark">Both</span></div><h3>Pickup</h3><p>The code is shown, entered and confirmed.</p></div>
+    <div class="dt fin in"><div class="time">6:31 PM</div><div class="dot"><i data-i="heart" data-s="32"></i></div><div class="who"><span class="pill em">Everyone</span></div><h3>25 meals counted</h3><p>Both rate each other; impact is updated.</p></div>
+  </div>
+  <div class="day-note in"><i data-i="leaf" data-s="28"></i>The remaining 15 portions stay available for another organization to claim.</div>
+  <aside class="notes">This is the same story as a timeline. From the moment the restaurant posts the food to the moment it's picked up takes about an hour and a half. Note the last point: the shelter only took 25 portions, so the other 15 stay open for someone else.</aside>
+</section>
+
+<!-- ============================== FEATURES ============================== -->
+<section class="slide" data-title="Key features">
+  <div class="eyebrow in"><b>03</b> Features &amp; trust</div>
+  <h2 class="title in">Key features</h2>
+  <div class="feats">
+    <div class="feat in"><span class="ib"><i data-i="plus" data-s="28" data-w="2"></i></span><h3>Post in 3 steps</h3><p>Food details, safety and timing, pickup place. Photos included.</p></div>
+    <div class="feat in"><span class="ib"><i data-i="map" data-s="28"></i></span><h3>Map &amp; filters</h3><p>Find food by distance, category, halal or vegetarian, and expiry.</p></div>
+    <div class="feat in"><span class="ib"><i data-i="pie" data-s="28"></i></span><h3>Partial claims</h3><p>Take only what you need; the rest stays available for others.</p></div>
+    <div class="feat in"><span class="ib"><i data-i="message" data-s="28"></i></span><h3>Pickup chat</h3><p>Donor and organization agree on time and details in real time.</p></div>
+    <div class="feat in"><span class="ib"><i data-i="keyRound" data-s="28"></i></span><h3>Handover code</h3><p>A one-time 6-digit code proves the right people collected the food.</p></div>
+    <div class="feat in"><span class="ib"><i data-i="bell" data-s="28"></i></span><h3>Alerts &amp; reminders</h3><p>Saved searches, new-claim alerts and a reminder 1 hour before pickup.</p></div>
+    <div class="feat in"><span class="ib"><i data-i="chart" data-s="28"></i></span><h3>Impact dashboard</h3><p>Meals and kilograms saved, with a downloadable donation summary.</p></div>
+    <div class="feat in"><span class="ib"><i data-i="languages" data-s="28"></i></span><h3>English &amp; বাংলা</h3><p>Every screen and message in both languages, switched in one tap.</p></div>
+  </div>
+  <aside class="notes">Eight features that make the experience work. Highlight partial claims, which is unusual: an organization doesn't have to take everything, so one donation can feed several groups. And the full Bangla support, which matters for donors and staff who prefer Bangla.</aside>
+</section>
+
+<!-- ============================== TRUST & SAFETY ============================== -->
+<section class="slide" data-title="Trust & safety">
+  <div class="eyebrow in"><b>03</b> Features &amp; trust</div>
+  <h2 class="title in">Built for trust and safety</h2>
+  <div class="trust">
+    <div class="tr in"><span class="ib"><i data-i="badgeCheck" data-s="30"></i></span><div><h3>Verified organizations only</h3><p>Every organization uploads its registration documents. Our admins review them before it can claim any food.</p></div></div>
+    <div class="tr in"><span class="ib"><i data-i="shieldCheck" data-s="30"></i></span><div><h3>Food safety confirmed</h3><p>Donors confirm the food is safe and fresh every time they post, and list any allergens.</p></div></div>
+    <div class="tr in"><span class="ib"><i data-i="lock" data-s="30"></i></span><div><h3>Addresses kept private</h3><p>Others only see the general area until the donor accepts a claim.</p></div></div>
+    <div class="tr in"><span class="ib"><i data-i="keyRound" data-s="30"></i></span><div><h3>One-time handover codes</h3><p>Food is released only to the organization that claimed it. Wrong guesses are limited.</p></div></div>
+    <div class="tr in"><span class="ib"><i data-i="star" data-s="30"></i></span><div><h3>Ratings and reports</h3><p>Both sides rate each pickup. Anyone can report a problem, with photos, for admins to review.</p></div></div>
+    <div class="tr in"><span class="ib"><i data-i="history" data-s="30"></i></span><div><h3>A permanent record</h3><p>Every admin decision is logged and can't be changed afterwards.</p></div></div>
+  </div>
+  <aside class="notes">Trust is what makes people willing to use a platform like this, so we built safety into every step. Organizations are checked before they can claim. Donors confirm safety. Addresses stay private. The code makes sure the right people collect the food. Ratings and reports catch bad behaviour, and every admin action is permanently recorded.</aside>
+</section>
+
+<!-- ============================== ARCHITECTURE ============================== -->
+<section class="slide" data-title="Architecture">
+  <div class="eyebrow in"><b>04</b> How we built it</div>
+  <h2 class="title in">How the system fits together</h2>
+  <div class="diagram arch in" id="d-arch">
+    <svg class="links"></svg>
+    <div></div>
+    <div class="box sm" id="a-auth"><h3><i data-i="keyRound" data-s="24"></i>Login service</h3><p>Accounts, sign-in, email codes</p></div>
+    <div class="box sm" id="a-files"><h3><i data-i="image" data-s="24"></i>File storage</h3><p>Food photos and documents</p></div>
+    <div class="box sm" id="a-mail"><h3><i data-i="mail" data-s="24"></i>Notifications</h3><p>In-app alerts and emails</p></div>
+    <div class="box users" id="a-users">
+      <div class="u"><span style="background:var(--em05);color:var(--em7)"><i data-i="store" data-s="22"></i></span>Donors</div>
+      <div class="u"><span style="background:var(--amber-50);color:var(--amber)"><i data-i="handHeart" data-s="22"></i></span>Organizations</div>
+      <div class="u"><span style="background:#fff;color:var(--ink)"><i data-i="shieldCheck" data-s="22"></i></span>Admins</div>
+      <p style="margin:6px 0 0;font-size:18px;color:var(--ink-3)">on phone or computer</p>
+    </div>
+    <div class="box" id="a-web"><h3><i data-i="monitor" data-s="28"></i>Website</h3><p>What users see and click: pages, forms, maps and dashboards.</p><span class="tech">Next.js · React</span></div>
+    <div class="box main" id="a-api"><h3><i data-i="server" data-s="28"></i>Server</h3><p>The brain: checks every request, applies the rules and sends notifications.</p><span class="tech">NestJS</span></div>
+    <div class="box db" id="a-db"><h3><i data-i="database" data-s="28"></i>Database</h3><p>Safely stores users, food listings, claims and impact records.</p><span class="tech">PostgreSQL · Supabase</span></div>
+    <div></div>
+    <div></div>
+    <div class="box sm" id="a-live"><h3><i data-i="zap" data-s="24"></i>Live updates</h3><p>New claims and messages appear instantly</p></div>
+    <div></div>
+  </div>
+  <div class="cloud-note in"><i data-i="cloud" data-s="26"></i>Runs on the Amazon (AWS) cloud with a secure HTTPS connection.</div>
+  <aside class="notes">This is the one technical slide. Users open the website on a phone or computer. The website sends every action to our server, which is the brain of the system: it checks the request, applies the rules, and reads or saves data in the database. Around it are helper services: a login service, file storage for photos and documents, notifications, and live updates so new claims and messages appear instantly. It all runs on the Amazon cloud with a secure HTTPS connection.</aside>
+</section>
+
+<!-- ============================== TECHNOLOGY ============================== -->
+<section class="slide" data-title="Technology">
+  <div class="eyebrow in"><b>04</b> How we built it</div>
+  <h2 class="title in">Technology we used</h2>
+  <div class="tech-g">
+    <div class="tg in"><span class="ib"><i data-i="monitor" data-s="28"></i></span><h3>Website</h3><p class="what">The pages people use, fast on phones and computers.</p>
+      <ul><li><b>Next.js &amp; React</b><span>modern web framework</span></li><li><b>Tailwind CSS</b><span>design and layout</span></li><li><b>TypeScript</b><span>safer code</span></li></ul></div>
+    <div class="tg in"><span class="ib"><i data-i="server" data-s="28"></i></span><h3>Server</h3><p class="what">Applies the rules and keeps everything consistent.</p>
+      <ul><li><b>NestJS</b><span>structured server framework</span></li><li><b>Node.js &amp; Bun</b><span>runs our code</span></li><li><b>Zod</b><span>checks every form input</span></li></ul></div>
+    <div class="tg in"><span class="ib"><i data-i="database" data-s="28"></i></span><h3>Data</h3><p class="what">Stores everything and protects who can see what.</p>
+      <ul><li><b>PostgreSQL</b><span>the main database</span></li><li><b>PostGIS</b><span>maps and distances</span></li><li><b>Supabase</b><span>login, files, live updates</span></li></ul></div>
+    <div class="tg in"><span class="ib"><i data-i="cloud" data-s="28"></i></span><h3>Hosting</h3><p class="what">Puts the project online, securely and automatically.</p>
+      <ul><li><b>AWS (Amazon cloud)</b><span>our server</span></li><li><b>Docker</b><span>packages the app</span></li><li><b>GitHub Actions</b><span>automatic deployment</span></li></ul></div>
+  </div>
+  <aside class="notes">A quick look at the tools, grouped by what they do for us rather than by name. You don't need to remember them; the key point is that we used modern, widely used tools for each part: the website, the server, the data, and hosting.</aside>
+</section>
+
+<!-- ============================== PROCESS ============================== -->
+<section class="slide" data-title="Our process">
+  <div class="eyebrow in"><b>04</b> How we built it</div>
+  <h2 class="title in">How we worked</h2>
+  <div class="proc">
+    <div class="ps in"><span class="n">1</span><h3>Research</h3><p>Understood the problem and wrote down what users need.</p></div>
+    <div class="ps in"><span class="n">2</span><h3>Plan</h3><p>Split the project into 11 feature areas, each with a written plan.</p></div>
+    <div class="ps in"><span class="n">3</span><h3>Design</h3><p>Sketched screens, user flows and how data is stored.</p></div>
+    <div class="ps in"><span class="n">4</span><h3>Build</h3><p>Developed the website and server feature by feature.</p></div>
+    <div class="ps in"><span class="n">5</span><h3>Test</h3><p>Wrote automatic tests and tried every flow with test accounts.</p></div>
+    <div class="ps in"><span class="n">6</span><h3>Launch</h3><p>Set up automatic, secure releases to the cloud.</p></div>
+  </div>
+  <div class="teamwork">
+    <div class="tw in"><i data-i="git" data-s="28"></i><span><b>GitHub</b> for shared code and reviews</span></div>
+    <div class="tw in"><i data-i="file" data-s="28"></i><span><b>58 requirements</b> tracked across the plans</span></div>
+    <div class="tw in"><i data-i="checkCircle" data-s="28"></i><span><b>Automatic checks</b> before every change</span></div>
+  </div>
+  <aside class="notes">We followed a simple process. First research, then a written plan for each of the 11 feature areas, such as accounts, food listings, claiming and handover. Then design, build, test and launch. We used GitHub to share code and review each other's work, and every change was checked automatically before it was saved.</aside>
+</section>
+
+<!-- ============================== CHALLENGES 1 ============================== -->
+<section class="slide" data-title="Challenges (1)">
+  <div class="eyebrow in"><b>05</b> Challenges</div>
+  <h2 class="title in">Development challenges, and how we solved them</h2>
+  <div class="chal">
+    <div class="ch in">
+      <div class="prob-p"><div class="tagc"><i data-i="alert" data-s="18"></i>Challenge</div><h3>Two claims at the same moment</h3><p>Two shelters press "claim" on the last portions at the same second. Who gets the food?</p></div>
+      <div class="sol-p"><div class="tags"><i data-i="check" data-s="18" data-w="2.4"></i>Our solution</div><p>The system handles requests for the same food one at a time, so food is never promised twice.</p></div>
+    </div>
+    <div class="ch in">
+      <div class="prob-p"><div class="tagc"><i data-i="alert" data-s="18"></i>Challenge</div><h3>"Nearby" without revealing addresses</h3><p>Organizations need distance to decide, but donors don't want their address public.</p></div>
+      <div class="sol-p"><div class="tags"><i data-i="check" data-s="18" data-w="2.4"></i>Our solution</div><p>We show an approximate spot (within about 500 m). The exact address unlocks only after the donor accepts.</p></div>
+    </div>
+    <div class="ch in">
+      <div class="prob-p"><div class="tagc"><i data-i="alert" data-s="18"></i>Challenge</div><h3>Food going to the wrong people</h3><p>How does the donor know the person at the door is really from that shelter?</p></div>
+      <div class="sol-p"><div class="tags"><i data-i="check" data-s="18" data-w="2.4"></i>Our solution</div><p>A one-time code only the claiming organization can see. It works once, with a limited number of tries.</p></div>
+    </div>
+  </div>
+  <aside class="notes">These were the hardest problems. The first one sounds small but is serious: if two shelters claim the last portions at the same second, a naive system could promise the same food to both. We made the system process those requests one at a time. The second is privacy versus usefulness. The third is making sure the right people collect the food.</aside>
+</section>
+
+<!-- ============================== CHALLENGES 2 ============================== -->
+<section class="slide" data-title="Challenges (2)">
+  <div class="eyebrow in"><b>05</b> Challenges</div>
+  <h2 class="title in">More challenges we worked through</h2>
+  <div class="chal">
+    <div class="ch in">
+      <div class="prob-p"><div class="tagc"><i data-i="alert" data-s="18"></i>Challenge</div><h3>Food spoils quickly</h3><p>Listings and pickups can go stale while nobody is watching.</p></div>
+      <div class="sol-p"><div class="tags"><i data-i="check" data-s="18" data-w="2.4"></i>Our solution</div><p>Automatic jobs expire old food, send a reminder 1 hour before pickup, and release missed pickups to others.</p></div>
+    </div>
+    <div class="ch in">
+      <div class="prob-p"><div class="tagc"><i data-i="alert" data-s="18"></i>Challenge</div><h3>Fake organizations</h3><p>Anyone could pretend to be a charity to collect free food.</p></div>
+      <div class="sol-p"><div class="tags"><i data-i="check" data-s="18" data-w="2.4"></i>Our solution</div><p>Document checks by admins, a verified badge, and claiming blocked until approval.</p></div>
+    </div>
+    <div class="ch in">
+      <div class="prob-p"><div class="tagc"><i data-i="alert" data-s="18"></i>Challenge</div><h3>Two languages, one app</h3><p>Every screen, message and number had to work in English and Bangla.</p></div>
+      <div class="sol-p"><div class="tags"><i data-i="check" data-s="18" data-w="2.4"></i>Our solution</div><p>All text lives in two translation files, so one tap switches the whole app, Bangla numerals included.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Three more challenges. Time is the enemy with food, so the system works on its own in the background: it expires old listings, sends reminders and frees up missed pickups. We stopped fake organizations with document checks. And building everything in two languages from the start was more work than we expected, but it was important for our users.</aside>
+</section>
+
+<!-- ============================== TESTING ============================== -->
+<section class="slide" data-title="Testing">
+  <div class="eyebrow in"><b>05</b> Challenges</div>
+  <h2 class="title in">Making sure it works</h2>
+  <div class="qual">
+    <div class="bigtest in"><div class="v">389</div><div class="l">automatic tests, all passing</div><p>Small programs that check the app does the right thing, run every time we change the code.</p></div>
+    <div class="qlist">
+      <div class="qi in"><span class="ib"><i data-i="checkCircle" data-s="28"></i></span><div><b>Every important flow is tested</b><p>Posting, claiming, accepting, handover codes, admin tools and both languages</p></div></div>
+      <div class="qi in"><span class="ib"><i data-i="shieldCheck" data-s="28"></i></span><div><b>Nothing broken gets saved</b><p>Changes are rejected automatically if any test fails</p></div></div>
+      <div class="qi in"><span class="ib"><i data-i="users" data-s="28"></i></span><div><b>Test accounts for every role</b><p>Ready-made donors, organizations and an admin for manual testing</p></div></div>
+      <div class="qi in"><span class="ib"><i data-i="cloud" data-s="28"></i></span><div><b>Automatic, secure releases</b><p>Each new version is packaged and deployed to the cloud over HTTPS</p></div></div>
+    </div>
+  </div>
+  <aside class="notes">Quality was a priority. We wrote 389 automatic tests, which check things like "a shelter can't claim more food than is left" or "a wrong code is rejected". They run on every change, and a change can't be saved if any test fails. We also created test accounts for each role so anyone can try the app.</aside>
+</section>
+
+<!-- ============================== DEMO ============================== -->
+<section class="slide dark" data-title="Live demo">
+  <svg class="roads" viewBox="0 0 400 560" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-linecap="round" opacity=".05"><path d="M-20 70 L420 40" stroke-width="16"/><path d="M-20 250 C 110 230, 250 290, 420 250" stroke-width="20"/><path d="M90 -20 L130 580" stroke-width="14"/><path d="M310 -20 C 290 160, 340 330, 300 580" stroke-width="16"/></g></svg>
+  <div class="eyebrow in" style="position:relative"><b>06</b> Demo &amp; the future</div>
+  <h2 class="title in" style="position:relative">Live demo</h2>
+  <div class="demo">
+    <div class="in">
+      <div class="dstep"><span class="n">1</span><div><b>A donor posts food</b><p>Chicken biryani, 40 portions, pickup 6–8 PM</p></div></div>
+      <div class="dstep"><span class="n">2</span><div><b>A shelter finds it and claims 25</b><p>On the map, with a note for the donor</p></div></div>
+      <div class="dstep"><span class="n">3</span><div><b>The donor accepts</b><p>The address unlocks for the shelter</p></div></div>
+      <div class="dstep"><span class="n">4</span><div><b>Pickup with the code</b><p>Confirmed, and 25 meals are counted</p></div></div>
+      <div class="dstep"><span class="n">5</span><div><b>An admin approves a new organization</b><p>It gets its verified badge</p></div></div>
+    </div>
+    <div class="in">
+      <div class="acc-h">Test accounts</div>
+      <table class="acc-t">
+        <tr><td>Donor</td><td class="mono">restaurant@shareplate.test</td></tr>
+        <tr><td>Organization</td><td class="mono">shelter@shareplate.test</td></tr>
+        <tr><td>New organization</td><td class="mono">ngo.pending@shareplate.test</td></tr>
+        <tr><td>Admin</td><td class="mono">admin@shareplate.test</td></tr>
+      </table>
+      <a class="demo-btn" href="../demo/index.html" target="_blank" rel="noopener"><i data-i="play" data-s="22"></i>Backup: recorded walkthrough</a>
+    </div>
+  </div>
+  <aside class="notes">Switch to the browser now and follow the five steps on the left. The test account emails are on the right; the password is in the project README. If the internet or the site has a problem, click the backup button to play a two-minute recorded walkthrough of the same flow.</aside>
+</section>
+
+<!-- ============================== BENEFITS ============================== -->
+<section class="slide" data-title="Impact">
+  <div class="eyebrow in"><b>06</b> Demo &amp; the future</div>
+  <h2 class="title in">Who benefits</h2>
+  <div class="bens">
+    <div class="ben in"><div class="rh"><span class="ib"><i data-i="store" data-s="30"></i></span><h3>Donors</h3></div>
+      <ul><li><i data-i="check" data-s="20" data-w="2.4"></i>Less food thrown away</li><li><i data-i="check" data-s="20" data-w="2.4"></i>Giving takes three short steps</li><li><i data-i="check" data-s="20" data-w="2.4"></i>Proof of their impact and a verified badge</li></ul></div>
+    <div class="ben in"><div class="rh"><span class="ib amber"><i data-i="handHeart" data-s="30"></i></span><h3>Organizations</h3></div>
+      <ul><li><i data-i="check" data-s="20" data-w="2.4"></i>Free food, close by</li><li><i data-i="check" data-s="20" data-w="2.4"></i>Only claim what they can use</li><li><i data-i="check" data-s="20" data-w="2.4"></i>Budgets go further</li></ul></div>
+    <div class="ben in"><div class="rh"><span class="ib ink"><i data-i="leaf" data-s="30"></i></span><h3>Community</h3></div>
+      <ul><li><i data-i="check" data-s="20" data-w="2.4"></i>More people fed</li><li><i data-i="check" data-s="20" data-w="2.4"></i>Less waste going to landfill</li><li><i data-i="check" data-s="20" data-w="2.4"></i>Clear, public numbers on meals saved</li></ul></div>
+  </div>
+  <div class="sdg in"><span class="pill em">Zero Hunger</span><span class="pill em">Responsible Consumption</span><span>Supports UN Sustainable Development Goals 2 and 12</span></div>
+  <aside class="notes">Everyone wins. Donors waste less and can show their impact. Organizations get free food close by and stretch their budgets. And the community benefits from more people fed and less waste. The project supports two of the UN Sustainable Development Goals: Zero Hunger, and Responsible Consumption and Production.</aside>
+</section>
+
+<!-- ============================== FUTURE ============================== -->
+<section class="slide" data-title="Future plans">
+  <div class="eyebrow in"><b>06</b> Demo &amp; the future</div>
+  <h2 class="title in">What's next</h2>
+  <div class="fut">
+    <div class="card in"><span class="ib"><i data-i="truck" data-s="30"></i></span><div><h3>Volunteer delivery</h3><p>Volunteers pick up food for organizations that have no vehicle, with live tracking.</p></div></div>
+    <div class="card in"><span class="ib"><i data-i="smartphone" data-s="30"></i></span><div><h3>Mobile app</h3><p>A phone app with push notifications for faster responses.</p></div></div>
+    <div class="card in"><span class="ib"><i data-i="message" data-s="30"></i></span><div><h3>SMS alerts</h3><p>Text messages for organizations with limited internet access.</p></div></div>
+    <div class="card in"><span class="ib"><i data-i="users" data-s="30"></i></span><div><h3>Partnerships</h3><p>Work with restaurant chains, event venues and city NGOs to grow the network.</p></div></div>
+  </div>
+  <aside class="notes">We designed Shareplat to grow. Volunteer delivery is the next big step, and we've already prepared for it in the design. A mobile app and SMS alerts would make the platform faster and reach organizations with limited internet. And partnerships would bring in more donors and organizations.</aside>
+</section>
+
+<!-- ============================== THANK YOU ============================== -->
+<section class="slide dark" data-title="Thank you">
+  <svg class="roads" viewBox="0 0 400 560" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-linecap="round" opacity=".06"><path d="M-20 70 L420 40" stroke-width="16"/><path d="M-20 250 C 110 230, 250 290, 420 250" stroke-width="20"/><path d="M90 -20 L130 580" stroke-width="14"/><path d="M310 -20 C 290 160, 340 330, 300 580" stroke-width="16"/></g></svg>
+  <div class="end">
+    <div class="logo in"><span class="sp">SP</span>Shareplat</div>
+    <h2 class="in">Thank you.<br><em>Questions?</em></h2>
+    <p class="in">Surplus food, shared safely, with the people who need it most.</p>
+    <div class="names in" data-deck-team></div>
+    <div class="course in" data-deck-course-line></div>
+  </div>
+  <aside class="notes">Thank the audience and the instructor, and invite questions. Possible questions: how do you stop fake organizations (document checks by admins); what if nobody claims the food (it expires automatically and the donor is notified); is it free (yes, for both donors and organizations).</aside>
+</section>
+
+</div>
+
+<div id="notes"><b>Speaker notes</b><div id="notes-t"></div></div>
+<div id="ui" role="toolbar" aria-label="Slide controls">
+  <button id="b-prev" type="button" aria-label="Previous slide"></button>
+  <span class="count" id="count">1 / 1</span>
+  <button id="b-next" type="button" aria-label="Next slide"></button>
+  <button id="b-grid" type="button" aria-label="Overview (O)" title="Overview (O)"></button>
+  <button id="b-notes" type="button" aria-label="Speaker notes (N)" title="Speaker notes (N)">Notes</button>
+  <button id="b-fs" type="button" aria-label="Fullscreen (F)" title="Fullscreen (F)"></button>
+</div>
+
+<script>
+'use strict';
+/* ===== Course and team ===== */
+const DECK = {
+  course: 'Web Database Programming Lab',
+  code: 'CSE-474',
+  team: [
+    { name: 'Abdullah Mia', id: '20234203088', initials: 'AM', color: ['#d1fae5', '#065f46'] },
+    { name: 'Hafsa Binte Kalam', id: '20234203078', initials: 'HK', color: ['#fde68a', '#92400e'] },
+    { name: 'Abu Naser Kayes', id: '20234203080', initials: 'AK', color: ['#e0e7ff', '#3730a3'] },
+  ],
+};
+
+/* ===== Icons (Lucide paths) ===== */
+const ICONS = {
+  store: '<path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"/>',
+  handHeart: '<path d="M11 14h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16"/><path d="m7 20 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 15 6 6"/><path d="M19.5 8.5c.7-.7 1.5-1.6 1.5-2.7A2.73 2.73 0 0 0 16 4a2.78 2.78 0 0 0-5 1.8c0 1.2.8 2 1.5 2.8L16 12Z"/>',
+  shieldCheck: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  mapPin: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+  map: '<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  checkCircle: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  userX: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5"/><path d="m22 8-5 5"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  unlock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
+  badgeCheck: '<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/>',
+  chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  pie: '<path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/>',
+  keyRound: '<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>',
+  image: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+  monitor: '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
+  server: '<rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><path d="M6 6h.01"/><path d="M6 18h.01"/>',
+  database: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/>',
+  zap: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+  mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
+  history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  package: '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/><path d="m7.5 4.27 9 5.15"/>',
+  truck: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+  bell: '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
+  smartphone: '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
+  message: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+  languages: '<path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/>',
+  star: '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>',
+  heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+  leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
+  home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  party: '<path d="M5.8 11.3 2 22l10.7-3.79"/><path d="M4 3h.01"/><path d="M22 8h.01"/><path d="M15 2h.01"/><path d="M22 20h.01"/><path d="m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 10"/><path d="m22 13-.82-.33c-.86-.34-1.82.2-1.98 1.11c-.11.7-.72 1.22-1.43 1.22H17"/><path d="m11 2 .33.82c.34.86-.2 1.82-1.11 1.98C9.52 4.9 9 5.52 9 6.23V7"/><path d="M11 13c1.93 1.93 2.83 4.17 2 5-.83.83-3.07-.07-5-2-1.93-1.93-2.83-4.17-2-5 .83-.83 3.07.07 5 2Z"/>',
+  unlink: '<path d="m18.84 12.25 1.72-1.71h-.02a5.004 5.004 0 0 0-.12-7.07 5.006 5.006 0 0 0-6.95 0l-1.72 1.71"/><path d="m5.17 11.75-1.71 1.71a5.004 5.004 0 0 0 .12 7.07 5.006 5.006 0 0 0 6.95 0l1.71-1.71"/><path d="M8 2v3"/><path d="M2 8h3"/><path d="M16 22v-3"/><path d="M22 16h-3"/>',
+  help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+  eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  git: '<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M6 9v12"/>',
+  play: '<path d="M6 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L7.5 3.64A1 1 0 0 0 6 4.5Z" fill="currentColor"/>',
+  chevronLeft: '<path d="m15 18-6-6 6-6"/>',
+  chevronRight: '<path d="m9 18 6-6-6-6"/>',
+  grid: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+  maximize: '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
+};
+const I = (name, size = 20, sw = 1.6) =>
+  `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+
+/* ===== Fill course and team details ===== */
+document.querySelectorAll('[data-deck]').forEach((el) => { el.textContent = DECK[el.dataset.deck] || ''; });
+document.querySelectorAll('[data-deck-team]').forEach((el) => {
+  el.innerHTML = DECK.team.map((m) => `<span>${m.name}<small>${m.id}</small></span>`).join('');
+});
+document.querySelectorAll('[data-deck-members]').forEach((el) => {
+  el.innerHTML = DECK.team.map((m) => `<div class="card member in"><span class="avatar" style="background:${m.color[0]};color:${m.color[1]}">${m.initials}</span><h3>${m.name}</h3><span class="sid">ID ${m.id}</span></div>`).join('');
+});
+document.querySelectorAll('[data-deck-course-line]').forEach((el) => { el.textContent = `${DECK.code} · ${DECK.course}`; });
+document.querySelectorAll('i[data-i]').forEach((el) => {
+  el.outerHTML = I(el.dataset.i, +(el.dataset.s || 20), +(el.dataset.w || 1.6));
+});
+
+/* ===== Architecture links (computed from element positions) ===== */
+const LINKS = {
+  'd-arch': [
+    ['a-users', 'r', 'a-web', 'l', 'uses', 'em'],
+    ['a-web', 'r', 'a-api', 'l', 'requests', 'em'],
+    ['a-api', 'r', 'a-db', 'l', 'reads & saves', 'em'],
+    ['a-api', 't.3', 'a-auth', 'b', ''],
+    ['a-api', 't.7', 'a-files', 'b', ''],
+    ['a-api', 'r.15', 'a-mail', 'l', ''],
+    ['a-db', 'b', 'a-live', 'r', '', 'dash'],
+    ['a-live', 'l', 'a-web', 'b', '', 'dash'],
+  ],
+};
+function rel(el, root) {
+  let x = 0, y = 0, e = el;
+  while (e && e !== root) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+  return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+}
+function anchor(r, spec) {
+  const side = spec[0], f = spec.length > 1 ? parseFloat('0' + spec.slice(1)) : 0.5;
+  if (side === 'r') return { x: r.x + r.w, y: r.y + r.h * f, nx: 1, ny: 0 };
+  if (side === 'l') return { x: r.x, y: r.y + r.h * f, nx: -1, ny: 0 };
+  if (side === 't') return { x: r.x + r.w * f, y: r.y, nx: 0, ny: -1 };
+  return { x: r.x + r.w * f, y: r.y + r.h, nx: 0, ny: 1 };
+}
+function drawDiagram(id) {
+  const root = document.getElementById(id);
+  if (!root) return;
+  root.querySelectorAll('.lnk-label').forEach((n) => n.remove());
+  let paths = '';
+  for (const [a, as, b, bs, label, cls = ''] of LINKS[id]) {
+    const ea = document.getElementById(a), eb = document.getElementById(b);
+    if (!ea || !eb) continue;
+    const p = anchor(rel(ea, root), as), q = anchor(rel(eb, root), bs);
+    const d = Math.max(36, Math.hypot(q.x - p.x, q.y - p.y) * 0.38);
+    const c1 = { x: p.x + p.nx * d, y: p.y + p.ny * d }, c2 = { x: q.x + q.nx * d, y: q.y + q.ny * d };
+    paths += `<path class="${cls}" d="M${p.x} ${p.y} C${c1.x} ${c1.y} ${c2.x} ${c2.y} ${q.x} ${q.y}"/>`;
+    if (label) {
+      const lab = document.createElement('div');
+      lab.className = 'lnk-label' + (cls.includes('em') ? ' em' : '');
+      lab.style.left = (p.x + 3 * c1.x + 3 * c2.x + q.x) / 8 + 'px';
+      lab.style.top = (p.y + 3 * c1.y + 3 * c2.y + q.y) / 8 + 'px';
+      lab.textContent = label;
+      root.appendChild(lab);
+    }
+  }
+  root.querySelector('svg.links').innerHTML = paths;
+}
+const drawAll = () => Object.keys(LINKS).forEach(drawDiagram);
+
+/* ===== Deck ===== */
+const stage = document.getElementById('stage');
+const slides = [...document.querySelectorAll('.slide')];
+const N = slides.length;
+slides.forEach((s, i) => {
+  s.querySelectorAll('.in').forEach((el, k) => el.style.setProperty('--i', k));
+  const f = document.createElement('div');
+  f.className = 'foot';
+  f.innerHTML = `<span class="brand-s"><i>SP</i>Shareplat · ${DECK.code} ${DECK.course}</span><span>${String(i + 1).padStart(2, '0')} / ${N}</span>`;
+  s.appendChild(f);
+  s.addEventListener('click', () => { if (document.body.classList.contains('overview')) { go(i); toggleOverview(false); } });
+});
+
+let cur = 0;
+const progress = document.getElementById('progress'), count = document.getElementById('count'), notesT = document.getElementById('notes-t');
+function go(i) {
+  cur = Math.max(0, Math.min(N - 1, i));
+  slides.forEach((s, k) => s.classList.toggle('active', k === cur));
+  progress.style.width = `${((cur + 1) / N) * 100}%`;
+  count.textContent = `${cur + 1} / ${N}`;
+  const n = slides[cur].querySelector('.notes');
+  notesT.textContent = n ? n.textContent.trim() : '—';
+  if (location.hash !== `#${cur + 1}`) history.replaceState(null, '', `#${cur + 1}`);
+}
+function fit() {
+  const w = innerWidth, h = innerHeight, scale = Math.min(w / 1920, h / 1080);
+  stage.style.transform = `translate(${(w - 1920 * scale) / 2}px, ${(h - 1080 * scale) / 2}px) scale(${scale})`;
+}
+function toggleOverview(force) {
+  const on = force ?? !document.body.classList.contains('overview');
+  document.body.classList.toggle('overview', on);
+  const cols = 5, s = 0.17, gx = 26, gy = 26, tw = 1920 * s, th = 1080 * s, rows = Math.ceil(N / cols);
+  const ox = (1920 - (cols * tw + (cols - 1) * gx)) / 2, oy = (1080 - (rows * th + (rows - 1) * gy)) / 2;
+  slides.forEach((sl, i) => {
+    sl.style.transformOrigin = '0 0';
+    sl.style.transform = on ? `translate(${ox + (i % cols) * (tw + gx)}px, ${oy + Math.floor(i / cols) * (th + gy)}px) scale(${s})` : '';
+  });
+}
+const toggleFs = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
+
+addEventListener('resize', fit);
+addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key;
+  if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(k)) { e.preventDefault(); if (document.body.classList.contains('overview')) toggleOverview(false); else go(cur + 1); }
+  else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); go(cur - 1); }
+  else if (k === 'Home') go(0);
+  else if (k === 'End') go(N - 1);
+  else if (k === 'o' || k === 'O') toggleOverview();
+  else if (k === 'Escape') toggleOverview(!document.body.classList.contains('overview'));
+  else if (k === 'n' || k === 'N') document.body.classList.toggle('show-notes');
+  else if (k === 'f' || k === 'F') toggleFs();
+  else return;
+  poke();
+});
+let tx = null;
+addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; }, { passive: true });
+addEventListener('touchend', (e) => {
+  if (tx == null) return;
+  const dx = e.changedTouches[0].clientX - tx;
+  if (Math.abs(dx) > 50) go(cur + (dx < 0 ? 1 : -1));
+  tx = null;
+});
+const $ = (id) => document.getElementById(id);
+$('b-prev').innerHTML = I('chevronLeft', 18, 2);
+$('b-next').innerHTML = I('chevronRight', 18, 2);
+$('b-grid').innerHTML = I('grid', 17, 2);
+$('b-fs').innerHTML = I('maximize', 17, 2);
+$('b-prev').onclick = () => go(cur - 1);
+$('b-next').onclick = () => go(cur + 1);
+$('b-grid').onclick = () => toggleOverview();
+$('b-notes').onclick = () => document.body.classList.toggle('show-notes');
+$('b-fs').onclick = toggleFs;
+let idle;
+function poke() { document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add('idle'), 2500); }
+addEventListener('pointermove', poke);
+addEventListener('hashchange', () => go((parseInt(location.hash.slice(1), 10) || 1) - 1));
+
+fit();
+go((parseInt(location.hash.slice(1), 10) || 1) - 1);
+drawAll();
+poke();
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(drawAll);
+</script>
+</body>
+</html>
