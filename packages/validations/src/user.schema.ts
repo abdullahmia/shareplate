@@ -1,6 +1,10 @@
 import { DONOR_TYPES, SUPPORTED_LOCALES } from '@shareplate/common';
 import { z } from 'zod';
 
+/** A blank optional field means "not provided", not an empty (invalid) value. */
+const blankToUndefined = (value: unknown) =>
+  typeof value === 'string' && value.trim() === '' ? undefined : value;
+
 export const notificationChannelPreferenceSchema = z.object({
   eventType: z.string().min(1),
   inApp: z.boolean(),
@@ -15,8 +19,8 @@ export type NotificationChannelPreferenceInput = z.infer<
 
 export const updateProfileSchema = z.object({
   name: z.string().trim().min(2).max(120).optional(),
-  phone: z.string().trim().min(7).max(20).optional(),
-  secondaryPhone: z.string().trim().min(7).max(20).optional(),
+  phone: z.preprocess(blankToUndefined, z.string().trim().min(7).max(20).optional()),
+  secondaryPhone: z.preprocess(blankToUndefined, z.string().trim().min(7).max(20).optional()),
   donorType: z.enum(DONOR_TYPES).optional(),
   language: z.enum(SUPPORTED_LOCALES).optional(),
   avatarUrl: z.string().url().optional().nullable(),

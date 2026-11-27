@@ -53,7 +53,11 @@ export function ListingActions({ listing, showView = true, isOwner = true }: Lis
           </Link>
         )}
         {editable && (
-          <Link href={ROUTES.EDIT_LISTING(listing.id)} className={linkClass}>
+          <Link
+            href={ROUTES.EDIT_LISTING(listing.id)}
+            className={linkClass}
+            title="Change the details of this listing"
+          >
             Edit
           </Link>
         )}
@@ -63,8 +67,17 @@ export function ListingActions({ listing, showView = true, isOwner = true }: Lis
             size="sm"
             disabled={pauseMutation.isPending}
             onClick={() => void togglePause()}
+            title={
+              listing.status === 'paused'
+                ? 'Show this listing to recipients again'
+                : 'Hide this listing from recipients for now'
+            }
           >
-            {listing.status === 'paused' ? 'Resume' : 'Pause'}
+            {pauseMutation.isPending
+              ? 'Updating...'
+              : listing.status === 'paused'
+                ? 'Resume'
+                : 'Pause'}
           </Button>
         )}
         {editable && (
@@ -73,14 +86,16 @@ export function ListingActions({ listing, showView = true, isOwner = true }: Lis
             size="sm"
             className="text-red-700 hover:bg-red-50"
             onClick={() => setCancelOpen(true)}
+            title="Remove this listing permanently"
           >
-            Cancel
+            Cancel listing
           </Button>
         )}
         {isOwner && (
           <Link
             href={ROUTES.REPEAT_LISTING(listing.id)}
             className={cn(linkClass, 'border-emerald-300 text-emerald-800 hover:bg-emerald-50')}
+            title="Post a new listing with these details"
           >
             Repeat listing
           </Link>

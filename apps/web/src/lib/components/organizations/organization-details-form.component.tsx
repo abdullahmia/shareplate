@@ -9,6 +9,7 @@ import { type CreateOrganizationInput, createOrganizationSchema } from '@sharepl
 import * as React from 'react';
 import { FormSection } from '@/lib/components/common/form-section.component';
 import { FormSelectField } from '@/lib/components/common/form-select-field.component';
+import { FormPhoneField } from '@/lib/components/common/form-phone-field.component';
 import { FormTextField } from '@/lib/components/common/form-text-field.component';
 import { ORGANIZATION_TYPE_LABELS } from '@/lib/constants/organizations.constants';
 import { useZodForm } from '@/lib/hooks/use-zod-form.hook';
@@ -43,6 +44,7 @@ export function OrganizationDetailsForm({
 
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useZodForm(createOrganizationSchema, {
@@ -116,14 +118,12 @@ export function OrganizationDetailsForm({
             error={errors.contactPersonName?.message}
             {...register('contactPersonName')}
           />
-          <FormTextField
+          <FormPhoneField
+            control={control}
+            name="contactPhone"
             id="org-contact-phone"
             label="Contact phone"
-            type="tel"
-            autoComplete="tel"
-            placeholder="+8801711000000"
             error={errors.contactPhone?.message}
-            {...register('contactPhone')}
           />
           <div className="sm:col-span-2">
             <FormTextField

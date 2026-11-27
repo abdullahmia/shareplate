@@ -4,6 +4,7 @@ import { CONTACT_INQUIRY_LIMITS } from '@shareplate/common';
 import { type ContactInquiryInput, contactInquirySchema } from '@shareplate/validations';
 import * as React from 'react';
 import { FormAlert } from '@/lib/components/common/form-alert.component';
+import { FormPhoneField } from '@/lib/components/common/form-phone-field.component';
 import { FormTextField } from '@/lib/components/common/form-text-field.component';
 import { FormTextareaField } from '@/lib/components/common/form-textarea-field.component';
 import { ApiClientError } from '@/lib/config/api-error.config';
@@ -29,6 +30,7 @@ export function ContactForm() {
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     watch,
@@ -87,16 +89,13 @@ export function ContactForm() {
           {...register('email')}
         />
       </div>
-      <FormTextField
+      <FormPhoneField
+        control={control}
+        name="phone"
         id="contact-phone"
-        type="tel"
         label={t.fields.phone}
         hint={t.fields.phoneHint}
-        autoComplete="tel"
-        inputMode="tel"
-        maxLength={CONTACT_INQUIRY_LIMITS.PHONE_MAX}
         error={fieldError('phone')}
-        {...register('phone')}
       />
       <FormTextField
         id="contact-subject"
