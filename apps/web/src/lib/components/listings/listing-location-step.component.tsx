@@ -6,6 +6,7 @@ import * as React from 'react';
 import { FormAlert } from '@/lib/components/common/form-alert.component';
 import { FormSection } from '@/lib/components/common/form-section.component';
 import { FormSelectField } from '@/lib/components/common/form-select-field.component';
+import { FormPhoneField } from '@/lib/components/common/form-phone-field.component';
 import { FormTextField } from '@/lib/components/common/form-text-field.component';
 import { FormTextareaField } from '@/lib/components/common/form-textarea-field.component';
 import { useZodForm } from '@/lib/hooks/use-zod-form.hook';
@@ -53,6 +54,7 @@ export function ListingLocationStep({
 
   const {
     register,
+    control,
     handleSubmit,
     setValue,
     watch,
@@ -140,14 +142,12 @@ export function ListingLocationStep({
           </p>
         )}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormTextField
+          <FormPhoneField
+            control={control}
+            name="contactPhone"
             id="listing-contact-phone"
             label="Contact phone for pickup"
-            type="tel"
-            autoComplete="tel"
-            placeholder="+8801711000000"
             error={errors.contactPhone?.message}
-            {...register('contactPhone')}
           />
         </div>
         <FormTextareaField

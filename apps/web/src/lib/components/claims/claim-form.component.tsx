@@ -5,6 +5,7 @@ import Link from 'next/link';
 import * as React from 'react';
 import { z } from 'zod';
 import { FormAlert } from '@/lib/components/common/form-alert.component';
+import { FormPhoneField } from '@/lib/components/common/form-phone-field.component';
 import { FormTextField } from '@/lib/components/common/form-text-field.component';
 import { FormTextareaField } from '@/lib/components/common/form-textarea-field.component';
 import { ROUTES } from '@/lib/constants/routes.constants';
@@ -72,6 +73,7 @@ export function ClaimForm({ listing, defaults, onClaimed }: ClaimFormProps) {
 
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useZodForm(schema, {
@@ -129,14 +131,12 @@ export function ClaimForm({ listing, defaults, onClaimed }: ClaimFormProps) {
           error={errors.collectorName?.message}
           {...register('collectorName')}
         />
-        <FormTextField
+        <FormPhoneField
+          control={control}
+          name="collectorPhone"
           id="claim-collector-phone"
           label="Collector phone"
-          type="tel"
-          autoComplete="tel"
-          placeholder="+8801711000000"
           error={errors.collectorPhone?.message}
-          {...register('collectorPhone')}
         />
       </div>
       <FormTextareaField

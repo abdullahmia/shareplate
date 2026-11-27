@@ -7,6 +7,7 @@ import * as React from 'react';
 import { FormAlert } from '@/lib/components/common/form-alert.component';
 import { FormSection } from '@/lib/components/common/form-section.component';
 import { FormSelectField } from '@/lib/components/common/form-select-field.component';
+import { FormPhoneField } from '@/lib/components/common/form-phone-field.component';
 import { FormTextField } from '@/lib/components/common/form-text-field.component';
 import { ROUTES } from '@/lib/constants/routes.constants';
 import { useZodForm } from '@/lib/hooks/use-zod-form.hook';
@@ -27,6 +28,7 @@ export function MyProfileForm() {
 
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useZodForm(updateProfileSchema, {
@@ -113,12 +115,12 @@ export function MyProfileForm() {
             error={errors.addressLine?.message}
             {...register('addressLine')}
           />
-          <FormTextField
+          <FormPhoneField
+            control={control}
+            name="secondaryPhone"
             id="profile-secondary-phone"
             label="Secondary pickup phone"
-            placeholder="+88018..."
             error={errors.secondaryPhone?.message}
-            {...register('secondaryPhone')}
           />
         </div>
       </FormSection>

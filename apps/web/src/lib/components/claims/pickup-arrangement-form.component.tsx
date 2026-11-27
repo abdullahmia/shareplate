@@ -4,6 +4,7 @@ import { CLAIM_ARRIVAL_EARLY_GRACE_MINUTES } from '@shareplate/common';
 import * as React from 'react';
 import { z } from 'zod';
 import { FormAlert } from '@/lib/components/common/form-alert.component';
+import { FormPhoneField } from '@/lib/components/common/form-phone-field.component';
 import { FormTextField } from '@/lib/components/common/form-text-field.component';
 import { useZodForm } from '@/lib/hooks/use-zod-form.hook';
 import { useUpdatePickupArrangement } from '@/lib/services/claims/use-claim-actions.service';
@@ -48,6 +49,7 @@ export function PickupArrangementForm({ claim }: { claim: Claim }) {
 
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors, isDirty },
     reset,
@@ -90,13 +92,12 @@ export function PickupArrangementForm({ claim }: { claim: Claim }) {
             error={errors.collectorName?.message}
             {...register('collectorName')}
           />
-          <FormTextField
+          <FormPhoneField
+            control={control}
+            name="collectorPhone"
             id="pickup-collector-phone"
             label="Collector phone"
-            type="tel"
-            autoComplete="tel"
             error={errors.collectorPhone?.message}
-            {...register('collectorPhone')}
           />
           <FormTextField
             id="pickup-arrival"

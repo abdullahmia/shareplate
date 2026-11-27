@@ -526,7 +526,7 @@
       "name": "Your name",
       "email": "Email address",
       "phone": "Phone number (optional)",
-      "phoneHint": "Include the country code, for example +8801XXXXXXXXX.",
+      "phoneHint": "Choose your country code, then enter your number.",
       "subject": "Subject",
       "message": "Message",
       "messageHint": "{count} of {max} characters"

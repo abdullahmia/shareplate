@@ -3,11 +3,18 @@ import { z } from 'zod';
 
 const phoneRegex = /^\+?[1-9]\d{7,14}$/;
 
+/** A blank optional field means "not provided", not an empty (invalid) value. */
+const blankToUndefined = (value: unknown) =>
+  typeof value === 'string' && value.trim() === '' ? undefined : value;
+
 export const registerSchema = z
   .object({
     name: z.string().trim().min(2, 'Name must be at least 2 characters').max(120),
     email: z.string().trim().email('Invalid email address').optional(),
-    phone: z.string().trim().regex(phoneRegex, 'Invalid phone number').optional(),
+    phone: z.preprocess(
+      blankToUndefined,
+      z.string().trim().regex(phoneRegex, 'Invalid phone number').optional(),
+    ),
     password: z.string().min(8, 'Password must be at least 8 characters').max(72),
     role: z.enum(['donor', 'recipient']),
     donorType: z.enum(DONOR_TYPES).optional(),

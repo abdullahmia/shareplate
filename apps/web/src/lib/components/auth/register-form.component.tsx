@@ -2,12 +2,13 @@
 
 import { DONOR_TYPES } from '@shareplate/common';
 import { registerSchema, type RegisterInput } from '@shareplate/validations';
-import { Building2, Check, HandHeart, Lock, Mail, Phone, Store, type LucideIcon } from 'lucide-react';
+import { Building2, Check, HandHeart, Lock, Mail, Store, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import { FormAlert } from '@/lib/components/common/form-alert.component';
 import { FormSelectField } from '@/lib/components/common/form-select-field.component';
+import { FormPhoneField } from '@/lib/components/common/form-phone-field.component';
 import { FormTextField } from '@/lib/components/common/form-text-field.component';
 import { ROUTES } from '@/lib/constants/routes.constants';
 import { useZodForm } from '@/lib/hooks/use-zod-form.hook';
@@ -146,6 +147,7 @@ export function RegisterForm({ onSuccess, defaultRole = 'donor' }: RegisterFormP
 
   const {
     register,
+    control,
     handleSubmit,
     watch,
     setValue,
@@ -240,16 +242,13 @@ export function RegisterForm({ onSuccess, defaultRole = 'donor' }: RegisterFormP
             {...register('email', { setValueAs: blankToUndefined })}
           />
 
-          <FormTextField
+          <FormPhoneField
+            control={control}
+            name="phone"
             id="register-phone"
-            type="tel"
             label="Phone Number (optional if email provided)"
-            placeholder="+8801711000000"
-            autoComplete="tel"
-            startIcon={<Phone />}
             className={authInputClass}
             error={errors.phone?.message}
-            {...register('phone', { setValueAs: blankToUndefined })}
           />
         </div>
 

@@ -103,12 +103,14 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
         description="Sign in to keep surplus food moving to the people who need it."
       />
 
+      {/* Google sign-in is hidden until the Google provider is enabled in Supabase.
       <AuthSecondaryButton onClick={() => void handleGoogleSignIn()} >
         <GoogleIcon />
         Continue with Google
       </AuthSecondaryButton>
 
       <AuthDivider label="or sign in with email" />
+      */}
 
       <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
         {lockedMinutes !== null && (
