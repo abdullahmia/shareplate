@@ -266,29 +266,16 @@ jobs:
           docker image prune -af --filter "until=168h" >/dev/null
           REMOTE
 
-      - name: Read site address
-        id: site
-        # DOMAIN lives in the web secret; pull-env.sh just wrote it to the server's env file
-        run: |
-          # shellcheck disable=SC2029
-          domain="$(ssh ec2 "sed -n \"s/^DOMAIN='\\(.*\\)'\$/\\1/p\" '$DEPLOY_PATH/apps/web/.env.production'")"
-          if ! [[ "$domain" =~ ^[A-Za-z0-9.-]+$ ]]; then
-            echo "::error::DOMAIN is missing or invalid in the ${SECRETS_PREFIX}/web secret"
-            exit 1
-          fi
-          echo "domain=$domain" >> "$GITHUB_OUTPUT"
-          echo "url=https://$domain" >> "$GITHUB_OUTPUT"
-
       - name: Smoke test
         env:
-          SITE_URL: ${{ steps.site.outputs.url }}
+          SITE_URL: http://${{ secrets.EC2_HOST }}
         run: |
           curl -fsS --retry 10 --retry-delay 6 --retry-all-errors -o /dev/null "$SITE_URL/"
           curl -fsS --retry 10 --retry-delay 6 --retry-all-errors "$SITE_URL/api/v1/health"
 
       - name: Summary
         env:
-          SITE_URL: ${{ steps.site.outputs.url }}
+          SITE_URL: http://${{ secrets.EC2_HOST }}
         run: |
           {
             echo "### Deployed \`${IMAGE_TAG}\`"

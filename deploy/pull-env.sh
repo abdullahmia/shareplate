@@ -4,7 +4,7 @@
 #
 # Each secret is a JSON object of KEY -> value, e.g. {"DATABASE_URL":"...", ...}
 #   ${SECRET_PREFIX}/api  ->  apps/api/.env.production   (API runtime config)
-#   ${SECRET_PREFIX}/web  ->  apps/web/.env.production   (DOMAIN, ACME_EMAIL)
+#   ${SECRET_PREFIX}/web  ->  apps/web/.env.production   (Web runtime config)
 #
 # Paths are relative to the directory above this script (the deploy directory on the
 # server, e.g. /opt/shareplate). Credentials come from the EC2 instance's IAM role, so no

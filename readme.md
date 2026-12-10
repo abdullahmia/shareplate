@@ -25,7 +25,7 @@
 | **Backend (`apps/api`)** | [NestJS 11](https://nestjs.com/) (Fastify adapter, Modular Monolith), Swagger/OpenAPI (`/api/docs`), Helmet, Throttler |
 | **Database & Auth (`supabase/`)** | [Supabase](https://supabase.com/) (PostgreSQL 15 + PostGIS, Auth, Storage, Row-Level Security, Realtime) |
 | **Shared Packages (`packages/`)** | `@shareplate/validations` (Zod schemas & DTO types), `@shareplate/common` (enums, constants, utilities), `@shareplate/config` (shared TS configs) |
-| **DevOps & Reverse Proxy** | Docker, Docker Compose, [Traefik v3.6](https://traefik.io/) (automatic Let's Encrypt HTTPS on AWS EC2), Husky + Commitlint |
+| **DevOps & Reverse Proxy** | Docker, Docker Compose, [Traefik v3.6](https://traefik.io/) (HTTP reverse proxy on AWS EC2), Husky + Commitlint |
 
 ---
 
@@ -165,14 +165,12 @@ Runs `api` and `web` in development containers with source directories mounted a
 
 ### Production Deployment (AWS EC2 + Traefik Reverse Proxy)
 
-In production (`docker-compose.prod.yml`), **Traefik v3.6** sits in front of `api` and `web`, handling:
-- Automatic HTTP (`80`) → HTTPS (`443`) redirection
-- Automatic **Let's Encrypt** SSL certificate provisioning and renewal
-- Routing `https://${DOMAIN}/api/*` → `api:4000` (same address as the site, so the browser calls `/api/v1`)
-- Routing `https://${DOMAIN}/*` → `web:3000`
+In production (`docker-compose.prod.yml`), **Traefik v3.6** sits in front of `api` and `web` on port `80` (matching any host/IP without requiring a domain in `.env`), handling:
+- Routing `http://<HOST_OR_IP>/api/*` → `api:4000` (same address as the site, so the browser calls `/api/v1`)
+- Routing `http://<HOST_OR_IP>/*` → `web:3000`
 
-1. Populate `apps/api/.env.production` and `apps/web/.env.production` on your EC2 instance (set `DOMAIN`, `ACME_EMAIL`, and production URLs).
-2. Ensure ports `80` and `443` are open in your AWS EC2 Security Group.
+1. Populate `apps/api/.env.production` and `apps/web/.env.production` on your EC2 instance.
+2. Ensure port `80` is open in your AWS EC2 Security Group.
 3. Launch the production stack in detached mode:
 
 ```bash
@@ -194,15 +192,15 @@ In production (`docker-compose.prod.yml`), **Traefik v3.6** sits in front of `ap
 
 1. **check**: typecheck, lint and unit tests.
 2. **build**: builds the `api` and `web` images (the web build signs in to AWS to read its public `NEXT_PUBLIC_*` values from the web secret), then pushes them to GitHub Container Registry as `ghcr.io/<owner>/shareplate-{api,web}`, tagged with the commit SHA and `latest`.
-3. **deploy**: connects to the EC2 host over SSH. It rewrites the env files from **AWS Secrets Manager** and pulls that exact image tag. It restarts with `docker compose up --wait`, which fails the deploy if a container never becomes healthy, then smoke-tests `https://<DOMAIN>`, with `DOMAIN` read from the web secret.
+3. **deploy**: connects to the EC2 host over SSH. It rewrites the env files from **AWS Secrets Manager** and pulls that exact image tag. It restarts with `docker compose up --wait`, which fails the deploy if a container never becomes healthy, then smoke-tests `http://<EC2_HOST>`.
 
 The server only needs Docker, the AWS CLI and `jq`. It never builds code, never needs access to the repository, and holds no long-lived credentials: secrets are read with the instance's IAM role.
 
 #### 1. Prepare the EC2 instance (once)
 
 - **Instance:** Ubuntu 24.04. A `t3.small` (2 GB) is enough, since nothing is built on it.
-- **Address:** attach an **Elastic IP** and point a DNS `A` record for `DOMAIN` at it. Without a domain, use `<ip-with-dashes>.sslip.io` (e.g. `13-234-5-6.sslip.io`), which already resolves to that IP.
-- **Security group:** allow inbound `80` and `443` from anywhere. Allow `22` for SSH; the deploy user accepts key-only logins.
+- **Address:** attach an **Elastic IP** to the EC2 instance (no domain name required).
+- **Security group:** allow inbound `80` from anywhere. Allow `22` for SSH; the deploy user accepts key-only logins.
 
 ```bash
 # Docker Engine with the Compose plugin, plus the AWS CLI and jq for loading secrets
@@ -225,8 +223,8 @@ Every deploy runs [`deploy/pull-env.sh`](deploy/pull-env.sh) on the server. It t
 
 | Secret name | Becomes | Keys |
 | --- | --- | --- |
-| `shareplate/production/api` | `apps/api/.env.production` | Everything from `apps/api/.env.example` with production values: `CORS_ORIGIN=https://<DOMAIN>`, `WEB_APP_URL=https://<DOMAIN>`, the Supabase keys, `DATABASE_URL` (Session pooler: EC2 has no IPv6 by default), `EMAIL_DRIVER=resend`, `RESEND_API_KEY`. `AUTH_DEV_OTP_CODE` only together with `AUTH_DEV_OTP_ALLOW_IN_PRODUCTION=true`, and only while testers are the only users: no verification emails are sent while it's set. |
-| `shareplate/production/web` | `apps/web/.env.production` | `DOMAIN` and `ACME_EMAIL` for Traefik and Let's Encrypt, plus the web build values `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `NEXT_PUBLIC_SUPPORT_EMAIL` (read by GitHub Actions at build time, see step 4) |
+| `shareplate/production/api` | `apps/api/.env.production` | Everything from `apps/api/.env.example` with production values: `CORS_ORIGIN=http://<EC2_IP>`, `WEB_APP_URL=http://<EC2_IP>`, the Supabase keys, `DATABASE_URL` (Session pooler: EC2 has no IPv6 by default), `EMAIL_DRIVER=resend`, `RESEND_API_KEY`. `AUTH_DEV_OTP_CODE` only together with `AUTH_DEV_OTP_ALLOW_IN_PRODUCTION=true`, and only while testers are the only users: no verification emails are sent while it's set. |
+| `shareplate/production/web` | `apps/web/.env.production` | Web build/runtime values `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `NEXT_PUBLIC_SUPPORT_EMAIL` (read by GitHub Actions at build time, see step 4) |
 
 Each secret is a JSON object of `KEY → value` (plaintext type in the console, *"Other type of secret"*). Values can contain anything except a single quote or a newline. An existing `.env` file can be converted with `jq`:
 
