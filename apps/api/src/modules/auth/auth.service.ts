@@ -132,7 +132,7 @@ export class AuthService {
     );
 
     // Trigger initial verification OTP (FR-02)
-    await this.dispatchVerificationOtp(input.email ?? input.phone!);
+    const otpSent = await this.dispatchVerificationOtp(input.email ?? input.phone!);
 
     return {
       id: userId,
@@ -144,7 +144,7 @@ export class AuthService {
       status: 'pending_verification' as const,
       termsAcceptedAt: now,
       privacyAcceptedAt: now,
-      otpSent: true,
+      otpSent,
     };
   }
 
@@ -275,10 +275,10 @@ export class AuthService {
   }
 
   async resendOtp(input: ResendOtpInput) {
-    await this.dispatchVerificationOtp(input.identifier);
+    const otpSent = await this.dispatchVerificationOtp(input.identifier);
     return {
       identifier: input.identifier,
-      otpSent: true,
+      otpSent,
     };
   }
 
@@ -545,16 +545,19 @@ export class AuthService {
     };
   }
 
-  private async dispatchVerificationOtp(identifier: string): Promise<void> {
+  /** Returns false when Supabase could not send the code, such as on an SMTP failure. */
+  private async dispatchVerificationOtp(identifier: string): Promise<boolean> {
     if (this.devOtpCode) {
       this.logger.log('Verification OTP not sent: AUTH_DEV_OTP_CODE is set');
-      return;
+      return true;
     }
-    const isEmail = identifier.includes('@');
-    if (isEmail) {
-      await this.databaseService.createUserAuthClient().signInWithOtp({ email: identifier });
-    } else {
-      await this.databaseService.createUserAuthClient().signInWithOtp({ phone: identifier });
+    const { error } = await this.databaseService.createUserAuthClient().signInWithOtp(
+      identifier.includes('@') ? { email: identifier } : { phone: identifier },
+    );
+    if (error) {
+      this.logger.error(`Verification OTP not sent: ${error.message}`);
+      return false;
     }
+    return true;
   }
 }
