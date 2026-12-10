@@ -85,13 +85,21 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
 
   const handleGoogleSignIn = async () => {
     setServerError(null);
-    await supabaseBrowserClient.auth.signInWithOAuth({
+    let redirectTo: string | undefined;
+    if (typeof window !== 'undefined') {
+      const next = new URLSearchParams(window.location.search).get(NEXT_PARAM);
+      const callbackUrl = new URL(ROUTES.AUTH_CALLBACK, window.location.origin);
+      if (next) callbackUrl.searchParams.set(NEXT_PARAM, next);
+      redirectTo = callbackUrl.toString();
+    }
+
+    const { error } = await supabaseBrowserClient.auth.signInWithOAuth({
       provider: 'google',
-      options: {
-        redirectTo:
-          typeof window !== 'undefined' ? `${window.location.origin}/dashboard` : undefined,
-      },
+      options: { redirectTo },
     });
+    if (error) {
+      setServerError(error.message || 'Unable to start Google sign-in');
+    }
   };
 
   const pending = isSubmitting || loginMutation.isPending;
@@ -103,14 +111,12 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
         description="Sign in to keep surplus food moving to the people who need it."
       />
 
-      {/* Google sign-in is hidden until the Google provider is enabled in Supabase.
-      <AuthSecondaryButton onClick={() => void handleGoogleSignIn()} >
+      <AuthSecondaryButton onClick={() => void handleGoogleSignIn()}>
         <GoogleIcon />
         Continue with Google
       </AuthSecondaryButton>
 
       <AuthDivider label="or sign in with email" />
-      */}
 
       <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
         {lockedMinutes !== null && (
