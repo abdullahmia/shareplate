@@ -53,3 +53,12 @@ body {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* Tailwind 4 leaves buttons on the default cursor; show a pointer on anything clickable */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary {
+    cursor: pointer;
+  }
+}
