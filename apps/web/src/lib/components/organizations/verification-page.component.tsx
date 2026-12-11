@@ -53,8 +53,8 @@ export function OrganizationVerificationPage() {
       />
     ) : (
       <PageHeader
-        title="Business verification (optional)"
-        subtitle="Restaurants, hotels, caterers, groceries and companies can verify their business to earn a Verified badge."
+        title="Donor verification"
+        subtitle="Verified donors can post surplus food. Submit your business details and documents for administrator review."
       />
     );
 
@@ -93,9 +93,7 @@ export function OrganizationVerificationPage() {
         </>
       ) : (
         <>
-          {orgRole === 'recipient' && (
-            <VerificationStatusBanner organization={null} showAction={false} />
-          )}
+          <VerificationStatusBanner organization={null} orgRole={orgRole} showAction={false} />
           <OrganizationOnboardingWizard orgRole={orgRole} onSubmitted={handleSubmitted} />
         </>
       )}

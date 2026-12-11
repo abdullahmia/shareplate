@@ -13,4 +13,6 @@ export interface NavItem {
   roles: UserRole[];
   icon: LucideIcon;
   section: NavSection;
+  /** Only shown to donors whose organization has been approved by an administrator. */
+  requiresVerifiedDonor?: boolean;
 }

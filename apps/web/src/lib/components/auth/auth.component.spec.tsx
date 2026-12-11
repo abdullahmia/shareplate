@@ -122,5 +122,14 @@ describe('Spec 02 Frontend Auth & RBAC Tests', () => {
 
     // Admin visiting /admin/users -> allowed
     expect(resolveRouteAccess('/admin/users', 'admin')).toEqual({ allowed: true });
+    // Admin is blocked from donor/recipient-only routes, but can still inspect claim details and edit listings
+    expect(resolveRouteAccess('/listings/new', 'admin').allowed).toBe(false);
+    expect(resolveRouteAccess('/listings', 'admin').allowed).toBe(false);
+    expect(resolveRouteAccess(`/listings/${listingId}/edit`, 'admin')).toEqual({ allowed: true });
+    expect(resolveRouteAccess('/discover', 'admin').allowed).toBe(false);
+    expect(resolveRouteAccess('/claims', 'admin').allowed).toBe(false);
+    expect(resolveRouteAccess(`/claims/${listingId}`, 'admin')).toEqual({ allowed: true });
+    expect(resolveRouteAccess('/impact', 'admin').allowed).toBe(false);
+    expect(resolveRouteAccess('/reports', 'admin').allowed).toBe(false);
   });
 });

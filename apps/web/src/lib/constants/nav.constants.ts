@@ -20,7 +20,7 @@ import { ROUTES } from './routes.constants';
 
 export const NAV_ITEMS: NavItem[] = [
   { key: 'dashboard', href: ROUTES.DASHBOARD, roles: ['donor', 'recipient', 'admin'], icon: LayoutDashboard, section: 'main' },
-  { key: 'postFood', href: ROUTES.NEW_LISTING, roles: ['donor'], icon: SquarePlus, section: 'main' },
+  { key: 'postFood', href: ROUTES.NEW_LISTING, roles: ['donor'], icon: SquarePlus, section: 'main', requiresVerifiedDonor: true },
   { key: 'myListings', href: ROUTES.LISTINGS, roles: ['donor'], icon: Package, section: 'main' },
   { key: 'discover', href: ROUTES.DISCOVER, roles: ['recipient'], icon: Compass, section: 'main' },
   { key: 'myClaims', href: ROUTES.CLAIMS, roles: ['donor', 'recipient'], icon: ClipboardList, section: 'main' },

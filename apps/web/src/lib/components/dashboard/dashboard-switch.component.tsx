@@ -11,13 +11,13 @@ import { RecipientDashboard } from './recipient-dashboard.component';
  */
 export function DashboardSwitch() {
   const user = useSessionStore((s) => s.user);
-  const role = user?.role ?? 'donor';
+  if (!user) return null;
 
-  if (role === 'admin') {
+  if (user.role === 'admin') {
     return <AdminDashboard />;
   }
 
-  if (role === 'recipient') {
+  if (user.role === 'recipient') {
     return <RecipientDashboard />;
   }
 

@@ -13,6 +13,7 @@ import { STORAGE_KEYS } from '@/lib/constants/storage-keys.constants';
 import { localStorageService } from '@/lib/storages/local.storage';
 import { useSessionStore } from '@/lib/stores/session.store';
 import { getLoginRoute } from '@/lib/utils/redirect.utils';
+import { resolveRouteAccess } from '@/proxy';
 
 /**
  * Guards signed-in pages: restores the session from the stored access token after a page
@@ -65,7 +66,15 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
     };
   }, [user, pathname, router, setSession, clearSession, attempt]);
 
-  if (user) return <>{children}</>;
+  const routeAccess = user ? resolveRouteAccess(pathname ?? '', user.role) : null;
+
+  React.useEffect(() => {
+    if (routeAccess && !routeAccess.allowed && routeAccess.redirectTo) {
+      router.replace(routeAccess.redirectTo);
+    }
+  }, [routeAccess, router]);
+
+  if (user && routeAccess?.allowed) return <>{children}</>;
 
   if (failed) {
     return (

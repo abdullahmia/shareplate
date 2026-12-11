@@ -632,8 +632,14 @@ export class OrganizationsService {
       approved: {
         titleEn: 'Organization verified',
         titleBn: 'সংস্থা যাচাই সম্পন্ন হয়েছে',
-        bodyEn: `"${name}" has been approved and now shows the Verified badge.`,
-        bodyBn: `"${name}" অনুমোদিত হয়েছে এবং এখন যাচাইকৃত ব্যাজ দেখাবে।`,
+        bodyEn:
+          organization.org_role === 'donor'
+            ? `"${name}" has been approved. You can now post surplus food and show the Verified badge.`
+            : `"${name}" has been approved and now shows the Verified badge.`,
+        bodyBn:
+          organization.org_role === 'donor'
+            ? `"${name}" অনুমোদিত হয়েছে। আপনি এখন অতিরিক্ত খাবার পোস্ট করতে পারবেন এবং যাচাইকৃত ব্যাজ দেখাবে।`
+            : `"${name}" অনুমোদিত হয়েছে এবং এখন যাচাইকৃত ব্যাজ দেখাবে।`,
       },
       rejected: {
         titleEn: 'Verification rejected',

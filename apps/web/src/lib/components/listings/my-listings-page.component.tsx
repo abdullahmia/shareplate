@@ -7,9 +7,11 @@ import { EmptyState } from '@/lib/components/common/empty-state.component';
 import { ErrorState } from '@/lib/components/common/error-state.component';
 import { LoadingSkeleton } from '@/lib/components/common/loading-skeleton.component';
 import { PageHeader } from '@/lib/components/common/page-header.component';
+import { VerificationStatusBanner } from '@/lib/components/organizations/verification-status-banner.component';
 import { MY_LISTING_TAB_OPTIONS } from '@/lib/constants/listings.constants';
 import { ROUTES } from '@/lib/constants/routes.constants';
 import { useGetMyListings } from '@/lib/services/listings/use-get-my-listings.service';
+import { useGetMyOrganization } from '@/lib/services/organizations/use-get-my-organization.service';
 import { useUiStore } from '@/lib/stores/ui.store';
 import type { MyListingItem } from '@/lib/types/listings.types';
 import { Button, buttonClassName } from '@/lib/ui/button.ui';
@@ -88,11 +90,15 @@ function ListingCard({ listing }: { listing: MyListingItem }) {
   );
 }
 
+const POST_BLOCKED_REASON_ID = 'listings-post-blocked-reason';
+
 /** `/listings`: the Donor's listings by tab with quick actions (UI-2, FR-18, FR-20). */
 export function MyListingsPage() {
   const [tab, setTab] = React.useState<Tab>('active');
   const [page, setPage] = React.useState(1);
   const { data, isLoading, isError, error, refetch } = useGetMyListings({ tab, page });
+  const { data: organization, isLoading: isOrgLoading } = useGetMyOrganization();
+  const isVerifiedDonor = organization?.verificationStatus === 'approved';
 
   return (
     <div className="space-y-6">
@@ -100,12 +106,26 @@ export function MyListingsPage() {
         title="My listings"
         subtitle="Manage your posted food: edit, pause, cancel or post again."
         actions={
-          <Link href={ROUTES.NEW_LISTING} className={newListingLinkClass}>
-            <Plus aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
-            Post surplus food
-          </Link>
+          isVerifiedDonor ? (
+            <Link href={ROUTES.NEW_LISTING} className={newListingLinkClass}>
+              <Plus aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
+              Post surplus food
+            </Link>
+          ) : (
+            <Button disabled aria-describedby={POST_BLOCKED_REASON_ID}>
+              <Plus aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
+              Post surplus food
+            </Button>
+          )
         }
       />
+      {!isOrgLoading && !isVerifiedDonor && (
+        <VerificationStatusBanner
+          organization={organization ?? null}
+          orgRole="donor"
+          descriptionId={POST_BLOCKED_REASON_ID}
+        />
+      )}
       <div className="overflow-x-auto">
         <Tabs
           value={tab}
@@ -134,9 +154,15 @@ export function MyListingsPage() {
           description={EMPTY_MESSAGES[tab]}
           action={
             tab === 'active' ? (
-              <Link href={ROUTES.NEW_LISTING} className={newListingLinkClass}>
-                Post surplus food
-              </Link>
+              isVerifiedDonor ? (
+                <Link href={ROUTES.NEW_LISTING} className={newListingLinkClass}>
+                  Post surplus food
+                </Link>
+              ) : (
+                <Link href={ROUTES.VERIFICATION} className={newListingLinkClass}>
+                  Start verification
+                </Link>
+              )
             ) : undefined
           }
         />

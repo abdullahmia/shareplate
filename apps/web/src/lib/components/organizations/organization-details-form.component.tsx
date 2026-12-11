@@ -62,7 +62,7 @@ export function OrganizationDetailsForm({
         description={
           isRecipient
             ? 'Tell us about your organization. Administrators use this to verify you before you can claim food.'
-            : 'Verified businesses earn a Verified badge shown to recipient organizations.'
+            : 'Administrators review your details before you can post surplus food. Verified donors also earn a Verified badge.'
         }
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

@@ -1,5 +1,6 @@
 'use client';
 
+import type { OrganizationRole } from '@shareplate/common';
 import Link from 'next/link';
 import * as React from 'react';
 import { ROUTES } from '@/lib/constants/routes.constants';
@@ -12,6 +13,8 @@ export interface VerificationStatusBannerProps {
     Organization,
     'name' | 'orgRole' | 'verificationStatus' | 'adminReviewReason'
   > | null;
+  /** Role to assume when `organization` is `null` (defaults to `'recipient'`). */
+  orgRole?: OrganizationRole;
   /** Shows a link to the verification page (hide when already on it). */
   showAction?: boolean;
   /** Id for the explanation text, so disabled controls can reference it via aria-describedby. */
@@ -33,13 +36,15 @@ const TONE_CLASSES: Record<BannerTone, string> = {
  */
 export function VerificationStatusBanner({
   organization,
+  orgRole = 'recipient',
   showAction = true,
   descriptionId,
 }: VerificationStatusBannerProps) {
-  const isRecipient = organization ? organization.orgRole === 'recipient' : true;
-  const claimNote = isRecipient
+  const effectiveRole = organization?.orgRole ?? orgRole;
+  const isRecipient = effectiveRole === 'recipient';
+  const restrictionNote = isRecipient
     ? ' You can browse listings, but claiming food stays disabled until your organization is approved.'
-    : '';
+    : ' Posting surplus food stays disabled until your account is verified by an administrator.';
 
   let tone: BannerTone;
   let title: string;
@@ -50,24 +55,26 @@ export function VerificationStatusBanner({
     case undefined:
       tone = 'info';
       title = 'Verification required';
-      message = `Submit your organization's registration details and documents for review.${claimNote}`;
+      message = isRecipient
+        ? `Submit your organization's registration details and documents for review.${restrictionNote}`
+        : `Submit your donor details and documents for administrator review.${restrictionNote}`;
       actionLabel = 'Start verification';
       break;
     case 'pending':
       tone = 'warning';
       title = 'Pending review';
-      message = `An administrator is reviewing "${organization.name}".${claimNote}`;
+      message = `An administrator is reviewing "${organization.name}".${restrictionNote}`;
       break;
     case 'info_requested':
       tone = 'warning';
       title = 'More information requested';
-      message = `An administrator needs more information before approving "${organization.name}".${claimNote}`;
+      message = `An administrator needs more information before approving "${organization.name}".${restrictionNote}`;
       actionLabel = 'Update & Resubmit';
       break;
     case 'rejected':
       tone = 'danger';
       title = 'Verification rejected';
-      message = `"${organization.name}" was not approved. You can update the details and resubmit.${claimNote}`;
+      message = `"${organization.name}" was not approved. You can update the details and resubmit.${restrictionNote}`;
       actionLabel = 'Update & Resubmit';
       break;
     case 'approved':
@@ -75,7 +82,7 @@ export function VerificationStatusBanner({
       title = 'Organization verified';
       message = isRecipient
         ? `"${organization.name}" is approved. You can now claim food.`
-        : `"${organization.name}" is approved and shows the Verified badge to recipients.`;
+        : `"${organization.name}" is approved. You can now post surplus food and show the Verified badge to recipients.`;
       break;
   }
 

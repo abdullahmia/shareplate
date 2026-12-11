@@ -11,6 +11,7 @@ import {
   Post,
   Query,
   Req,
+  UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
@@ -35,6 +36,7 @@ import type { FastifyRequest } from 'fastify';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Public } from '../../common/decorators/public.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { VerifiedDonorGuard } from '../../common/guards/verified-donor.guard';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { readMultipartImages } from '../../common/utils/image-upload.util';
 import { ListingPhotosService } from './listing-photos.service';
@@ -62,6 +64,7 @@ export class ListingsController {
   @Post('photos')
   @ApiBearerAuth()
   @Roles('donor')
+  @UseGuards(VerifiedDonorGuard)
   @Throttle({ default: { limit: 30, ttl: 600000 } })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -82,6 +85,7 @@ export class ListingsController {
   @Post()
   @ApiBearerAuth()
   @Roles('donor')
+  @UseGuards(VerifiedDonorGuard)
   @ApiOperation({ summary: 'Create a new surplus food listing (FR-14..FR-17, NFR-22)' })
   async create(
     @CurrentUser() user: AuthenticatedUser,
@@ -112,6 +116,7 @@ export class ListingsController {
   @Post('recurring')
   @ApiBearerAuth()
   @Roles('donor')
+  @UseGuards(VerifiedDonorGuard)
   @ApiOperation({ summary: 'Repeat a listing on chosen weekdays at a local time (FR-21)' })
   async createRecurring(
     @CurrentUser() user: AuthenticatedUser,

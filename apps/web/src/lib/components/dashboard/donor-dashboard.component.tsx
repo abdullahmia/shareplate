@@ -7,6 +7,7 @@ import { ClaimStatusBadge } from '@/lib/components/claims/claim-status-badge.com
 import { EmptyState } from '@/lib/components/common/empty-state.component';
 import { PageHeader } from '@/lib/components/common/page-header.component';
 import { ListingStatusBadge } from '@/lib/components/listings/listing-status-badge.component';
+import { VerificationStatusBanner } from '@/lib/components/organizations/verification-status-banner.component';
 import { ROUTES } from '@/lib/constants/routes.constants';
 import { useGetMyClaims } from '@/lib/services/claims/use-get-claims.service';
 import { useGetMyImpact } from '@/lib/services/impact/use-impact.service';
@@ -14,11 +15,13 @@ import { useGetMyListings } from '@/lib/services/listings/use-get-my-listings.se
 import { useGetMyOrganization } from '@/lib/services/organizations/use-get-my-organization.service';
 import { useUiStore } from '@/lib/stores/ui.store';
 import { Avatar } from '@/lib/ui/avatar.ui';
-import { buttonClassName } from '@/lib/ui/button.ui';
+import { Button, buttonClassName } from '@/lib/ui/button.ui';
 import { formatRelativeToNow } from '@/lib/utils/date.utils';
 import { localizedName } from '@/lib/utils/localized-name.utils';
 import { formatNumber } from '@/lib/utils/number.utils';
 import { GettingStarted, ListingThumb, Panel, PanelRow, StatCard } from './dashboard-ui.component';
+
+const POST_BLOCKED_REASON_ID = 'post-blocked-reason';
 
 export function DonorDashboard() {
   const dictionary = useUiStore((s) => s.dictionary);
@@ -26,7 +29,8 @@ export function DonorDashboard() {
   const impact = useGetMyImpact({ page: 1, limit: 1 });
   const myListings = useGetMyListings({ tab: 'active', limit: 5 });
   const waitingClaims = useGetMyClaims({ statuses: ['claimed'], limit: 5 });
-  const { data: organization } = useGetMyOrganization();
+  const { data: organization, isLoading: isOrgLoading } = useGetMyOrganization();
+  const isVerified = organization?.verificationStatus === 'approved';
 
   const num = (value: number | undefined) => (value === undefined ? '–' : formatNumber(value, locale));
   const tabCounts = myListings.data?.tabCounts;
@@ -40,12 +44,29 @@ export function DonorDashboard() {
         title={dictionary.dashboard.donorTitle}
         subtitle={dictionary.dashboard.donorSubtitle}
         actions={
-          <Link href={ROUTES.NEW_LISTING} className={buttonClassName()}>
-            <Plus aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
-            {dictionary.nav.postFood}
-          </Link>
+          isVerified ? (
+            <Link href={ROUTES.NEW_LISTING} className={buttonClassName()}>
+              <Plus aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
+              {dictionary.nav.postFood}
+            </Link>
+          ) : (
+            <Button disabled aria-describedby={POST_BLOCKED_REASON_ID}>
+              <Plus aria-hidden="true" strokeWidth={1.5} className="h-4 w-4" />
+              {dictionary.nav.postFood}
+            </Button>
+          )
         }
       />
+
+      {!isOrgLoading && (
+        <div className="mb-6">
+          <VerificationStatusBanner
+            organization={organization ?? null}
+            orgRole="donor"
+            descriptionId={isVerified ? undefined : POST_BLOCKED_REASON_ID}
+          />
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard label="Active listings" value={num(tabCounts?.active)} href={ROUTES.LISTINGS} />
@@ -127,9 +148,15 @@ export function DonorDashboard() {
                 title="Nothing listed right now"
                 description="Post what you have, with quantity, safety details and a pickup window."
                 action={
-                  <Link href={ROUTES.NEW_LISTING} className={buttonClassName({ variant: 'outline', size: 'sm' })}>
-                    {dictionary.nav.postFood}
-                  </Link>
+                  isVerified ? (
+                    <Link href={ROUTES.NEW_LISTING} className={buttonClassName({ variant: 'outline', size: 'sm' })}>
+                      {dictionary.nav.postFood}
+                    </Link>
+                  ) : (
+                    <Link href={ROUTES.VERIFICATION} className={buttonClassName({ variant: 'outline', size: 'sm' })}>
+                      {dictionary.nav.verification}
+                    </Link>
+                  )
                 }
               />
             )}
@@ -148,10 +175,10 @@ export function DonorDashboard() {
                   done: false,
                 },
                 {
-                  label: 'Verify your business',
-                  description: 'Optional. Verified donors get a badge recipients trust',
+                  label: 'Verify your account',
+                  description: 'An administrator reviews your details before you can post surplus food',
                   href: ROUTES.VERIFICATION,
-                  done: organization?.verificationStatus === 'approved',
+                  done: isVerified,
                 },
                 {
                   label: 'Post your first listing',

@@ -3,8 +3,10 @@
 import { usePathname } from 'next/navigation';
 import * as React from 'react';
 import { NAV_ITEMS, NAV_SECTIONS } from '@/lib/constants/nav.constants';
+import { useGetMyOrganization } from '@/lib/services/organizations/use-get-my-organization.service';
 import { useSessionStore } from '@/lib/stores/session.store';
 import { useUiStore } from '@/lib/stores/ui.store';
+import { Skeleton } from '@/lib/ui/skeleton.ui';
 import { NavLink } from './nav-link.component';
 
 const matches = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
@@ -13,9 +15,25 @@ export function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const user = useSessionStore((s) => s.user);
   const nav = useUiStore((s) => s.dictionary.nav);
   const pathname = usePathname() ?? '';
-  const activeRole = user?.role ?? 'donor';
+  const isDonor = user?.role === 'donor';
+  const { data: organization } = useGetMyOrganization({ enabled: isDonor });
+  const isVerifiedDonor = isDonor && organization?.verificationStatus === 'approved';
 
-  const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(activeRole));
+  if (!user) {
+    return (
+      <nav aria-label={nav.mainLabel} aria-busy="true" className="space-y-2 px-1">
+        {Array.from({ length: 5 }).map((_, index) => (
+          <Skeleton key={index} className="h-9 w-full rounded-lg" />
+        ))}
+      </nav>
+    );
+  }
+
+  const visibleItems = NAV_ITEMS.filter(
+    (item) =>
+      item.roles.includes(user.role) &&
+      (!item.requiresVerifiedDonor || isVerifiedDonor),
+  );
   // Only the most specific match is active, so /listings/new does not also light up /listings
   const activeHref = visibleItems
     .filter((item) => matches(pathname, item.href))
