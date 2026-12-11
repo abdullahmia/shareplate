@@ -163,29 +163,6 @@ Runs `api` and `web` in development containers with source directories mounted a
 # or: docker compose up --build
 ```
 
-### Production Deployment (AWS EC2 + Traefik Reverse Proxy)
-
-In production (`docker-compose.prod.yml`), **Traefik v3.6** sits in front of `api` and `web` on port `80` (matching any host/IP without requiring a domain in `.env`), handling:
-- Routing `http://<HOST_OR_IP>/api/*` → `api:4000` (same address as the site, so the browser calls `/api/v1`)
-- Routing `http://<HOST_OR_IP>/*` → `web:3000`
-
-1. Populate `apps/api/.env.production` and `apps/web/.env.production` on your EC2 instance.
-2. Ensure port `80` is open in your AWS EC2 Security Group.
-3. Launch the production stack in detached mode:
-
-```bash
-# Build and start production containers in background
-./run.sh prod
-
-# Tail production container logs
-./run.sh prod:logs
-
-# Stop production containers
-./run.sh prod:down
-```
-
-`./run.sh prod` builds the images on the server itself. For day-to-day releases, use the GitHub Actions pipeline below instead, which builds in CI and only pulls on the server.
-
 ### Continuous Deployment (GitHub Actions → GHCR → EC2)
 
 [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs on every push to `main`:
